@@ -277,6 +277,15 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-02, production fix: patch two newly flagged Python packages
+
+- Why: the weekly "Dependency audit" failed on 2026-11-30. New advisories: `certifi` 2026.7.22 (PYSEC-2026-4320, fixed in 2026.10.18) and `langgraph-checkpoint-postgres` 3.1.2 (CVE-2026-115883, fixed in 3.1.3).
+- Changed: `langgraph-checkpoint-postgres` pinned to 3.1.3. The agent packages are held to releases at least two weeks old (D55), so the hold dates for `certifi`, `langgraph-checkpoint-postgres`, and `langgraph-checkpoint` moved on purpose; the fixed checkpointer needs `langgraph-checkpoint` 4.3.0. In `uv.lock` only those three moved: `certifi` 2026.10.18, `langgraph-checkpoint` 4.3.0, `langgraph-checkpoint-postgres` 3.1.3, all released in October.
+- Checked:
+  - `make audit`: "No known vulnerabilities found" for both sides, exit 0.
+  - Backend: ruff and format clean, mypy clean (207 files), pytest 649 passed and 2 skipped, the same as before.
+  - `scripts.agent_setup` run twice on the dev database: the checkpoint tables are ready both times.
+
 ### 2026-11-22, production fix, slice 3: survive a sleeping backend
 
 - Why: after 15 quiet minutes the free backend sleeps, and while it starts Render answers requests through Vercel with HTTP 429 (`x-render-routing: hibernate-rate-limited`). The app gave up after a few seconds, so a first visitor saw nothing load. The daily end-to-end run's wake step also went through Vercel, which very likely explains its failure on 8 November.
