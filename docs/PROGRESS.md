@@ -285,6 +285,7 @@ Add an entry per slice, newest first.
   - `make audit`: "No known vulnerabilities found" for both sides, exit 0.
   - Backend: ruff and format clean, mypy clean (207 files), pytest 649 passed and 2 skipped, the same as before.
   - `scripts.agent_setup` run twice on the dev database: the checkpoint tables are ready both times.
+- Also fixed: the pull request's end-to-end run failed because `/outfits/suggest` was 13px wider than a 1280px screen. December's suggestions are winter outfits, which add a layer to the board's right-hand column, and a long name there ("Navy Nehru jacket") kept that column from narrowing, so the third card ran off the screen. The outfit board's columns are now `minmax(0, 3fr)` and `minmax(0, 2fr)`, so a long name is cut short with "…" instead. Checked in headless Chrome: a 190px board with that name measured 280px before and 190px after. Frontend: 212 tests passed, lint, format and types clean.
 
 ### 2026-11-22, production fix, slice 3: survive a sleeping backend
 
