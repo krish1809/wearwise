@@ -65,8 +65,10 @@ export function OutfitBoard({
     <div
       data-slot="outfit-board"
       aria-hidden={decorative || undefined}
+      // minmax(0, …): a column narrows below its longest name, which is cut short with "…",
+      // instead of pushing the board wider than its card.
       className={cn(
-        "grid grid-cols-[3fr_2fr] gap-3 rounded-xl bg-tile",
+        "grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 rounded-xl bg-tile",
         large ? "p-4 sm:p-6" : "p-3",
         className,
       )}
