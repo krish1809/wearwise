@@ -303,6 +303,7 @@ function TopBar({ user }: { user: User | undefined }) {
         <AvatarMenu
           name={user.name}
           email={user.email}
+          photoUrl={user.photo?.thumb_url}
           settingsHref="/settings"
           onLogOut={() => void logOut()}
         />

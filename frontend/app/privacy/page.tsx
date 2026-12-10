@@ -118,6 +118,15 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
+        <Section title="Profile photo">
+          <p>
+            If you add a profile photo, only you see it. Its location and every
+            other hidden detail are removed when it arrives, and it isn&apos;t
+            analysed or sent to any AI. It&apos;s deleted when you remove it or
+            delete your account, and it&apos;s in your data download.
+          </p>
+        </Section>
+
         <Section title="In your browser">
           <p>
             One cookie keeps you logged in. It can&apos;t be read by scripts and

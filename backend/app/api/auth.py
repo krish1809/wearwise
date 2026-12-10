@@ -13,9 +13,10 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, EmailDep, SessionDep, SettingsDep, StorageDep, client_ip
 from app.api.errors import ApiError, error_responses
+from app.api.profile import ProfilePhotoOut
 from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie, set_session_cookie
 from app.models.user import User
-from app.services import auth, demo, password_reset, rate_limit, subscriptions
+from app.services import auth, demo, password_reset, profile_photos, rate_limit, subscriptions
 from app.services.password_policy import password_problem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -43,6 +44,15 @@ class UserOut(BaseModel):
     # Demo accounts are made only by "Try the demo" and the demo script; the app labels them.
     is_demo: bool
     created_at: datetime
+    # Null until the person adds one in Settings.
+    photo: ProfilePhotoOut | None = None
+
+    @classmethod
+    def build(cls, db: Session, user: User) -> UserOut:
+        photo = profile_photos.current(db, user.id)
+        found = cls.model_validate(user)
+        found.photo = ProfilePhotoOut.build(photo) if photo else None
+        return found
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -120,7 +130,7 @@ def register(
     response: Response,
     db: SessionDep,
     settings: SettingsDep,
-) -> User:
+) -> UserOut:
     """Create an account and log in."""
     _limit(db, f"register:ip:{client_ip(request)}", REGISTER_PER_IP)
     try:
@@ -133,7 +143,7 @@ def register(
     )
     db.commit()
     set_session_cookie(response, token, settings)
-    return user
+    return UserOut.build(db, user)
 
 
 @router.post("/login", response_model=UserOut, responses=error_responses(401, 403, 422, 429))
@@ -143,7 +153,7 @@ def login(
     response: Response,
     db: SessionDep,
     settings: SettingsDep,
-) -> User:
+) -> UserOut:
     """Log in. A wrong password and an unknown email get the same answer."""
     email = auth.normalize_email(body.email)
     _limit(db, _email_bucket("login", email), LOGIN_PER_EMAIL)
@@ -160,7 +170,7 @@ def login(
     )
     db.commit()
     set_session_cookie(response, token, settings)
-    return user
+    return UserOut.build(db, user)
 
 
 class DemoRequest(BaseModel):
@@ -183,7 +193,7 @@ def start_demo(
     db: SessionDep,
     settings: SettingsDep,
     storage: StorageDep,
-) -> User:
+) -> UserOut:
     """A fresh demo account, filled with a staple wardrobe, logged in at once. Only this
     session can open it, and it's deleted a day later with everything in it."""
     _limit(db, f"demo:ip:{client_ip(request)}", DEMO_PER_IP)
@@ -194,7 +204,7 @@ def start_demo(
     db.commit()
     storage.delete(stale)
     set_session_cookie(response, token, settings)
-    return user
+    return UserOut.build(db, user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, responses=error_responses(403))
@@ -208,9 +218,9 @@ def logout(request: Request, response: Response, db: SessionDep, settings: Setti
 
 
 @router.get("/me", response_model=UserOut, responses=error_responses(401))
-def me(user: CurrentUser) -> User:
+def me(user: CurrentUser, db: SessionDep) -> UserOut:
     """Who is logged in."""
-    return user
+    return UserOut.build(db, user)
 
 
 class ConfirmEmail(BaseModel):

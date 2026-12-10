@@ -58,6 +58,10 @@ def fill(client: TestClient) -> None:
         json={"occasion_ids": ["college"], "weekday_occasions": {"0": "college"}},
     )
     client.post("/api/v1/brand-notes", json={"brand": "Levi's", "size_notes": "32 waist"})
+    added = client.put(
+        "/api/v1/profile/photo", files={"file": ("me.png", photo_bytes(), "image/png")}
+    )
+    assert added.status_code == 200, added.text
     photo = client.post(
         "/api/v1/photos", files={"file": ("shirt.png", photo_bytes(), "image/png")}
     ).json()
@@ -134,6 +138,7 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
         "chat_threads",
         "chat_messages",
         "ai_usage",
+        "profile_photos",
     } <= filled
     assert [user["email"] for user in data["users"]] == ["sam@example.com"]
     assert "password_hash" not in data["users"][0] and "sessions" not in data
@@ -147,6 +152,10 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
         name for name in names if name.startswith("photos/")
     ]
     assert "README.txt" in names
+    # The profile photo is the 512 px one that Settings shows.
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        kept = archive.read("profile/photo.webp")
+    assert kept == sam.get(sam.get("/api/v1/auth/me").json()["photo"]["url"]).content
 
 
 def test_downloads_are_limited(sam: TestClient) -> None:
@@ -186,6 +195,7 @@ def test_deleting_the_account_leaves_nothing_behind(
     assert set(left.values()) == {0}, left
     # Only Ana's photos are left, and her rows are untouched.
     assert len(storage.files) < len(photos) and storage.files
+    assert [key for key in storage.files if key.startswith(f"users/{user.id}/")] == []
     assert {name: len(rows) for name, rows in export.rows_for(db, anas).items()} == anas_rows
 
 

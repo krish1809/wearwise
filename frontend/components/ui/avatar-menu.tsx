@@ -3,6 +3,7 @@
 import { LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 
+import { Avatar } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,17 +17,11 @@ import {
 import { type ThemeChoice, useTheme } from "@/lib/theme";
 import { cn, focusRing } from "@/lib/utils";
 
-/** Up to two letters for the avatar: from the name if there is one, otherwise the email. */
-export function initials(name: string | null, email: string): string {
-  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return email.slice(0, 1).toUpperCase();
-}
-
 type AvatarMenuProps = {
   name: string | null;
   email: string;
+  /** The small profile photo; the initials show without one. */
+  photoUrl?: string | null;
   settingsHref: string;
   onLogOut: () => void;
   /** Start open; the style guide uses this to show the menu. */
@@ -36,6 +31,7 @@ type AvatarMenuProps = {
 function AvatarMenu({
   name,
   email,
+  photoUrl,
   settingsHref,
   onLogOut,
   defaultOpen,
@@ -46,11 +42,18 @@ function AvatarMenu({
       <DropdownMenuTrigger
         aria-label="Account menu"
         className={cn(
-          "grid size-11 place-content-center rounded-full bg-tile font-medium text-ink transition-colors hover:bg-line data-open:bg-line",
+          "grid size-11 rounded-full bg-tile font-medium text-ink transition-colors hover:bg-line data-open:bg-line",
+          // With a photo, the photo dims instead, so hover and open still show.
+          "[&_img]:transition-opacity hover:[&_img]:opacity-80 data-open:[&_img]:opacity-80",
           focusRing,
         )}
       >
-        <span aria-hidden>{initials(name, email)}</span>
+        <Avatar
+          name={name}
+          email={email}
+          photoUrl={photoUrl}
+          className="size-full"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>

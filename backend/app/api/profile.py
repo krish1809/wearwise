@@ -1,17 +1,23 @@
-"""The logged-in person's profile, and finishing or skipping onboarding."""
+"""The logged-in person's profile and profile photo, and finishing or skipping onboarding."""
 
+import uuid
+from datetime import timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, File, Response, UploadFile, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from app.api.deps import CurrentUser, SessionDep
+from app.adapters.storage import StorageError
+from app.api.deps import CurrentUser, SessionDep, SettingsDep, StorageDep
 from app.api.errors import ApiError, error_responses
 from app.api.fields import Amount, IdList, ShortText, centimetres, required_text
-from app.models import Profile
+from app.models import Profile, ProfilePhoto
+from app.services import photos, profile_photos, rate_limit
 from app.services import profile as profiles
 
 router = APIRouter(tags=["profile"])
+
+PHOTO_UPLOADS_PER_USER = rate_limit.Limit(attempts=20, window=timedelta(hours=1))
 
 
 class Measurements(BaseModel):
@@ -167,3 +173,133 @@ def dismiss_onboarding_reminder(user: CurrentUser, db: SessionDep) -> None:
     """Stop offering to finish setting up."""
     profiles.dismiss_onboarding_reminder(db, user)
     db.commit()
+
+
+class ProfilePhotoOut(BaseModel):
+    """The profile photo, at addresses only its owner can open."""
+
+    id: uuid.UUID
+    # 512 px square, for Settings.
+    url: str
+    # 128 px square, for the avatar menu.
+    thumb_url: str
+
+    @classmethod
+    def build(cls, photo: ProfilePhoto) -> ProfilePhotoOut:
+        address = f"/api/v1/profile/photo/{photo.id}"
+        return cls(id=photo.id, url=f"{address}/512", thumb_url=f"{address}/128")
+
+
+@router.put(
+    "/profile/photo",
+    response_model=ProfilePhotoOut,
+    responses=error_responses(401, 403, 409, 413, 422, 429, 503),
+)
+def upload_profile_photo(
+    file: Annotated[UploadFile, File(description="A JPEG, PNG, or WebP photo")],
+    user: CurrentUser,
+    db: SessionDep,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> ProfilePhotoOut:
+    """Add or replace the profile photo. It's cropped to a centred square, its metadata is
+    removed, and a replaced photo's files are deleted."""
+    if user.is_demo:
+        raise ApiError(
+            409, "demo_account", "A demo account can't have a photo. Make your own account first."
+        )
+    try:
+        rate_limit.hit(db, f"profile-photo:user:{user.id}", PHOTO_UPLOADS_PER_USER)
+    except rate_limit.RateLimited as error:
+        db.commit()
+        minutes = max(1, round(error.retry_after_seconds / 60))
+        raise ApiError(
+            429,
+            "rate_limited",
+            f"Too many photo uploads. Try again in {minutes} minute{'s' if minutes != 1 else ''}.",
+            headers={"Retry-After": str(error.retry_after_seconds)},
+        ) from error
+    db.commit()
+
+    # The server has the whole upload by now, so its size is known before reading it.
+    oversized = photos.too_large(file.size or 0, settings.max_upload_mb)
+    if oversized:
+        raise ApiError(413, "photo_too_large", oversized, fields={"file": oversized})
+    # One byte past the limit is enough to catch a file whose size wasn't reported.
+    data = file.file.read(settings.max_upload_mb * photos.MB + 1)
+    try:
+        files = profile_photos.process(data, settings.max_upload_mb)
+    except photos.PhotoRejected as error:
+        message = str(error)
+        raise ApiError(422, "photo_rejected", message, fields={"file": message}) from error
+
+    photo = profile_photos.start(db, user)
+    db.commit()
+    try:
+        profile_photos.store(storage, photo, files)
+    except StorageError as error:
+        # The pending row stays, and housekeeping clears it and any file written a day later.
+        raise ApiError(
+            503, "storage_unavailable", "Couldn't save the photo. Try again in a moment."
+        ) from error
+    try:
+        replaced = profile_photos.make_current(db, user, photo)
+    except profile_photos.AccountGone as error:
+        # Deleting the account deleted this upload's row but couldn't see its files yet.
+        stored = profile_photos.keys([photo])
+        db.rollback()
+        storage.delete(stored)
+        raise ApiError(401, "not_authenticated", "Log in to continue.") from error
+    db.commit()
+    storage.delete(replaced)
+    return ProfilePhotoOut.build(photo)
+
+
+@router.delete(
+    "/profile/photo",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 403, 404),
+)
+def remove_profile_photo(user: CurrentUser, db: SessionDep, storage: StorageDep) -> None:
+    """Remove the profile photo and delete its files. The initials show again."""
+    removed = profile_photos.remove(db, user)
+    if removed is None:
+        raise ApiError(404, "photo_not_found", "There's no profile photo to remove.")
+    db.commit()
+    storage.delete(removed)
+
+
+@router.get(
+    "/profile/photo/{photo_id}/{size}",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/webp": {}}, "description": "The photo"},
+        **error_responses(401, 404, 503),
+    },
+)
+def get_profile_photo(
+    photo_id: uuid.UUID,
+    size: Literal["512", "128"],
+    user: CurrentUser,
+    db: SessionDep,
+    storage: StorageDep,
+) -> Response:
+    """The profile photo, only for its owner and only while it's current. Anyone else gets
+    the same 404 as for no photo."""
+    photo = profile_photos.current(db, user.id)
+    if photo is None or photo.id != photo_id:
+        raise ApiError(404, "photo_not_found", "That photo doesn't exist.")
+    try:
+        data = storage.get(profile_photos.key(photo, size))
+    except StorageError as error:
+        raise ApiError(
+            503, "storage_unavailable", "Couldn't load the photo. Try again in a moment."
+        ) from error
+    if data is None:
+        raise ApiError(404, "photo_not_found", "That photo doesn't exist.")
+    # A new photo gets a new id, so the file at this address never changes.
+    return Response(
+        data,
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )

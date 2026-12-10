@@ -12,7 +12,6 @@ from app.api.deps import CurrentUser, SessionDep, SettingsDep, StorageDep
 from app.api.errors import ApiError, error_responses
 from app.api.fields import ShortText
 from app.api.session_cookie import clear_session_cookie
-from app.models.user import User
 from app.services import account, auth, export, rate_limit, wear
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -35,12 +34,12 @@ class DeleteAccountRequest(BaseModel):
 
 
 @router.patch("", response_model=UserOut, responses=error_responses(401, 403, 422))
-def update_account(body: AccountUpdate, user: CurrentUser, db: SessionDep) -> User:
+def update_account(body: AccountUpdate, user: CurrentUser, db: SessionDep) -> UserOut:
     """Change the name WearWise greets you with."""
     if "name" in body.model_fields_set:
         user.name = body.name
     db.commit()
-    return user
+    return UserOut.build(db, user)
 
 
 @router.post(
