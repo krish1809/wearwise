@@ -148,6 +148,16 @@ it("drags with one finger and zooms with a two-finger pinch", () => {
   expect(shown(img).width).toBeCloseTo(266.667, 2);
 });
 
+it("zooms with the mouse wheel, and reads the zoom as a whole percentage", () => {
+  const { frame } = openWithPhoto();
+
+  fireEvent.wheel(frame, { deltaY: -100 });
+
+  const slider = screen.getByRole("slider", { name: "Zoom" });
+  expect(Number(slider.getAttribute("aria-valuenow"))).toBeCloseTo(1.2214, 3);
+  expect(slider.getAttribute("aria-valuetext")).toBe("122%");
+});
+
 it("saves the square in view with Enter", async () => {
   const put = vi
     .spyOn(api, "PUT")
@@ -163,6 +173,32 @@ it("saves the square in view with Enter", async () => {
   const sent = (sentBody(put) as FormData).get("file") as File;
   expect(sent.type).toBe("image/jpeg");
   expect(await screen.findByText("Photo saved")).toBeDefined();
+});
+
+it("can't be closed while the photo is being saved", async () => {
+  let answer: (value: unknown) => void = () => {};
+  vi.spyOn(api, "PUT").mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }) as never,
+  );
+  const { frame, onClose } = openWithPhoto();
+
+  fireEvent.click(screen.getByRole("button", { name: "Save photo" }));
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Close" }).hasAttribute("disabled"),
+    ).toBe(true),
+  );
+  expect(
+    screen.getByRole("button", { name: "Cancel" }).hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.keyDown(frame, { key: "Escape" });
+  expect(onClose).not.toHaveBeenCalled();
+
+  answer(apiAnswer(200, SAVED));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
 });
 
 it("closes with Escape without saving", () => {

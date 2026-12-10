@@ -153,8 +153,16 @@ export function ProfilePhoto({ user }: { user: User }) {
         returnFocusTo={chooseButton}
       />
 
-      <Dialog open={confirming} onOpenChange={setConfirming}>
+      <Dialog
+        open={confirming}
+        onOpenChange={(open) => {
+          // Once Remove is pressed, the outcome shows before the dialog can close.
+          if (!open && remove.isPending) return;
+          setConfirming(open);
+        }}
+      >
         <DialogContent
+          closeDisabled={remove.isPending}
           onCloseAutoFocus={(event) => {
             // The Remove button goes with the photo, so Add photo takes the focus.
             if (removed.current) {
@@ -173,7 +181,11 @@ export function ProfilePhoto({ user }: { user: User }) {
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="secondary">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={remove.isPending}
+              >
                 Cancel
               </Button>
             </DialogClose>

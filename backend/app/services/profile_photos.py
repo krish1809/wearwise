@@ -72,10 +72,17 @@ def store(storage: Storage, photo: ProfilePhoto, files: dict[str, bytes]) -> Non
         storage.put(key(photo, size), data, "image/webp")
 
 
+class AccountGone(Exception):
+    """The account was deleted, in another tab, while its photo was being stored."""
+
+
 def make_current(db: Session, user: User, photo: ProfilePhoto) -> list[str]:
     """Make a stored upload the current photo. Returns the replaced photo's files, to delete
-    once this is committed."""
+    once this is committed. Raises AccountGone if the account was deleted meanwhile, which also
+    deleted the upload's row: its files are then the caller's to delete."""
     replaced = _retire(db, user)
+    if replaced is None:
+        raise AccountGone
     photo.status = CURRENT
     db.flush()
     return keys(replaced)
@@ -88,10 +95,12 @@ def remove(db: Session, user: User) -> list[str] | None:
     return keys(removed) if removed else None
 
 
-def _retire(db: Session, user: User) -> list[ProfilePhoto]:
+def _retire(db: Session, user: User) -> list[ProfilePhoto] | None:
+    """Mark the current photo removed. None if the account no longer exists."""
     # Locking the person's row makes two uploads at once take turns, so they can't both
     # become current.
-    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    if db.scalar(select(User.id).where(User.id == user.id).with_for_update()) is None:
+        return None
     found = list(
         db.scalars(
             select(ProfilePhoto).where(

@@ -43,6 +43,8 @@ function AvatarMenu({
         aria-label="Account menu"
         className={cn(
           "grid size-11 rounded-full bg-tile font-medium text-ink transition-colors hover:bg-line data-open:bg-line",
+          // With a photo, the photo dims instead, so hover and open still show.
+          "[&_img]:transition-opacity hover:[&_img]:opacity-80 data-open:[&_img]:opacity-80",
           focusRing,
         )}
       >

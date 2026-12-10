@@ -100,6 +100,40 @@ it("removes the photo after asking, and shows the initials again", async () => {
   await waitFor(() => expect(document.activeElement).toBe(add));
 });
 
+it("can't be dismissed while the photo is being removed", async () => {
+  show({ ...USER, photo: PHOTO });
+  let answer: (value: unknown) => void = () => {};
+  vi.spyOn(api, "DELETE").mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }) as never,
+  );
+  await screen.findByRole("img", { name: "Your profile photo" });
+  fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+  const heading = await screen.findByRole("heading", {
+    name: "Remove your profile photo?",
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Cancel" }).hasAttribute("disabled"),
+    ).toBe(true),
+  );
+  expect(
+    screen.getByRole("button", { name: "Close" }).hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.keyDown(heading, { key: "Escape" });
+  expect(heading.isConnected).toBe(true);
+
+  answer(apiAnswer(204));
+  expect(await screen.findByText("Photo removed")).toBeDefined();
+  await waitFor(() => expect(heading.isConnected).toBe(false));
+  const add = screen.getByRole("button", { name: "Add photo" });
+  await waitFor(() => expect(document.activeElement).toBe(add));
+});
+
 it("keeps the photo and says why when it can't be removed", async () => {
   show({ ...USER, photo: PHOTO });
   vi.spyOn(api, "DELETE").mockRejectedValue(new TypeError("Failed to fetch"));

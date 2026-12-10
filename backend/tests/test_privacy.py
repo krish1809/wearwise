@@ -58,7 +58,10 @@ def fill(client: TestClient) -> None:
         json={"occasion_ids": ["college"], "weekday_occasions": {"0": "college"}},
     )
     client.post("/api/v1/brand-notes", json={"brand": "Levi's", "size_notes": "32 waist"})
-    client.put("/api/v1/profile/photo", files={"file": ("me.png", photo_bytes(), "image/png")})
+    added = client.put(
+        "/api/v1/profile/photo", files={"file": ("me.png", photo_bytes(), "image/png")}
+    )
+    assert added.status_code == 200, added.text
     photo = client.post(
         "/api/v1/photos", files={"file": ("shirt.png", photo_bytes(), "image/png")}
     ).json()
@@ -148,7 +151,11 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
     assert [f"photos/{image['id']}.webp" for image in data["item_images"]] == [
         name for name in names if name.startswith("photos/")
     ]
-    assert "README.txt" in names and "profile/photo.webp" in names
+    assert "README.txt" in names
+    # The profile photo is the 512 px one that Settings shows.
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        kept = archive.read("profile/photo.webp")
+    assert kept == sam.get(sam.get("/api/v1/auth/me").json()["photo"]["url"]).content
 
 
 def test_downloads_are_limited(sam: TestClient) -> None:

@@ -10,14 +10,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from photo_support import photo_bytes
 from PIL import Image
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.adapters.ai.fake import FakeAI
 from app.adapters.storage import MemoryStorage, StorageError
 from app.api import profile as profile_api
 from app.core.config import Settings, get_settings
-from app.models import ProfilePhoto
+from app.models import ProfilePhoto, User
 from app.services import housekeeping, photos, profile_photos, rate_limit
 
 PHOTO = "/api/v1/profile/photo"
@@ -193,6 +193,26 @@ def test_when_storage_is_down_the_old_photo_stays(
     assert sam.get(ME).json()["photo"]["id"] == photo["id"]
     # The unfinished upload is left for housekeeping.
     assert sorted(p.status for p in db.scalars(select(ProfilePhoto))) == ["current", "pending"]
+
+
+def test_an_upload_that_finishes_after_the_account_is_deleted_leaves_no_files(
+    sam: TestClient, storage: MemoryStorage, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user_id = uuid.UUID(sam.get(ME).json()["id"])
+    stored = storage.put
+
+    def then_the_account_is_deleted(key: str, data: bytes, content_type: str) -> None:
+        stored(key, data, content_type)
+        # As if "Delete account" in another tab committed now: the cascade takes the upload's
+        # row, and the account's file list didn't have these files yet.
+        db.execute(delete(User).where(User.id == user_id))
+
+    monkeypatch.setattr(storage, "put", then_the_account_is_deleted)
+    response = put(sam, photo_bytes())
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "not_authenticated"
+    assert profile_files(storage) == []
 
 
 def test_housekeeping_clears_unfinished_and_replaced_photos_after_a_day(

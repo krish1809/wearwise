@@ -295,6 +295,12 @@ Add an entry per slice, newest first.
   - The avatar menu shows the 128 px photo. The initials stay when there's no photo or it fails to load. A new `Avatar` component does both, and `initials` moved into it.
   - Errors show where they happen: a file that isn't a photo, or is too big, beside the photo; a refused or failed save inside the crop dialog, which stays open so the save can be tried again.
   - The privacy page has a "Profile photo" section: only you see it, its location and other hidden details are removed, it isn't analysed, and it's deleted when you remove it or your account, and it's in your download.
+  - Fixed before merging:
+    - An upload that finished after its account was deleted, in another tab, left its two files in storage and answered 500. Now it deletes them and answers 401.
+    - The remove confirmation and the crop dialog can't be closed while their request runs, so what happens matches what the person saw; their close buttons are disabled meanwhile.
+    - The zoom is read out as a whole percentage.
+    - The account menu shows hover and open on a photo, by dimming it.
+    - The export test checks the zip holds the same 512 px file that Settings shows.
 - Checked:
   - `make check`, exit 0 in 6 min 24 s: ruff clean with 230 files formatted, mypy clean (209 files), pytest 662 passed and 2 skipped, Vitest 53 files and 229 tests (17 new), and the build.
   - Playwright, against `make dev`: the new `e2e/profile-photo.spec.ts` passed on desktop and phone. It registers, adds a photo through the crop, sees it at 128 px in the menu, runs axe with the dialog open and with the photo shown, removes it, and sees the initials again. The accessibility and keyboard specs passed too (20 tests).

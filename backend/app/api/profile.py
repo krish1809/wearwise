@@ -242,7 +242,14 @@ def upload_profile_photo(
         raise ApiError(
             503, "storage_unavailable", "Couldn't save the photo. Try again in a moment."
         ) from error
-    replaced = profile_photos.make_current(db, user, photo)
+    try:
+        replaced = profile_photos.make_current(db, user, photo)
+    except profile_photos.AccountGone as error:
+        # Deleting the account deleted this upload's row but couldn't see its files yet.
+        stored = profile_photos.keys([photo])
+        db.rollback()
+        storage.delete(stored)
+        raise ApiError(401, "not_authenticated", "Log in to continue.") from error
     db.commit()
     storage.delete(replaced)
     return ProfilePhotoOut.build(photo)

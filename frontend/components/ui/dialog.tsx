@@ -28,8 +28,12 @@ function DialogContent({
   children,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  closeDisabled,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** Disables the close button while something that can't be stopped is under way. */
+  closeDisabled?: boolean;
+}) {
   // Where focus was when the dialog opened, so closing puts it back there. Radix does this
   // only for a DialogTrigger; dialogs opened another way (a shortcut, a list of squares)
   // would otherwise drop focus to the top of the page.
@@ -68,6 +72,7 @@ function DialogContent({
             size="icon"
             className="absolute top-2 right-2"
             aria-label="Close"
+            disabled={closeDisabled}
           >
             <XIcon aria-hidden />
           </Button>

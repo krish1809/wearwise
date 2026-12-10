@@ -92,6 +92,7 @@ export function PhotoCropDialog({
       }}
     >
       <DialogContent
+        closeDisabled={saving}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusTo.current?.focus();
@@ -314,6 +315,8 @@ function CropEditor({
           </Slider.Track>
           <Slider.Thumb
             aria-labelledby={zoomId}
+            // A pinch or the wheel leaves long decimals; read it as a whole percentage.
+            aria-valuetext={`${Math.round((view?.crop.zoom ?? MIN_ZOOM) * 100)}%`}
             className={cn(
               "block size-6 rounded-full border-2 border-indigo bg-surface",
               focusRing,
