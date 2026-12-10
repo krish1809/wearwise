@@ -31,6 +31,7 @@ import { DeleteAccountDialog } from "./delete-account-dialog";
 import { DownloadData } from "./download-data";
 import { WeeklyEmail } from "./weekly-email";
 import { NameForm } from "./name-form";
+import { ProfilePhoto } from "./profile-photo";
 
 // Which profile sections each tab shows, by section id.
 const TABS = [
@@ -64,7 +65,10 @@ export function SettingsContent() {
         </TabsList>
         {TABS.map((tab) => (
           <TabsContent key={tab.value} value={tab.value}>
-            <ProfileTab sectionIds={tab.sections} />
+            <div className="flex flex-col gap-6">
+              {tab.value === "profile" && <ProfilePhoto user={user} />}
+              <ProfileTab sectionIds={tab.sections} />
+            </div>
           </TabsContent>
         ))}
         <TabsContent value="brands">

@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slice 1, the profile photo's API, is done on `m13-profile-photo`. Slice 2 (Settings, the crop, and the avatar) is next, in the same pull request.
+- **Current slice:** M13 slices 1 and 2, the profile photo's API and its place in Settings and the avatar menu, are done on `m13-profile-photo`. Its pull request is next, then slice 3 (forgot password) on a branch of its own.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -176,7 +176,7 @@ M13 slices:
 | # | Slice | State |
 |---|---|---|
 | 1 | Profile photo: the API, its storage, the download, deletion, and housekeeping | done |
-| 2 | Profile photo in Settings, with a crop, and in the avatar menu | next |
+| 2 | Profile photo in Settings, with a crop, and in the avatar menu | done |
 | 3 | Forgot password checked against OWASP's cheat sheet | to do |
 | 4 | The domain: email to every inbox, and the site on it | waits on the domain |
 | 5 | Signing keys and access tokens | to do |
@@ -285,6 +285,20 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-10, M13 slice 2: the profile photo in Settings, with a crop, and in the avatar menu
+
+- Why: the part of the profile photo that people see. Slice 1 made the API.
+- Changed:
+  - Settings > Profile starts with a "Profile photo" card: the photo as a circle, or the initials. It offers Add photo, or Change photo and Remove photo; removing asks first. Beside it: "Only you can see this photo. It isn't analysed or sent to any AI, and you can remove it at any time." A demo account sees "Create an account to add a photo" instead of the buttons.
+  - A crop dialog, written here without a new library: a square frame with a circle marking what the avatar shows. The photo moves with a finger or the mouse, and zooms with a pinch, the mouse wheel, or a slider (Radix's, already installed). From the keyboard, the arrows move it, plus and minus zoom, Enter saves, and Escape cancels. The photo always covers the square. The browser shrinks the photo first, as for item photos, then sends a 512 px JPEG of the square; the API checks and converts it again.
+  - The avatar menu shows the 128 px photo. The initials stay when there's no photo or it fails to load. A new `Avatar` component does both, and `initials` moved into it.
+  - Errors show where they happen: a file that isn't a photo, or is too big, beside the photo; a refused or failed save inside the crop dialog, which stays open so the save can be tried again.
+  - The privacy page has a "Profile photo" section: only you see it, its location and other hidden details are removed, it isn't analysed, and it's deleted when you remove it or your account, and it's in your download.
+- Checked:
+  - `make check`, exit 0 in 6 min 24 s: ruff clean with 230 files formatted, mypy clean (209 files), pytest 662 passed and 2 skipped, Vitest 53 files and 229 tests (17 new), and the build.
+  - Playwright, against `make dev`: the new `e2e/profile-photo.spec.ts` passed on desktop and phone. It registers, adds a photo through the crop, sees it at 128 px in the menu, runs axe with the dialog open and with the photo shown, removes it, and sees the initials again. The accessibility and keyboard specs passed too (20 tests).
+  - Screenshots at 375 px and 1440 px, light and dark. On a photo with a white background the circle didn't show, so the crop circle now has a thin edge and the avatar photo a faint ring.
 
 ### 2026-12-10, M13 slice 1: the profile photo's API
 

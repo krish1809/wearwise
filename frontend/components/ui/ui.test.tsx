@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { initials } from "@/components/ui/avatar-menu";
+import { initials } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FilterChip, RemovableChip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
