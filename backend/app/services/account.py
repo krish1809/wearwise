@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.storage import Storage
 from app.models import ItemImage, User
-from app.services import checkpoints
+from app.services import checkpoints, profile_photos
 
 
 def delete_account(db: Session, storage: Storage, user: User) -> None:
@@ -20,6 +20,7 @@ def delete_account(db: Session, storage: Storage, user: User) -> None:
     """
     images = db.scalars(select(ItemImage).where(ItemImage.user_id == user.id))
     keys = [key for image in images for key in (image.storage_key, image.thumb_key)]
+    keys += profile_photos.every_key(db, user)
     checkpoints.forget_people(db, [user.id])
     db.delete(user)
     db.commit()

@@ -101,3 +101,28 @@ class BrandNote(IdMixin, TimestampMixin, Base):
 
 # One note per brand per person, whatever the capitalisation. It also serves lookups by user.
 Index("uq_brand_notes_user_id_brand", BrandNote.user_id, func.lower(BrandNote.brand), unique=True)
+
+
+class ProfilePhoto(IdMixin, TimestampMixin, Base):
+    """The person's profile photo (M13). Private: shown only to them, and never analysed or
+    sent to the model provider, which is why it isn't a row in item_images (those can be).
+
+    At most one is current. A new upload is pending until its files are stored. A replaced or
+    removed photo has its files deleted at once, and its row is kept for a day, so
+    housekeeping deletes the files again in case that failed."""
+
+    __tablename__ = "profile_photos"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # pending, current, or removed.
+    status: Mapped[str]
+
+
+Index(
+    "uq_profile_photos_current",
+    ProfilePhoto.user_id,
+    unique=True,
+    postgresql_where=ProfilePhoto.status == "current",
+)

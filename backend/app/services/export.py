@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.storage import Storage
 from app.models import Base, ItemImage, User
-from app.services import checkpoints
+from app.services import checkpoints, profile_photos
 
 # Tables that hold nothing of any one person's: reference data, shared caches, the
 # rate-limit counters (which only count, and expire within the hour), the agents' run log
@@ -63,7 +63,8 @@ the app uses. Ids link rows together: an outfit's pieces are in outfit_items, by
 item_id. Money is in paise (or the currency's smallest unit). Times are UTC.
 
 photos/ holds each photo at the size WearWise stores (up to 1600 px, WebP), named by its id
-in item_images. Your password and login sessions are not included.
+in item_images. profile/photo.webp is your profile photo, if you have one (512 px square).
+Your password and login sessions are not included.
 """
 
 
@@ -145,6 +146,7 @@ def build(db: Session, storage: Storage, user: User) -> IO[bytes]:
     images = list(
         db.scalars(select(ItemImage).where(ItemImage.user_id == user.id).order_by(ItemImage.id))
     )
+    profile_photo = profile_photos.current(db, user.id)
     now = datetime.now(UTC)
     out = tempfile.SpooledTemporaryFile(max_size=IN_MEMORY)  # noqa: SIM115 (the caller closes it)
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -158,5 +160,9 @@ def build(db: Session, storage: Storage, user: User) -> IO[bytes]:
             if photo is not None:
                 # WebP is already compressed; storing it as it is saves time.
                 archive.writestr(f"photos/{image.id}.webp", photo, zipfile.ZIP_STORED)
+        if profile_photo is not None:
+            photo = storage.get(profile_photos.key(profile_photo, "512"))
+            if photo is not None:
+                archive.writestr("profile/photo.webp", photo, zipfile.ZIP_STORED)
     out.seek(0)
     return out

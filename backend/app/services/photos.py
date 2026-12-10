@@ -50,8 +50,9 @@ def too_large(size: int, max_mb: int) -> str | None:
     return f"That file is {size / MB:.1f} MB. Photos can be up to {max_mb} MB."
 
 
-def process(data: bytes, max_mb: int) -> ProcessedPhoto:
-    """Check and convert an upload: upright, no metadata, WebP at two sizes."""
+def open_upload(data: bytes, max_mb: int) -> Image.Image:
+    """Check an upload and open it, upright and in RGB. Raises PhotoRejected with the reason.
+    Its metadata goes no further: saving without exif= leaves out every tag."""
     message = too_large(len(data), max_mb)
     if message:
         raise PhotoRejected(message)
@@ -69,8 +70,13 @@ def process(data: bytes, max_mb: int) -> ProcessedPhoto:
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
         raise PhotoRejected(_TOO_MANY_PIXELS) from error
 
-    # Phones store rotation as a tag; apply it, since the tag is dropped below.
-    image = _flatten(ImageOps.exif_transpose(opened))
+    # Phones store rotation as a tag; apply it, since the tag is dropped when saving.
+    return _flatten(ImageOps.exif_transpose(opened))
+
+
+def process(data: bytes, max_mb: int) -> ProcessedPhoto:
+    """Check and convert an upload: upright, no metadata, WebP at two sizes."""
+    image = open_upload(data, max_mb)
 
     full = image.copy()
     full.thumbnail((FULL_SIZE, FULL_SIZE), Image.Resampling.LANCZOS)
@@ -81,8 +87,8 @@ def process(data: bytes, max_mb: int) -> ProcessedPhoto:
 
     return ProcessedPhoto(
         # Saving without exif= leaves out every tag, including the location.
-        full=_webp(full, quality=82),
-        thumb=_webp(thumb, quality=78),
+        full=webp(full, quality=82),
+        thumb=webp(thumb, quality=78),
         width=full.width,
         height=full.height,
         dominant_hex=rgb_to_hex(dominant_color(list(_rgb_pixels(sample)), *sample.size)),
@@ -103,7 +109,7 @@ def _flatten(image: Image.Image) -> Image.Image:
     return image.convert("RGB")
 
 
-def _webp(image: Image.Image, quality: int) -> bytes:
+def webp(image: Image.Image, quality: int) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="WEBP", quality=quality, method=4)
     return buffer.getvalue()

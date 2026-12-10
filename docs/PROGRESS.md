@@ -4,26 +4,16 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Production fixes (2026-11-22 to 23), merged into `main`:**
-  - Slice 1 (PR #12): Next.js 16.4.5, which fixes two critical advisories against 16.4.0, and patched `dnspython` and `opentelemetry-api`. The weekly dependency audit failed on these.
-  - Slice 2 (PR #13): health reports the database's migration revision, a smoke test runs after each production deploy, and CI builds the frontend the way Vercel does.
-  - Slice 3 (PR #14): pages wait while the free server wakes, instead of failing on Render's 429. `NEXT_PUBLIC_BACKEND_WAKE_URL` is set on Vercel.
-  - Left: the owner's check on the live site after 20 quiet minutes.
-- **Last updated:** 2026-10-23
-- **Current milestone:** M12 Agents, on `m12-agents` (design in `docs/AGENTS.md`, decisions D55 to D60). M11 and the M12 plan are merged (pull requests #10 and #11). v1.0 still waits on the golden set and wear test (M5).
-- **Current slice:** M12 slice 9, evaluation and measured usage. Slices 1 to 8 are built; slice 8 replaced the paid model with a free one (Gemini's free tier through the OpenAI-compatible request, D60), since nothing in WearWise may cost money. What's left needs real runs, and so your free keys (below): one Trend Scout run (slice 3), the stylist evaluation, and one weekly email, whose requests and tokens the run log records. The schedules wait on the reviewed Trend Scout run.
-- **Your answers (2026-10-21):** password reset is built in slice 5; the jobs keep the production database address as a GitHub secret; no domain for now, so email goes only to the allowlist (your own address) and digests are labelled as a preview.
+- **Last updated:** 2026-12-10
+- **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
+- **Current slice:** M13 slice 1, the profile photo's API, is done on `m13-profile-photo`. Slice 2 (Settings, the crop, and the avatar) is next, in the same pull request.
+- **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
-  1. Commit and push slice 8 (the files and a message are in the slice 8 report).
-  2. The real runs (slices 3 and 9) need two free keys, no card, whenever you're ready:
-     - a Gemini API key from aistudio.google.com (Get API key), and a Tavily key from tavily.com;
-     - put them in `.env` yourself, never in chat, with the other lines from the slice 8 report;
-     - run `make trend-scout`, then review its trends on `/admin/trends` (your account must be in `ADMIN_EMAILS` in `.env`);
-     - then `make eval-stylist` (about ten minutes, free; it uses about a hundred of the day's requests).
-
-     Then I measure the requests and tokens and finish M12.
-  3. Still open from M11: `ADMIN_EMAILS` on Render, trying the demo on the live site, and the "End-to-end against production" workflow (Actions tab > Run workflow).
-  4. Still open from earlier: switching the stylist on (Render settings in D60), `make eval-stylist` and tagging 30 photos, the "Weather service unavailable" log line, the golden set and wear test (M5), and the demo catalogue's licence.
+  1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
+  2. Before the token switch merges: add `JWT_SIGNING_KEY` on Render, from the key file made for it.
+  3. For Google sign-in: the Google Cloud OAuth client, and `GOOGLE_CLIENT_SECRET` on Render.
+  4. Still open from M12: the real runs need two free keys, a Gemini API key (aistudio.google.com) and a Tavily key (tavily.com), in `.env`; then `make trend-scout`, its review on `/admin/trends`, and `make eval-stylist`.
+  5. Still open from earlier: `ADMIN_EMAILS` on Render, switching the stylist on (Render settings in D60), tagging 30 photos, the "Weather service unavailable" log line, the golden set and wear test (M5), and the demo catalogue's licence.
 
 M1 slices:
 
@@ -181,7 +171,25 @@ M12 slices:
 | 8 | A free model: any provider that takes the OpenAI-compatible request, Gemini's free tier by default | done |
 | 9 | Evaluation and measured usage | waits on your free keys (the real runs) |
 
-- **Overall:** 13 milestones built and merged (M0 to M11); M12 (agents) in progress. v1.0 (M0 to M5) waits on the golden set and the wear test.
+M13 slices:
+
+| # | Slice | State |
+|---|---|---|
+| 1 | Profile photo: the API, its storage, the download, deletion, and housekeeping | done |
+| 2 | Profile photo in Settings, with a crop, and in the avatar menu | next |
+| 3 | Forgot password checked against OWASP's cheat sheet | to do |
+| 4 | The domain: email to every inbox, and the site on it | waits on the domain |
+| 5 | Signing keys and access tokens | to do |
+| 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | to do |
+| 7 | One API client that refreshes; devices in Settings | to do |
+| 8 | The sessions table removed | to do |
+| 9 | Sign-in identities and the account-linking rule | to do |
+| 10 | Google OpenID Connect in the API | to do |
+| 11 | Google on the sign-in pages | to do |
+| 12 | Sign-in methods in Settings | to do |
+| 13 | End-to-end journeys, a review, and the docs | to do |
+
+- **Overall:** 14 milestones built and merged (M0 to M12); M12's real runs wait on free keys. M13 in progress. v1.0 (M0 to M5) waits on the golden set and the wear test.
 
 Live:
 
@@ -206,7 +214,7 @@ Rules that apply to every change:
 - Categories, colours, occasions, style profiles, and archetypes come from `seed/` through the database. Never hard-code them (D5).
 - Every schema change is an Alembic migration.
 - External services (weather, AI, product sources) sit behind an interface in `adapters/` with a timeout, a fallback, and a fake for tests.
-- The owner makes every commit, push, tag, and pull request by hand. A finished slice ends with a list of files to stage and a suggested commit message.
+- Each slice is one commit on a branch. A branch reaches `main` only through a pull request whose checks have all passed; nothing is pushed to `main` directly.
 - After each slice, run lint, type checks, and tests, then update **Now** and **Log** in this file.
 
 ## Done so far
@@ -261,7 +269,8 @@ M0 code, merged in pull request #1 and deployed:
 | M10 | AI | auto-tag photos; chat with a stylist that knows your wardrobe | done | 2026-10-21 | pull request #9; off until a key is set |
 | M10b | Interaction and polish | drag outfits together, swipe suggestions, see your colours, and use a few new everyday tools | done | 2026-10-21 | pull request #9 |
 | M11 | Hardening and launch | hand the link to anyone | done | 2026-10-21 | pull request #10; end-to-end run against production waits on you |
-| M12 | Agents | get a weekly email of what's worth buying, from trends found on the web and what you own | in progress | | design in `docs/AGENTS.md`; D55 to D59 |
+| M12 | Agents | get a weekly email of what's worth buying, from trends found on the web and what you own | built | 2026-11-27 | design in `docs/AGENTS.md`; D55 to D60; pull request #15; the real runs wait on free keys |
+| M13 | Accounts and profile | add a profile photo, reset a password from any inbox, stay signed in, sign in with Google | in progress | | plan approved 2026-12-10 |
 
 ## Before M0 (only you can do these)
 
@@ -276,6 +285,30 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-10, M13 slice 1: the profile photo's API
+
+- Why: the first part of M13. The photo replaces the initials now, and the try-on feature later will need the person's own photo.
+- Changed:
+  - A table `profile_photos` (migration `89729319ba38`). An account has at most one current photo (a partial unique index). An upload is pending until its files are stored. A replaced or removed photo has its files deleted at once, and its row is kept a day, so housekeeping can retry a deletion that failed.
+  - `PUT /api/v1/profile/photo` (multipart, for the web and the future apps alike), `DELETE /api/v1/profile/photo`, and `GET /api/v1/profile/photo/{id}/{512|128}`, only for the owner, with a year's private cache. The current user (`me`) now carries the photo's two addresses.
+  - The photo goes through the item photos' checks, split out of `photos.process` as `photos.open_upload`: the content decides the format, only three decoders are tried, the size and pixel limits apply, it's turned upright, and its metadata, including the location, is dropped. Then it's cropped to a centred square, at 512 and 128 px, in WebP.
+  - Demo accounts get 409 `demo_account`. Uploads are limited to 20 an hour per account, with `Retry-After`.
+  - It's kept apart from item photos, because the tagging route sends item photos to the model provider; a test shows that route can't reach a profile photo.
+  - The download includes the photo (`profile/photo.webp`), deleting the account deletes its files, and housekeeping clears unfinished uploads and replaced photos after a day.
+- Checked:
+  - `make check`, exit 0: ruff clean with 230 files formatted, mypy clean (209 files), pytest 662 passed and 2 skipped (13 new), Vitest 49 files and 212 tests, and a build of 49 pages.
+  - The migration upgraded, downgraded, and upgraded again on the dev database.
+
+### 2026-12-10, M13 planned: accounts and profile
+
+- The plan: a profile photo; password reset checked against OWASP's Forgot Password Cheat Sheet, and email to every inbox once a domain is verified; JWT access and refresh tokens instead of server sessions (replacing D3); and Google sign-in beside email and password.
+- Production, checked first: health answered 200 through both addresses, at migration `c3f9da5284dc`. "End-to-end against production" passed (run 48550446793).
+- The check after 20 quiet minutes, in headless Chrome at 1440 px: the demo started after about 105 seconds, and Wardrobe loaded. Two problems:
+  - The waking banner never showed, because Render held the request instead of answering 429.
+  - The direct wake-up logs `ERR_BLOCKED_BY_RESPONSE.NotSameOrigin` in the console, because the API sends `Cross-Origin-Resource-Policy: same-origin`.
+
+  Both are fixed in M13's password-reset pull request.
 
 ### 2026-12-02, production fix: patch two newly flagged Python packages
 

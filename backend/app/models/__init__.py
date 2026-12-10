@@ -11,7 +11,7 @@ from app.models.item import Item, ItemImage
 from app.models.ops import ErrorEvent
 from app.models.outfit import Outfit, OutfitItem, WearLog, WearLogItem
 from app.models.planning import Event, PlanDay, Trip, TripItem, WeatherForecast
-from app.models.profile import BrandNote, Profile
+from app.models.profile import BrandNote, Profile, ProfilePhoto
 from app.models.rate_limit import RateLimitHit
 from app.models.reference import (
     Archetype,
@@ -61,6 +61,7 @@ __all__ = [
     "OutfitTemplate",
     "PlanDay",
     "Profile",
+    "ProfilePhoto",
     "RateLimitHit",
     "SavedMeasures",
     "StyleProfile",
