@@ -264,7 +264,7 @@ def test_a_refresh_and_a_log_out_at_the_same_moment_dont_deadlock(
 
     results = at_once(engine, [refresh, refresh, log_out, refresh])
 
-    assert sorted(set(results)) <= ["logged out", "refreshed", "refused"], results
+    assert set(results) <= {"logged out", "refreshed", "refused"}, results
     assert len(results) == 4 and "logged out" in results
     with Session(engine) as db:
         assert db.get_one(RefreshFamily, first.family_id).revoked_at is not None
