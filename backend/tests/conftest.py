@@ -212,6 +212,12 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 TEST_PASSWORD = "correct horse battery staple"
 
 
+def replace_cookie(client: TestClient, name: str, value: str, path: str = "/") -> None:
+    """Put a cookie in the client in place of any it holds by that name, as the browser would."""
+    client.cookies.delete(name)
+    client.cookies.set(name, value, domain="testserver.local", path=path)
+
+
 def _logged_in_client(app: FastAPI, db: Session, email: str) -> Iterator[TestClient]:
     from app.services import auth
 

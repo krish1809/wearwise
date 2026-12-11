@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { type Page, expect, test } from "@playwright/test";
 
-import { deleteAccount } from "./helpers";
+import { callApi, deleteAccount } from "./helpers";
 
 // The five main journeys, in order, by one new person: sign up, add an item with a photo,
 // build an outfit, get suggestions, and check a purchase. Then they delete their account,
@@ -10,7 +10,6 @@ import { deleteAccount } from "./helpers";
 test.describe.configure({ mode: "serial" });
 
 const PASSWORD = "correct horse battery staple";
-const HEADERS = { "X-Requested-With": "e2e" };
 let page: Page;
 let email: string;
 
@@ -26,9 +25,9 @@ test.afterAll(async () => {
 });
 
 async function addByApi(category: string, colour: string) {
-  const made = await page.request.post("/api/v1/items", {
-    headers: HEADERS,
-    data: { category_id: category, color_primary: colour },
+  const made = await callApi(page, "POST", "/api/v1/items", {
+    category_id: category,
+    color_primary: colour,
   });
   expect(made.status()).toBe(201);
 }
@@ -43,9 +42,8 @@ test("a new person signs up", async () => {
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // The occasions they dress for, as onboarding would ask.
-  const set = await page.request.patch("/api/v1/profile", {
-    headers: HEADERS,
-    data: { occasion_ids: ["college"] },
+  const set = await callApi(page, "PATCH", "/api/v1/profile", {
+    occasion_ids: ["college"],
   });
   expect(set.ok()).toBe(true);
 });

@@ -12,6 +12,7 @@ from app.api import email_links
 from app.api.errors import install_error_handlers
 from app.api.middleware import RequestContext, SecurityHeaders
 from app.api.router import api_router
+from app.core import tokens
 from app.core.config import ConfigError, get_settings
 from app.core.logs import configure_logging
 
@@ -34,6 +35,8 @@ def create_app() -> FastAPI:
     if settings.is_production and settings.storage_backend != "s3":
         # Render's disk is wiped on every deploy; "none" is only for the scheduled jobs.
         raise ConfigError("STORAGE_BACKEND must be s3 in production")
+    # Here, not in the settings, because the scheduled jobs share those and never sign tokens.
+    tokens.get_keys()
     configure_logging(settings.is_production)
     app = FastAPI(
         title="WearWise API",

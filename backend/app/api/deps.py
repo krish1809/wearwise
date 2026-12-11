@@ -13,12 +13,13 @@ from app.adapters.products import PageReader, get_page_reader
 from app.adapters.storage import Storage, get_storage
 from app.adapters.weather import WeatherProvider, get_weather
 from app.agents.checkpoint import get_checkpointer
+from app.api import auth_cookies
 from app.api.errors import ApiError
-from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie_headers
 from app.core.config import Settings, get_settings
 from app.core.db import Sessions, get_session, get_sessions
+from app.core.tokens import AccessClaims, TokenExpired, TokenInvalid, verify_access_token
 from app.models.user import User
-from app.services import auth, rate_limit
+from app.services import rate_limit
 
 SessionDep = Annotated[Session, Depends(get_session)]
 # Sessions of its own, for a background task, which runs after the response.
@@ -34,20 +35,45 @@ EmailDep = Annotated[EmailSender, Depends(get_email_sender)]
 CheckpointerDep = Annotated[BaseCheckpointSaver[Any], Depends(get_checkpointer)]
 
 
-def get_current_user(request: Request, db: SessionDep, settings: SettingsDep) -> User:
-    """The logged-in user, from the session cookie. Every route with user data depends on this."""
-    token = request.cookies.get(SESSION_COOKIE)
+def get_access_claims(request: Request, settings: SettingsDep) -> AccessClaims:
+    """Who is signed in, and on which device, from the access token. No database: the
+    signature is the proof."""
+    token = auth_cookies.access_token(request, settings)
+    # A cookie from before M13 is removed, so the website stops treating the person as signed in.
+    old = (
+        auth_cookies.cleared_old_session(settings) if auth_cookies.has_old_session(request) else []
+    )
     if not token:
-        raise ApiError(401, "not_authenticated", "Log in to continue.")
-    user = auth.user_for_session(db, token, days=settings.session_days)
-    db.commit()  # keeps a refreshed expiry, or removes an expired session
-    if user is None:
-        # Remove the stale cookie too, so the website stops treating the person as logged in.
+        raise ApiError(401, "not_authenticated", "Log in to continue.", set_cookies=old)
+    try:
+        return verify_access_token(token)
+    except TokenExpired as error:
+        # The browser swaps its refresh token for a new one and tries again.
+        raise ApiError(
+            401, "token_expired", "Your sign-in needs renewing.", set_cookies=old
+        ) from error
+    except TokenInvalid as error:
         raise ApiError(
             401,
-            "session_expired",
-            "Your session has ended. Log in again.",
-            headers=clear_session_cookie_headers(settings),
+            "token_invalid",
+            "Log in again to continue.",
+            set_cookies=auth_cookies.cleared(settings),
+        ) from error
+
+
+CurrentClaims = Annotated[AccessClaims, Depends(get_access_claims)]
+
+
+def get_current_user(claims: CurrentClaims, db: SessionDep, settings: SettingsDep) -> User:
+    """The signed-in user. Every route with user data depends on this. One read by primary key,
+    so a deleted account is refused at once."""
+    user = db.get(User, claims.user_id)
+    if user is None:
+        raise ApiError(
+            401,
+            "not_authenticated",
+            "Log in to continue.",
+            set_cookies=auth_cookies.cleared(settings),
         )
     return user
 

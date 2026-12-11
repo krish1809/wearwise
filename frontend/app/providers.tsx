@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { WakingBanner } from "@/components/waking-banner";
+import { onSignedOut } from "@/lib/api/signed-in";
+import { meQueryKey } from "@/lib/auth";
 import { reportError } from "@/lib/report-error";
 
 // TanStack Query caches what the API returns (who is logged in, and later the wardrobe),
@@ -14,6 +16,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
       }),
+  );
+  // When the API says nobody is signed in, forget who was: logged-in pages then go to log in,
+  // and come back afterwards.
+  useEffect(
+    () => onSignedOut(() => client.setQueryData(meQueryKey, null)),
+    [client],
   );
   // Errors nothing else caught are reported, so the owner hears about them.
   useEffect(() => {

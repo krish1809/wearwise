@@ -1,3 +1,6 @@
+"use client";
+
+import { useApiPhoto } from "@/lib/api-photo";
 import { cn } from "@/lib/utils";
 import type { PhotoRef } from "@/lib/wardrobe";
 
@@ -25,12 +28,16 @@ export function ItemPhoto({
   size = "thumb",
   className,
 }: ItemPhotoProps) {
+  const own = useApiPhoto(
+    photo ? (size === "thumb" ? photo.thumb_url : photo.url) : null,
+  );
   if (photo) {
     return (
       // A private photo behind the login, so it can't go through Next's image optimiser.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={size === "thumb" ? photo.thumb_url : photo.url}
+        src={own.src ?? undefined}
+        onError={own.onError}
         alt={alt}
         width={photo.width}
         height={photo.height}

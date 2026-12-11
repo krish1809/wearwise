@@ -1,14 +1,19 @@
 from datetime import UTC, datetime, timedelta
 
+from conftest import replace_cookie
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.api.session_cookie import SESSION_COOKIE
 from app.core.security import hash_session_token
-from app.models.user_session import UserSession
+from app.core.tokens import issue_access_token
+from app.models import RefreshFamily, RefreshToken
 from app.services import auth
+
+# The cookies' names outside production (app/api/auth_cookies.py).
+ACCESS_COOKIE = "wearwise_access"
+REFRESH_COOKIE = "wearwise_refresh"
 
 PASSWORD = "correct horse battery staple"
 CSRF_HEADER = {"X-Requested-With": "test"}
@@ -80,7 +85,7 @@ def test_login_with_the_right_password_starts_a_session(client: TestClient, db: 
 
     log_in(client, email="  SAM@example.com")
 
-    assert client.cookies.get(SESSION_COOKIE)
+    assert client.cookies.get(ACCESS_COOKIE) and client.cookies.get(REFRESH_COOKIE)
     assert client.get("/api/v1/auth/me").json()["name"] == "Sam Lee"
 
 
@@ -104,14 +109,16 @@ def test_wrong_password_and_unknown_email_get_the_same_answer(
 def test_logout_ends_the_session(client: TestClient, db: Session) -> None:
     make_user(db)
     log_in(client)
-    token = client.cookies.get(SESSION_COOKIE)
+    token = client.cookies.get(REFRESH_COOKIE)
 
     assert client.post("/api/v1/auth/logout").status_code == 204
 
-    client.cookies.set(SESSION_COOKIE, token or "")
-    response = client.get("/api/v1/auth/me")
+    # The cookies are gone, and the refresh token no longer works if it's kept.
+    assert client.cookies.get(ACCESS_COOKIE) is None
+    client.cookies.set(REFRESH_COOKIE, token or "")
+    response = client.post("/api/v1/auth/refresh")
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "session_expired"
+    assert response.json()["error"]["code"] == "refresh_failed"
 
 
 # Sessions
@@ -124,26 +131,50 @@ def test_a_protected_route_rejects_an_anonymous_request(client: TestClient) -> N
     assert response.json()["error"]["code"] == "not_authenticated"
 
 
-def test_an_expired_session_is_rejected(client: TestClient, db: Session) -> None:
+def test_an_expired_access_token_is_renewed_with_the_refresh_token(
+    client: TestClient, db: Session
+) -> None:
     make_user(db)
     log_in(client)
-    db.execute(update(UserSession).values(expires_at=datetime.now(UTC) - timedelta(minutes=1)))
+    family = db.scalars(select(RefreshFamily)).one()
+    past = datetime.now(UTC) - timedelta(minutes=20)
+    replace_cookie(
+        client,
+        ACCESS_COOKIE,
+        issue_access_token(family.user_id, family.id, family.created_at, past),
+    )
+
+    expired = client.get("/api/v1/auth/me")
+    renewed = client.post("/api/v1/auth/refresh")
+
+    assert expired.status_code == 401
+    assert expired.json()["error"]["code"] == "token_expired"
+    assert renewed.status_code == 204
+    assert client.get("/api/v1/auth/me").json()["email"] == "sam@example.com"
+
+
+def test_an_expired_refresh_token_is_refused(client: TestClient, db: Session) -> None:
+    make_user(db)
+    log_in(client)
+    db.execute(update(RefreshToken).values(expires_at=datetime.now(UTC) - timedelta(minutes=1)))
     db.commit()
 
-    response = client.get("/api/v1/auth/me")
+    response = client.post("/api/v1/auth/refresh")
 
     assert response.status_code == 401
-    assert response.json()["error"]["message"] == "Your session has ended. Log in again."
-    # The stale cookie is removed too.
-    assert "Max-Age=0" in response.headers["set-cookie"]
+    assert response.json()["error"]["message"] == "Log in again to continue."
+    # Both cookies are removed too, so the website stops treating the person as signed in.
+    cleared = response.headers.get_list("set-cookie")
+    assert {value.split("=")[0] for value in cleared} >= {ACCESS_COOKIE, REFRESH_COOKIE}
+    assert all("Max-Age=0" in value for value in cleared)
 
 
-def test_only_a_hash_of_the_session_token_is_stored(client: TestClient, db: Session) -> None:
+def test_only_a_hash_of_the_refresh_token_is_stored(client: TestClient, db: Session) -> None:
     make_user(db)
     log_in(client)
-    token = client.cookies.get(SESSION_COOKIE) or ""
+    token = client.cookies.get(REFRESH_COOKIE) or ""
 
-    stored = db.scalars(select(UserSession.token_hash)).all()
+    stored = db.scalars(select(RefreshToken.token_hash)).all()
 
     assert stored == [hash_session_token(token)]
     assert token not in stored

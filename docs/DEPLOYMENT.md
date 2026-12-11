@@ -101,12 +101,12 @@ browser -> https://<app>.vercel.app/api/v1/...
         -> https://<api>.onrender.com/api/v1/...
 ```
 
-Every API call goes through Vercel, so the session cookie is first-party and no CORS setup is needed. `BACKEND_URL` is a server-side variable on Vercel. The one exception is a wake-up call: the browser calls `NEXT_PUBLIC_BACKEND_WAKE_URL/api/v1/health` with `no-cors`, sends no cookies, and never reads the answer (D61).
+Every API call goes through Vercel, so the sign-in cookies are first-party and no CORS setup is needed. `BACKEND_URL` is a server-side variable on Vercel. The one exception is a wake-up call: the browser calls `NEXT_PUBLIC_BACKEND_WAKE_URL/api/v1/health` with `no-cors`, sends no cookies, and never reads the answer (D61).
 
 ## Migrations
 
 - Every schema change is an Alembic migration, committed with the code that needs it.
-- The backend's start command runs `alembic upgrade head`, loads the reference data from `seed/` (`python -m scripts.seed_reference`), runs housekeeping (`python -m scripts.housekeeping`: expired demo copies, unsaved photos, old error reports and rate-limit counts, ended sessions; it never stops the start), and then starts the server, so every deploy migrates and reseeds first. The free server sleeps when idle, so it starts, and tidies, often. `render.yaml` lists `backend/**` and `seed/**` as build filters, so a change to either deploys.
+- The backend's start command runs `alembic upgrade head`, loads the reference data from `seed/` (`python -m scripts.seed_reference`), runs housekeeping (`python -m scripts.housekeeping`: expired demo copies, unsaved photos, old error reports and rate-limit counts, ended sessions, expired refresh tokens and the devices left without one; it never stops the start), and then starts the server, so every deploy migrates and reseeds first. The free server sleeps when idle, so it starts, and tidies, often. `render.yaml` lists `backend/**` and `seed/**` as build filters, so a change to either deploys.
 - From M12, the start command also runs `python -m scripts.agent_setup` after the migrations: it creates or updates the agents' checkpoint tables, which the checkpointer library owns and versions itself, so they aren't an Alembic migration (D59). The scheduled jobs run the same step before they start.
 - Migrations must work on a database that already has data. Add a column as nullable or with a default, backfill, then tighten.
 - Never edit a migration that has run in production. Write a new one.
@@ -190,6 +190,26 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 - **Consent.**
   - **Who receives it:** only people who turned the digest on and confirmed their address. Demo accounts never do.
   - **Unsubscribing:** every digest has an unsubscribe link and the one-click `List-Unsubscribe` headers.
+
+## Access tokens and their signing key (M13)
+
+- **The key.** `JWT_SIGNING_KEY`, on Render only: an Ed25519 private key's PEM text, base64-encoded onto one line. Production won't start without it, and the error names it. Locally and in CI a key is made at start, so access tokens end when the API stops. Access tokens last 15 minutes (`ACCESS_TOKEN_SECONDS`); refresh tokens, which keep a device signed in, aren't JWTs and last 30 days from their last use (`REFRESH_TOKEN_DAYS`).
+- **Making one,** straight into a file only you can read. The key is never printed:
+
+  ```bash
+  mkdir -p ~/wearwise-secrets && chmod 700 ~/wearwise-secrets
+  (umask 077 && openssl genpkey -algorithm ed25519 | base64 -w0 > ~/wearwise-secrets/jwt-signing-key.b64)
+  ```
+
+  Open the file, copy its one line into Render's `JWT_SIGNING_KEY`, and save. Then delete the file: Render keeps the value.
+- **Rotating it.**
+  1. Copy the current `JWT_SIGNING_KEY` from Render into `~/wearwise-secrets/jwt-signing-key-old.b64`.
+  2. Print its public half, which is safe to show: `base64 -d ~/wearwise-secrets/jwt-signing-key-old.b64 | openssl pkey -pubout | base64 -w0`.
+  3. Make a new key as above.
+  4. On Render, set `JWT_PREVIOUS_KEYS` to the public half and `JWT_SIGNING_KEY` to the new key, and save. That's one deploy. Old tokens still verify; new ones are signed with the new key. Delete the old key's file: only its public half is needed now.
+  5. After 30 days (`REFRESH_TOKEN_DAYS`), remove `JWT_PREVIOUS_KEYS`. The old key signs nothing in the meantime, and its tokens can't be used after 15 minutes. But an idle browser keeps one in its access cookie for up to 30 days, and the old public half is what lets the API recognise that token as expired, rather than forged. The browser then refreshes it, and logging out still finds the device. Remove the old key sooner, and those browsers are logged out.
+
+  If the old key leaked, skip `JWT_PREVIOUS_KEYS`, so the tokens it signed stop working at once, and everyone signs in again.
 
 ## If the project becomes commercial
 

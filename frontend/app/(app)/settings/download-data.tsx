@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { api } from "@/lib/api/client";
 import { readApiError } from "@/lib/api/errors";
 
 const FAILED = "Couldn't make the file. Check your connection and try again.";
@@ -16,17 +17,20 @@ export function DownloadData() {
   async function download() {
     setBusy(true);
     try {
-      const response = await fetch("/api/v1/account/export");
-      if (!response.ok) {
-        const body: unknown = await response.json().catch(() => null);
-        toast.error(body ? readApiError(body).message : FAILED);
+      // Through the API client, so an expired access token is refreshed first.
+      const { data, error, response } = await api.GET(
+        "/api/v1/account/export",
+        { parseAs: "blob" },
+      );
+      if (!data) {
+        toast.error(error ? readApiError(error).message : FAILED);
         return;
       }
       const name =
         /filename="([^"]+)"/.exec(
           response.headers.get("content-disposition") ?? "",
         )?.[1] ?? "wearwise.zip";
-      const url = URL.createObjectURL(await response.blob());
+      const url = URL.createObjectURL(data);
       const link = document.createElement("a");
       link.href = url;
       link.download = name;

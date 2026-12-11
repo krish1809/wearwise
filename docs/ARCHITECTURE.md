@@ -68,9 +68,11 @@ Not used, on purpose: vector database, message queue, Redis, GraphQL, and LangCh
 ## Auth
 
 - Email and password. Hash with Argon2id.
-- On login the server creates a session row and sets an opaque random token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie. Only a hash of the token is stored.
-- Every API route depends on `current_user`, which loads the session and user. Routes never accept a user ID from the client.
-- Logout deletes the session row.
+- Signing in (M13) gives the device two tokens, each in an `httpOnly`, `SameSite=Lax` cookie that is `Secure` with a `__Host-` or `__Secure-` prefix in production (`api/auth_cookies.py` is the only code that touches them):
+  - an **access token**: a JWT signed with Ed25519 that lasts 15 minutes and says who, which device (`fid`), and when they signed in (`auth_time`) (`core/tokens.py`);
+  - a **refresh token**: 256 random bits, sent only to `POST /api/v1/auth/refresh`, which swaps it for a new access token and a successor refresh token. Only hashes are stored. A replaced token used again, except by two requests within 30 seconds, signs its device out and is recorded as `security.refresh_reuse` (`services/tokens.py`).
+- Every API route depends on `current_user`, which verifies the access token and loads the user by primary key: no session lookup. An expired token gets 401 `token_expired`, and the browser refreshes. Routes never accept a user ID from the client.
+- Logging out signs out the device; `POST /auth/logout-all` signs out every device; `GET /auth/devices` lists them and `DELETE /auth/devices/{id}` signs one out. An access token already issued keeps working until it expires, at most 15 minutes. A deleted account is refused at once.
 
 **Cookie and domain gotcha.** The frontend (Vercel) and backend (Render) live on different domains. A cookie set by the backend's domain would be a third-party cookie, which browsers block. So the browser only ever talks to the frontend's domain, and Next.js rewrites `/api/*` to the backend. The cookie is then first-party. This also removes CORS from the picture. Set it up in M0, before auth exists.
 

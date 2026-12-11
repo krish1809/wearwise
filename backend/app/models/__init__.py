@@ -24,6 +24,7 @@ from app.models.reference import (
     StyleProfile,
     VocabularyTerm,
 )
+from app.models.refresh_token import RefreshFamily, RefreshToken
 from app.models.shopping import Candidate, CatalogProduct, LinkPreview
 from app.models.suggestion import Suggestion, SuggestionFeedback
 from app.models.trends import Trend, TrendSource
@@ -62,6 +63,8 @@ __all__ = [
     "PlanDay",
     "Profile",
     "ProfilePhoto",
+    "RefreshFamily",
+    "RefreshToken",
     "RateLimitHit",
     "SavedMeasures",
     "StyleProfile",

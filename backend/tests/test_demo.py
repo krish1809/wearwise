@@ -9,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.adapters.storage import MemoryStorage
-from app.models import ErrorEvent, Item, RateLimitHit, User, UserSession
+from app.models import ErrorEvent, Item, RateLimitHit, RefreshToken, User, UserSession
 from app.services.demo import NotADemoAccount, load_demo, remove_expired, start_demo
 from app.services.reference_seed import SEED_DIR
 
@@ -152,7 +152,17 @@ def test_housekeeping_removes_only_what_has_expired(
         .values(created_at=now - timedelta(days=31))
     )
     db.add(RateLimitHit(bucket="login:ip:203.0.113.5", window_start=now - timedelta(days=2)))
-    db.execute(update(UserSession).values(expires_at=now - timedelta(minutes=1)))
+    # Nothing makes sessions since M13, but ones made before are still tidied.
+    sam_id = db.scalars(select(User.id).where(User.email == "sam@example.com")).one()
+    db.add(
+        UserSession(
+            user_id=sam_id,
+            token_hash="0" * 64,
+            expires_at=now - timedelta(minutes=1),
+            last_seen_at=now - timedelta(days=30),
+        )
+    )
+    db.execute(update(RefreshToken).values(expires_at=now - timedelta(minutes=1)))
     db.flush()
 
     counts, _ = tidy(db, now)
@@ -160,6 +170,7 @@ def test_housekeeping_removes_only_what_has_expired(
     assert counts["demo accounts"] == 1
     assert counts["error reports"] >= 1 and counts["rate-limit counts"] >= 1
     assert counts["ended sessions"] >= 1
+    assert counts["expired refresh tokens"] >= 1 and counts["ended devices"] >= 1
     messages = set(db.scalars(select(ErrorEvent.message)))
     assert "old" not in messages and "new" in messages
-    assert sam.get("/api/v1/auth/me").status_code == 401
+    assert sam.post("/api/v1/auth/refresh").status_code == 401

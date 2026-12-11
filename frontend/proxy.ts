@@ -1,12 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { SESSION_COOKIE } from "@/lib/session";
+import { SIGNED_IN_COOKIES } from "@/lib/session";
 
-// A quick first check before a logged-in page loads: without a session cookie, go to log in
-// and come back afterwards. The API checks the session itself on every request; this only
-// saves loading a page that can't show anything.
+// A quick first check before a logged-in page loads: without a sign-in cookie, go to log in
+// and come back afterwards. The API checks the token itself on every request; this only saves
+// loading a page that can't show anything.
 export function proxy(request: NextRequest) {
-  if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
+  if (SIGNED_IN_COOKIES.some((name) => request.cookies.has(name))) {
+    return NextResponse.next();
+  }
   const login = new URL("/login", request.url);
   login.searchParams.set(
     "next",

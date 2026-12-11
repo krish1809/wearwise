@@ -1,5 +1,5 @@
-"""Register, log in, log out, who is logged in, confirming an address, and a new password by
-email."""
+"""Register, log in, staying signed in, log out, signed-in devices, who is logged in, confirming
+an address, and a new password by email."""
 
 import hashlib
 import uuid
@@ -11,7 +11,9 @@ from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 from sqlalchemy.orm import Session
 
+from app.api import auth_cookies
 from app.api.deps import (
+    CurrentClaims,
     CurrentUser,
     EmailDep,
     SessionDep,
@@ -22,9 +24,18 @@ from app.api.deps import (
 )
 from app.api.errors import ApiError, error_responses
 from app.api.profile import ProfilePhotoOut
-from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie, set_session_cookie
+from app.core.config import Settings
+from app.core.tokens import TokenInvalid, verify_access_token
 from app.models.user import User
-from app.services import auth, demo, password_reset, profile_photos, rate_limit, subscriptions
+from app.services import (
+    auth,
+    demo,
+    password_reset,
+    profile_photos,
+    rate_limit,
+    subscriptions,
+    tokens,
+)
 from app.services.password_policy import password_problem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -126,6 +137,16 @@ def _email_bucket(action: str, email: str) -> str:
     return f"{action}:email:{hashlib.sha256(email.encode()).hexdigest()[:24]}"
 
 
+def _sign_in(
+    db: Session, request: Request, response: Response, settings: Settings, user: User
+) -> None:
+    """Sign the user in on this device: commits, then sets the cookies."""
+    device = tokens.device_label(request.headers.get("user-agent"))
+    issued = tokens.issue_tokens(db, user, device, datetime.now(UTC))
+    db.commit()
+    auth_cookies.set_tokens(response, issued, settings)
+
+
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
@@ -146,11 +167,7 @@ def register(
     except auth.EmailTaken as error:
         message = "An account with this email already exists. Log in instead."
         raise ApiError(409, "email_taken", message, fields={"email": message}) from error
-    token = auth.start_session(
-        db, user, days=settings.session_days, user_agent=request.headers.get("user-agent")
-    )
-    db.commit()
-    set_session_cookie(response, token, settings)
+    _sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
 
@@ -173,11 +190,7 @@ def login(
             "invalid_credentials",
             "That email and password don't match an account. Check them and try again.",
         )
-    token = auth.start_session(
-        db, user, days=settings.session_days, user_agent=request.headers.get("user-agent")
-    )
-    db.commit()
-    set_session_cookie(response, token, settings)
+    _sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
 
@@ -203,26 +216,111 @@ def start_demo(
     storage: StorageDep,
 ) -> UserOut:
     """A fresh demo account, filled with a staple wardrobe, logged in at once. Only this
-    session can open it, and it's deleted a day later with everything in it."""
+    device can open it, and it's deleted a day later with everything in it."""
     _limit(db, f"demo:ip:{client_ip(request)}", DEMO_PER_IP)
     user, stale = demo.start_demo(db, body.section)
-    token = auth.start_session(
-        db, user, days=settings.session_days, user_agent=request.headers.get("user-agent")
-    )
-    db.commit()
+    _sign_in(db, request, response, settings, user)
     storage.delete(stale)
-    set_session_cookie(response, token, settings)
     return UserOut.build(db, user)
+
+
+@router.post(
+    "/refresh", status_code=status.HTTP_204_NO_CONTENT, responses=error_responses(401, 403)
+)
+def refresh(request: Request, response: Response, db: SessionDep, settings: SettingsDep) -> None:
+    """Swap the refresh cookie for a new access token and a new refresh token, when the access
+    token has expired (401 `token_expired`). Using a refresh token that was already replaced
+    signs its device out."""
+    token = auth_cookies.refresh_token(request, settings)
+    try:
+        if token is None:
+            raise tokens.RefreshFailed
+        issued = tokens.refresh(db, token, datetime.now(UTC))
+    except tokens.RefreshFailed as error:
+        db.commit()  # keeps a device signed out for reuse, and the record of it
+        raise ApiError(
+            401,
+            "refresh_failed",
+            "Log in again to continue.",
+            set_cookies=auth_cookies.cleared(settings),
+        ) from error
+    db.commit()
+    auth_cookies.set_tokens(response, issued, settings)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, responses=error_responses(403))
 def logout(request: Request, response: Response, db: SessionDep, settings: SettingsDep) -> None:
-    """End this session. Safe to call when already logged out."""
-    token = request.cookies.get(SESSION_COOKIE)
+    """Sign this device out. Safe to call when already signed out, or when the access token
+    has expired."""
+    token = auth_cookies.access_token(request, settings)
     if token:
-        auth.end_session(db, token)
-        db.commit()
-    clear_session_cookie(response, settings)
+        try:
+            claims = verify_access_token(token, allow_expired=True)
+        except TokenInvalid:
+            pass  # not a device this API signed in: there's nothing to sign out
+        else:
+            tokens.sign_out_device(db, claims.user_id, claims.family_id, datetime.now(UTC))
+            db.commit()
+    auth_cookies.clear_tokens(response, settings)
+
+
+@router.post(
+    "/logout-all", status_code=status.HTTP_204_NO_CONTENT, responses=error_responses(401, 403)
+)
+def logout_everywhere(
+    response: Response, user: CurrentUser, db: SessionDep, settings: SettingsDep
+) -> None:
+    """Sign out every device, this one included. An access token already given out works until
+    it expires, at most 15 minutes."""
+    tokens.sign_out_everywhere(db, user.id, datetime.now(UTC))
+    db.commit()
+    auth_cookies.clear_tokens(response, settings)
+
+
+class DeviceOut(BaseModel):
+    id: uuid.UUID
+    # Coarse, such as "Chrome on Android".
+    label: str
+    signed_in_at: datetime
+    last_used_at: datetime
+    # The device asking.
+    current: bool
+
+
+@router.get("/devices", response_model=list[DeviceOut], responses=error_responses(401))
+def list_devices(claims: CurrentClaims, user: CurrentUser, db: SessionDep) -> list[DeviceOut]:
+    """The devices signed in to this account, most recently used first."""
+    return [
+        DeviceOut(
+            id=family.id,
+            label=family.device_label,
+            signed_in_at=family.created_at,
+            last_used_at=family.last_used_at,
+            current=family.id == claims.family_id,
+        )
+        for family in tokens.devices(db, user.id, datetime.now(UTC))
+    ]
+
+
+@router.delete(
+    "/devices/{family_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 403, 404),
+)
+def sign_out_device(
+    family_id: uuid.UUID,
+    response: Response,
+    claims: CurrentClaims,
+    user: CurrentUser,
+    db: SessionDep,
+    settings: SettingsDep,
+) -> None:
+    """Sign one device out. Its access token works until it expires, at most 15 minutes."""
+    if not tokens.sign_out_device(db, user.id, family_id, datetime.now(UTC)):
+        raise ApiError(404, "not_found", "That device isn't signed in to this account.")
+    db.commit()
+    if family_id == claims.family_id:
+        auth_cookies.clear_tokens(response, settings)
 
 
 @router.get("/me", response_model=UserOut, responses=error_responses(401))

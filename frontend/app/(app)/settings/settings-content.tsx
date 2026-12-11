@@ -29,6 +29,7 @@ import {
 
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { DownloadData } from "./download-data";
+import { SignedInDevices } from "./signed-in-devices";
 import { WeeklyEmail } from "./weekly-email";
 import { NameForm } from "./name-form";
 import { ProfilePhoto } from "./profile-photo";
@@ -226,6 +227,8 @@ function AccountTab({ user }: { user: User }) {
       </Card>
 
       <WeeklyEmail isDemo={user.is_demo} />
+
+      <SignedInDevices />
 
       <Card>
         <CardTitle>Your data</CardTitle>
