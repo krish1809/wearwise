@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { TextLink } from "@/components/text-link";
 
 import { RegisterForm } from "./register-form";
@@ -13,9 +15,12 @@ export default function RegisterPage() {
         Create an account
       </h1>
       <p className="mt-3 text-ink-soft">
-        An email and a password are all it takes. Everything else is optional
-        and can wait.
+        Google, or an email and a password, is all it takes. Everything else is
+        optional and can wait.
       </p>
+      <Suspense>
+        <GoogleSignIn />
+      </Suspense>
       <RegisterForm />
       <p className="mt-8 text-ink-soft">
         Already have an account? <TextLink href="/login">Log in</TextLink>

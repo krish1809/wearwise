@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-11
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is next. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is done too; slice 12, sign-in methods in Settings, is next. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,24 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 11: Google on the log-in and register pages
+
+- Changed:
+  - **`components/google-sign-in.tsx`:**
+    - "Continue with Google" first, in Google's own colours for light and dark (`.google-button` in `globals.css`), then "or" before the email and password form.
+    - Shown only when `/auth/providers` says Google works; a placeholder of the same height holds its place meanwhile, so the form doesn't jump.
+    - Pressing it shows "Connecting…", waits until the API answers (the existing wait, about 2 minutes), then visits `/api/v1/auth/google/start`, keeping `next`.
+    - The callback's `?error=` codes are explained, `google_rate_limited` included.
+    - "Development only: sign in as…" appears when the API offers it.
+  - Register's intro says Google or an email and password.
+  - **CI's end-to-end job** turns `DEV_LOGIN_ENABLED` on, and a new spec signs in through it (skipped where it's off, such as production).
+- Checked:
+  - Vitest `components/google-sign-in.test.tsx`: 10 tests, covering the button shown or hidden, the wait and the visit, an unreachable server, each error message, and the development sign-in.
+  - Playwright `e2e/sign-in.spec.ts` with `E2E_CHANNEL=chrome`: 2 passed (phone and desktop).
+  - Screenshots at 375 and 1440 px, light and dark, look right.
+  - **Cold start, locally:** with the API stopped, pressing Google showed "Connecting…" and stayed on `/login`. The API was started 8 seconds later, and the browser went to Google 15 seconds after the press.
+  - `make check`, exit 0: pytest 779 passed and 2 skipped, Vitest 58 files and 268 tests, and the build.
 
 ### 2026-12-11, M13 slice 10: Google sign-in in the API
 

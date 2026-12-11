@@ -156,6 +156,8 @@ jobs:
       WEATHER_PROVIDER: fake
       PAGE_READER: fake
       AI_PROVIDER: "off"
+      # "Sign in as…" for the tests; production refuses it.
+      DEV_LOGIN_ENABLED: "true"
       BACKEND_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7
