@@ -11,6 +11,7 @@ from app.api import (
     digest_settings,
     digests,
     email_links,
+    google_sign_in,
     health,
     insights,
     items,
@@ -22,6 +23,7 @@ from app.api import (
     profile,
     reference,
     shopping,
+    sign_in_methods,
     stylist,
     suggestions,
     trips,
@@ -30,11 +32,12 @@ from app.api import (
 from app.api.deps import require_requested_with, write_budget
 
 api_router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_requested_with)])
-# Open to anyone: the health check, logging in and out (and the links sent by email to confirm
-# an address or set a new password), and the browser's error reports (each with its own
-# limits).
+# Open to anyone: the health check, logging in and out (with Google too, and the links sent by
+# email to confirm an address or set a new password), and the browser's error reports (each
+# with its own limits).
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(google_sign_in.router)
 api_router.include_router(ops.reports)
 # The pages that links in emails open: guarded by the signed token in the link.
 api_router.include_router(email_links.router)
@@ -42,6 +45,7 @@ api_router.include_router(email_links.router)
 # order matters: /outfits/suggest must come before /outfits/{outfit_id}.
 for router in (
     account.router,
+    sign_in_methods.router,
     reference.router,
     profile.router,
     places.router,

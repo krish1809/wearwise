@@ -194,3 +194,22 @@
     }
   }
 }
+
+/* "Continue with Google": Google's own button colours, an exception to the palette that its
+   branding guidelines ask for (DECISIONS). */
+.google-button {
+  background-color: #ffffff;
+  border-color: #747775;
+  color: #1f1f1f;
+}
+.google-button:hover {
+  background-color: #f2f2f2;
+}
+:root[data-theme="dark"] .google-button {
+  background-color: #131314;
+  border-color: #8e918f;
+  color: #e3e3e3;
+}
+:root[data-theme="dark"] .google-button:hover {
+  background-color: #1f1f20;
+}

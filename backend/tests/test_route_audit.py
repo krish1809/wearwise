@@ -17,6 +17,13 @@ PUBLIC = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/demo"),
+    ("GET", "/api/v1/auth/providers"),
+    # Development only, and 404 while off.
+    ("POST", "/api/v1/auth/dev-login"),
+    # Signing in with Google: page visits, so GETs. The state, the nonce, and PKCE guard the
+    # callback, which changes state, in place of the custom header.
+    ("GET", "/api/v1/auth/google/start"),
+    ("GET", "/api/v1/auth/google/callback"),
     ("POST", "/api/v1/client-errors"),
     # Links sent by email, which work without logging in: each is guarded by its token.
     ("POST", "/api/v1/auth/confirm-email"),

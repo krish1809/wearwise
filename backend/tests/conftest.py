@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     from app.adapters.ai.fake import FakeAI
     from app.adapters.email import FakeEmail
+    from app.adapters.google_oidc import FakeGoogle
     from app.adapters.products import FakePageReader
     from app.adapters.storage import MemoryStorage
     from app.adapters.weather import FakeWeather
@@ -171,6 +172,14 @@ def outbox() -> FakeEmail:
 
 
 @pytest.fixture
+def google() -> FakeGoogle:
+    """Google's part in signing in with Google."""
+    from app.adapters.google_oidc import FakeGoogle
+
+    return FakeGoogle()
+
+
+@pytest.fixture
 def app(
     db: Session,
     storage: MemoryStorage,
@@ -178,10 +187,12 @@ def app(
     pages: FakePageReader,
     ai: FakeAI,
     outbox: FakeEmail,
+    google: FakeGoogle,
     durable_checkpointer: PostgresSaver,
 ) -> Iterator[FastAPI]:
     from app.adapters.ai import get_ai
     from app.adapters.email import get_email_sender
+    from app.adapters.google_oidc import get_google
     from app.adapters.products import get_page_reader
     from app.adapters.storage import get_storage
     from app.adapters.weather import get_weather
@@ -198,6 +209,7 @@ def app(
     application.dependency_overrides[get_page_reader] = lambda: pages
     application.dependency_overrides[get_ai] = lambda: ai
     application.dependency_overrides[get_email_sender] = lambda: outbox
+    application.dependency_overrides[get_google] = lambda: google
     application.dependency_overrides[get_checkpointer] = lambda: durable_checkpointer
     yield application
     application.dependency_overrides.clear()

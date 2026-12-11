@@ -106,7 +106,7 @@ Every API call goes through Vercel, so the sign-in cookies are first-party and n
 ## Migrations
 
 - Every schema change is an Alembic migration, committed with the code that needs it.
-- The backend's start command runs `alembic upgrade head`, loads the reference data from `seed/` (`python -m scripts.seed_reference`), runs housekeeping (`python -m scripts.housekeeping`: expired demo copies, unsaved photos, old error reports and rate-limit counts, ended sessions, expired refresh tokens and the devices left without one; it never stops the start), and then starts the server, so every deploy migrates and reseeds first. The free server sleeps when idle, so it starts, and tidies, often. `render.yaml` lists `backend/**` and `seed/**` as build filters, so a change to either deploys.
+- The backend's start command runs `alembic upgrade head`, loads the reference data from `seed/` (`python -m scripts.seed_reference`), runs housekeeping (`python -m scripts.housekeeping`: expired demo copies, unsaved photos, old error reports and rate-limit counts, expired refresh tokens and the devices left without one; it never stops the start), and then starts the server, so every deploy migrates and reseeds first. The free server sleeps when idle, so it starts, and tidies, often. `render.yaml` lists `backend/**` and `seed/**` as build filters, so a change to either deploys.
 - From M12, the start command also runs `python -m scripts.agent_setup` after the migrations: it creates or updates the agents' checkpoint tables, which the checkpointer library owns and versions itself, so they aren't an Alembic migration (D59). The scheduled jobs run the same step before they start.
 - Migrations must work on a database that already has data. Add a column as nullable or with a default, backfill, then tighten.
 - Never edit a migration that has run in production. Write a new one.
@@ -210,6 +210,13 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
   5. After 30 days (`REFRESH_TOKEN_DAYS`), remove `JWT_PREVIOUS_KEYS`. The old key signs nothing in the meantime, and its tokens can't be used after 15 minutes. But an idle browser keeps one in its access cookie for up to 30 days, and the old public half is what lets the API recognise that token as expired, rather than forged. The browser then refreshes it, and logging out still finds the device. Remove the old key sooner, and those browsers are logged out.
 
   If the old key leaked, skip `JWT_PREVIOUS_KEYS`, so the tokens it signed stop working at once, and everyone signs in again.
+
+## Sign in with Google (M13)
+
+- **Variables, on Render only:** `GOOGLE_CLIENT_ID` (not a secret) and `GOOGLE_CLIENT_SECRET` (a secret), from the "WearWise web" client in Google Cloud's console (Google Auth Platform > Clients). Google sign-in is offered only when both are set; with one of them, the API starts with Google off and logs a warning, so adding them one at a time can't stop a deploy. Vercel needs nothing.
+- **Redirect URIs** on the client, matched exactly: `<APP_URL>/api/v1/auth/google/callback` for production and `http://localhost:3000/api/v1/auth/google/callback` for local work. The API builds the same address from `APP_URL`, so changing the site's address means adding the new URI first.
+- **Scopes:** `openid`, `email`, and `profile`, and nothing else. With only those, the consent screen can stay in Testing without a test-user list.
+- **`DEV_LOGIN_ENABLED`** is for local work and the end-to-end tests. Production refuses to start with it on.
 
 ## If the project becomes commercial
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { DemoButton } from "@/components/demo-button";
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { TextLink } from "@/components/text-link";
 
 import { LoginForm } from "./login-form";
@@ -15,6 +16,7 @@ export default function LoginPage() {
         Log in
       </h1>
       <Suspense>
+        <GoogleSignIn />
         <LoginForm />
       </Suspense>
       <p className="mt-4">

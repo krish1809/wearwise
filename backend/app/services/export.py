@@ -48,7 +48,7 @@ SHARED = {
 # Kept out of the export: login sessions, the tokens that keep a device logged in, and links
 # sent by email (only hashes of their tokens), and the password hash. The devices themselves,
 # with their rough names, are included.
-LEFT_OUT_TABLES = {"email_tokens", "refresh_tokens", "sessions"}
+LEFT_OUT_TABLES = {"email_tokens", "refresh_tokens"}
 # Not in the models at all: the agents' checkpoint tables, which their library owns. They hold
 # only runs that haven't finished (the conversation itself is in chat_messages), so they're left
 # out of the export, and deleted with the account by thread id (app/services/checkpoints.py; D59).
@@ -66,7 +66,7 @@ item_id. Money is in paise (or the currency's smallest unit). Times are UTC.
 photos/ holds each photo at the size WearWise stores (up to 1600 px, WebP), named by its id
 in item_images. profile/photo.webp is your profile photo, if you have one (512 px square).
 Your password, and the tokens that keep you logged in, are not included; refresh_families
-lists the devices you're logged in on.
+lists the devices you're logged in on, and auth_identities any Google account you log in with.
 """
 
 

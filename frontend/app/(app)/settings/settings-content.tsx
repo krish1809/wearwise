@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { PageLoading } from "@/components/app-shell";
@@ -29,6 +30,7 @@ import {
 
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { DownloadData } from "./download-data";
+import { SignInMethods } from "./sign-in-methods";
 import { SignedInDevices } from "./signed-in-devices";
 import { WeeklyEmail } from "./weekly-email";
 import { NameForm } from "./name-form";
@@ -47,6 +49,8 @@ const TABS = [
 
 export function SettingsContent() {
   const { data: user } = useCurrentUser();
+  // Signing in with Google can land here to say an old password was removed.
+  const notice = useSearchParams().get("notice");
   if (!user) return <PageLoading />;
 
   return (
@@ -54,7 +58,7 @@ export function SettingsContent() {
       <h1 className="font-display text-2xl font-semibold tracking-tight">
         Settings
       </h1>
-      <Tabs defaultValue="profile">
+      <Tabs defaultValue={notice ? "account" : "profile"}>
         <TabsList aria-label="Settings sections" className="gap-x-2 sm:gap-x-4">
           {TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
@@ -227,6 +231,8 @@ function AccountTab({ user }: { user: User }) {
       </Card>
 
       <WeeklyEmail isDemo={user.is_demo} />
+
+      {!user.is_demo && <SignInMethods />}
 
       <SignedInDevices />
 

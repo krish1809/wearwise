@@ -21,7 +21,6 @@ from app.models import (
     RateLimitHit,
     RefreshFamily,
     RefreshToken,
-    UserSession,
 )
 from app.services import checkpoints, demo, mail, ops, photos, profile_photos, rate_limit
 
@@ -43,7 +42,6 @@ def tidy(db: Session, now: datetime) -> tuple[dict[str, int], list[str]]:
         "rate-limit counts": _deleted(
             db, delete(RateLimitHit).where(RateLimitHit.window_start < now - rate_limit.KEPT_FOR)
         ),
-        "ended sessions": _deleted(db, delete(UserSession).where(UserSession.expires_at < now)),
         # A replaced token is kept until it expires, so using it again is still noticed.
         "expired refresh tokens": _deleted(
             db, delete(RefreshToken).where(RefreshToken.expires_at < now)

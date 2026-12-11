@@ -332,26 +332,6 @@ def test_a_deleted_account_is_refused_at_once(db: Session, sam: TestClient) -> N
     assert response.json()["error"]["code"] == "not_authenticated"
 
 
-def test_the_cookie_from_before_is_removed(client: TestClient, db: Session) -> None:
-    client.cookies.set("wearwise_session", "from before M13")
-
-    anonymous = client.get("/api/v1/auth/me")
-    account(db)
-    db.commit()
-    signed_in = client.post(
-        "/api/v1/auth/login", json={"email": "sam@example.com", "password": TEST_PASSWORD}
-    )
-
-    for response in (anonymous, signed_in):
-        cleared = [
-            value
-            for value in response.headers.get_list("set-cookie")
-            if value.startswith("wearwise_session=")
-        ]
-        assert cleared and "Max-Age=0" in cleared[0]
-    assert anonymous.json()["error"]["code"] == "not_authenticated"
-
-
 # Signing out
 
 
@@ -457,7 +437,6 @@ def test_the_cookies_are_httponly_lax_and_secure_in_production(
         assert f"Max-Age={days};" in attributes and path in attributes
         assert "HttpOnly;" in attributes and "SameSite=lax;" in attributes
         assert ("Secure;" in attributes) == secure
-    assert "Max-Age=0" in cookies["wearwise_session"]
 
 
 @pytest.mark.parametrize(

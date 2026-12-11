@@ -38,7 +38,8 @@ def register(db: Session, *, email: str, password: str, name: str | None) -> Use
 def authenticate(db: Session, *, email: str, password: str) -> User | None:
     """The account for this email and password, or None. Takes as long either way."""
     user = db.scalar(select(User).where(User.email == normalize_email(email)))
-    if user is None:
+    if user is None or user.password_hash is None:
+        # No account, or one that signs in only with Google: the same answer, after as long.
         burn_password_check(password)
         return None
     if not verify_password(user.password_hash, password):
@@ -46,3 +47,15 @@ def authenticate(db: Session, *, email: str, password: str) -> User | None:
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
     return user
+
+
+class PasswordExists(Exception):
+    """The account already has a password: it's changed by a reset email instead."""
+
+
+def add_password(user: User, password: str) -> None:
+    """Give an account that has none (Google only) a password. The caller has checked the
+    policy and how recently the person signed in, and commits."""
+    if user.password_hash is not None:
+        raise PasswordExists
+    user.password_hash = hash_password(password)

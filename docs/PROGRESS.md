@@ -4,9 +4,9 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is done too; slice 12, sign-in methods in Settings, is done; slice 8, dropping the sessions table, is done too, as the branch's last commit. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,115 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13: fixes from reviewing the Google pull request (#20)
+
+- **A squatter could add a password back.** After the owner links Google, the squatter's devices are signed out, but an access token works for up to 15 minutes. Adding a password now also needs the device to be signed in still (`tokens.device_is_signed_in`), and `/auth/methods` stops offering it. A test runs exactly that sequence, and fails without the fix.
+- **Google's error message stayed visible** even when no way in is offered any more.
+- **Settings warns an unconfirmed address** that connecting Google replaces its password (`/auth/methods` gives `email_confirmed`).
+- The Disconnect dialog stays open while it works.
+- **A test of the refresh and log-out race** compared lists, not sets, so it failed whenever the log-out won. Fixed on #19's branch too.
+- Checked: `make check`, exit 0: pytest 789 passed and 2 skipped, Vitest 59 files and 274 tests, and the build.
+
+### 2026-12-11, M13 slice 8: the old sessions table removed
+
+- Why: since slice 6 nothing signs in with server sessions. This is the last commit of its pull request, which merges only after the token switch (#19) is live, so no running code still reads the table.
+- Changed: migration `5b2125904a03` drops `sessions`, and its downgrade recreates it. The `UserSession` model, `SESSION_DAYS`, the session housekeeping, the reset's session deletion, and the clearing of the old `wearwise_session` cookie are gone; the website's proxy no longer counts that cookie as signed in. The docs no longer mention them.
+- Checked: `alembic downgrade -1` and `upgrade head` locally; `make check`, exit 0: pytest 788 passed and 2 skipped (one test of the old cookie removed with it), Vitest 59 files and 272 tests, and the build.
+
+### 2026-12-11, M13 slice 12: sign-in methods in Settings
+
+- Changed:
+  - **`GET /auth/methods`:** `{password, google: {email} | null, add_password_until}`.
+  - **`POST /auth/password`:** adds a password to an account that has none, within 10 minutes of signing in (the access token's `auth_time`). Outside that window: 403 `reauth_required`. Over an existing password: 409 `password_exists`. The address gets the "password changed" email.
+  - **`DELETE /auth/google`:** 409 `last_sign_in_method` without a password, from the API itself; 404 when Google isn't linked.
+  - **Settings > Account > "Sign-in methods"** (not for demos): Google with its address, and Disconnect behind a confirmation, shown only when there's a password; Password, with "Add a password" inside the window and "Sign in again" outside it. `?notice=password-removed` opens the Account tab with the message from slice 11's plan.
+  - **The privacy page:** what Google sign-in shares and keeps, and the short-lived sign-in cookie.
+- Checked:
+  - `tests/test_sign_in_methods.py`: 10 tests, covering inside and outside the window, an existing password, the policy, disconnecting refused and allowed, a reset setting a Google-only account's password, demos refused, and a second account seeing only its own methods.
+  - Vitest `sign-in-methods.test.tsx`: 4 tests.
+  - Screenshots at 375 px (light) and 1440 px (dark) look right.
+  - `make check`, exit 0: pytest 789 passed and 2 skipped, Vitest 59 files and 272 tests, and the build.
+
+### 2026-12-11, M13 slice 11: Google on the log-in and register pages
+
+- Changed:
+  - **`components/google-sign-in.tsx`:**
+    - "Continue with Google" first, in Google's own colours for light and dark (`.google-button` in `globals.css`), then "or" before the email and password form.
+    - Shown only when `/auth/providers` says Google works; a placeholder of the same height holds its place meanwhile, so the form doesn't jump.
+    - Pressing it shows "Connecting…", waits until the API answers (the existing wait, about 2 minutes), then visits `/api/v1/auth/google/start`, keeping `next`.
+    - The callback's `?error=` codes are explained, `google_rate_limited` included.
+    - "Development only: sign in as…" appears when the API offers it.
+  - Register's intro says Google or an email and password.
+  - **CI's end-to-end job** turns `DEV_LOGIN_ENABLED` on, and a new spec signs in through it (skipped where it's off, such as production).
+- Checked:
+  - Vitest `components/google-sign-in.test.tsx`: 10 tests, covering the button shown or hidden, the wait and the visit, an unreachable server, each error message, and the development sign-in.
+  - Playwright `e2e/sign-in.spec.ts` with `E2E_CHANNEL=chrome`: 2 passed (phone and desktop).
+  - Screenshots at 375 and 1440 px, light and dark, look right.
+  - **Cold start, locally:** with the API stopped, pressing Google showed "Connecting…" and stayed on `/login`. The API was started 8 seconds later, and the browser went to Google 15 seconds after the press.
+  - `make check`, exit 0: pytest 779 passed and 2 skipped, Vitest 58 files and 268 tests, and the build.
+
+### 2026-12-11, M13 slice 10: Google sign-in in the API
+
+- Why: the API runs Google's sign-in itself, so the website now and the phone apps later share one way in, and the cookies stay first-party.
+- Changed:
+  - **`adapters/google_oidc.py`:**
+    - the real client: Google's token endpoint over HTTPS with a 10-second timeout, asked once, since a code works once; Google's keys through PyJWT's `PyJWKClient`, cached for 5 minutes and fetched again for a key id it hasn't seen;
+    - a fake that plays Google's part in tests, signing with its own key and checking PKCE as Google does;
+    - both check an ID token with the same code: RS256 only, `aud` our client id, `iss` Google, `exp` with 30 seconds' grace, then the nonce.
+  - **`GET /auth/google/start?next=…`:**
+    - It makes the state, the nonce, and a PKCE verifier.
+    - It keeps them, with `next`, in `wearwise_oauth` (`__Host-` in production): signed with the token key, HttpOnly, SameSite=Lax, 10 minutes.
+    - It sends the browser to Google with `openid email profile` and `prompt=select_account`.
+  - **`GET /auth/google/callback`:**
+    - Counts against the log-in limit per IP.
+    - Checks the state against the cookie, exchanges the code, and checks the token.
+    - Applies slice 9's linking rule, signs in with the same function and cookies as a password log-in, and clears the flow cookie.
+    - Goes on to `next`, or home; to onboarding for a new account; to Settings when the link removed an old password.
+    - Problems go to `/login?error=` with `google_cancelled`, `google_unavailable`, `google_state`, `google_email_unverified`, `google_account`, or `google_rate_limited`.
+  - **`GET /auth/providers`** says which ways in work. Google shows only with both its ID and secret.
+  - **`POST /auth/dev-login`:** only with `DEV_LOGIN_ENABLED`, otherwise 404. Production refuses to start with it on.
+  - **Settings:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `DEV_LOGIN_ENABLED`, in `.env.example` and DEPLOYMENT. With only one Google setting, the API starts with Google off and logs a warning, so adding them one at a time can't stop a deploy.
+  - **The route audit** lists the four new public routes. The callback is a GET guarded by the state, the nonce, and PKCE.
+  - ARCHITECTURE's Auth section; the API types are regenerated.
+- Checked:
+  - `uv run pytest tests/test_google_sign_in.py`: 39 passed. They cover:
+    - the state missing, wrong, changed, or too old;
+    - an access token as the flow cookie, and the reverse;
+    - the wrong nonce, `aud`, or `iss`; an ended token; one signed by another key;
+    - an unverified address; cancelling; Google down; a code from another flow (PKCE);
+    - a demo address; `next` leaving the site in six ways; the rate limit;
+    - the same cookie flags as a password log-in; dev-login off, on, and refused in production;
+    - the real client's request body and its failures.
+
+    Removing the nonce check, the state check, or `next`'s check each fails its test.
+  - **Locally, through the website's `/api` forwarding, with placeholder Google settings:**
+    - `providers` said Google was on;
+    - `start` gave a 303 to Google with `redirect_uri` built from APP_URL, and the flow cookie;
+    - a wrong state went to `/login?error=google_state`, with the cookie cleared;
+    - a made-up code went to Google's real token endpoint, which answered `401 invalid_client`. The callback logged it, with no secret, and went to `google_unavailable`.
+
+### 2026-12-11, M13 slice 9: Google identities and the linking rule
+
+- Why: Google sign-in needs somewhere to record which Google account opens which WearWise account, and a rule for an address that already has an account, so signing in with Google can't hand someone else's account over, or leave a squatter inside it.
+- Changed:
+  - **Migration `49c65f97ee78`:** a new table `auth_identities` (`user_id`, `provider`, `subject`, unique together; the address as Google gave it), and `users.password_hash` may now be null. Its downgrade refuses while any account has no password.
+  - **`services/google_accounts.py`, `sign_in_with_google`,** in order:
+    1. A Google account already linked opens its account, whatever its address says now.
+    2. An address Google hasn't verified is refused.
+    3. An account with the same address (matched like log-in, never a demo) is linked.
+       - If our side had confirmed the address, the password stays.
+       - If not, someone may have registered it first, so the password is removed, every device is logged out, and the address counts as confirmed. The answer says so, for the page to tell the person they can set a new password.
+    4. Otherwise a new account with no password, the address confirmed, and Google's name (trimmed, at most 100 characters).
+
+    Nothing else is read from Google. Two sign-ins racing to make the same account: the second is refused, not a server error.
+  - **Password log-in on an account with no password** gets the same answer as a wrong password, after the same dummy Argon2id check.
+  - **The data download** includes `auth_identities`, and its README says so.
+  - Nothing calls this yet: the endpoints and Google itself come in slice 10.
+- Checked:
+  - `uv run pytest tests/test_google_accounts.py`: 10 passed. With the race handling removed, the race test fails with `UniqueViolation`.
+  - `uv run alembic downgrade -1` and `upgrade head` on the local database.
+  - `make check`, exit 0: ruff clean with 242 files formatted, mypy clean (219 files), pytest 740 passed and 2 skipped, Vitest 57 files and 258 tests, and the build.
 
 ### 2026-12-11, M13: fixes from reviewing the token pull request (#19)
 

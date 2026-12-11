@@ -34,6 +34,10 @@ const SERVICES = [
     what: "Only if the stylist is switched on in this copy of WearWise, and only when you use it: your messages, the wardrobe details the stylist looks up to answer them, and a photo when you press \"Fill in from the photo\". If you turn on the weekly email, the details of the pieces it picks and your style choices, to word it: never your email address, measurements, or photos. WearWise uses Gemini's free tier, so Google may use this data to improve its products, and people at Google may read it after it's disconnected from WearWise's account. Keep anything private out of your messages and photos. Google's terms ask that the stylist is used only by people aged 18 or over.",
   },
   {
+    name: "Google (sign-in)",
+    what: 'Only if you choose "Continue with Google": Google tells WearWise your Google account\'s id, email address, and name, and whether Google has confirmed the address. Nothing else is asked for or kept: not your picture, contacts, or anything in your Google account.',
+  },
+  {
     name: "Resend",
     what: "Sends WearWise's emails: it gets your address and the email itself. That's only the weekly email if you turn it on, the link to confirm your address, and a link to set a new password if you ask for one, then a note that it changed.",
   },
@@ -80,6 +84,12 @@ export default function PrivacyPage() {
             <li>
               Your account: email address, name if you gave one, and your
               password as a one-way hash (Argon2id), never the password itself.
+            </li>
+            <li>
+              If you sign in with Google: your Google account&apos;s id and the
+              address it gave, so the same Google account opens the same
+              WearWise account. You can disconnect it in Settings once you have
+              a password.
             </li>
             <li>
               Each browser or phone you&apos;re logged in on: a rough name such
@@ -141,8 +151,9 @@ export default function PrivacyPage() {
             renew the first, and keeps you logged in until 30 days after you
             last use WearWise. Neither can be read by scripts, and both are sent
             only to WearWise. The light or dark theme you choose is kept in your
-            browser&apos;s storage. There are no tracking or advertising
-            cookies.
+            browser&apos;s storage. While you sign in with Google, a third
+            cookie holds that sign-in&apos;s check values for up to 10 minutes.
+            There are no tracking or advertising cookies.
           </p>
         </Section>
 

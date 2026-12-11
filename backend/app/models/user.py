@@ -11,8 +11,9 @@ class User(IdMixin, TimestampMixin, Base):
 
     # Lower-cased and trimmed before it is stored or compared.
     email: Mapped[str] = mapped_column(unique=True)
-    # Argon2id: the password itself is never stored.
-    password_hash: Mapped[str]
+    # Argon2id: the password itself is never stored. None for an account that signs in only with
+    # Google (M13), until the person adds a password.
+    password_hash: Mapped[str | None]
     name: Mapped[str | None]
     # Bumped whenever the wardrobe changes, so cached outfit scores know they're stale (M3, M5).
     wardrobe_version: Mapped[int] = mapped_column(default=0, server_default="0")
