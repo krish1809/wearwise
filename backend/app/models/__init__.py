@@ -2,6 +2,7 @@
 
 from app.models.agents import AgentRun
 from app.models.app_meta import AppMeta
+from app.models.auth_identity import AuthIdentity
 from app.models.base import Base
 from app.models.chat import AIUsage, ChatAction, ChatMessage, ChatThread
 from app.models.digests import Digest, DigestPick
@@ -36,6 +37,7 @@ __all__ = [
     "AgentRun",
     "AppMeta",
     "Archetype",
+    "AuthIdentity",
     "Base",
     "BrandNote",
     "Candidate",

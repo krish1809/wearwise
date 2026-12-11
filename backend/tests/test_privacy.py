@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from wardrobe_support import add_item, save_outfit
 
 from app.adapters.storage import MemoryStorage
-from app.models import Base, User
+from app.models import AuthIdentity, Base, User
 from app.services import export
 from app.services.wear import today
 
@@ -105,10 +105,22 @@ def tables_in(zipped: bytes) -> tuple[dict[str, list[dict[str, Any]]], list[str]
 
 
 def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
-    sam: TestClient, ana: TestClient
+    sam: TestClient, ana: TestClient, db: Session
 ) -> None:
     fill(sam)
     add_item(ana, "kurta", "cream")
+    # A linked Google account (M13), as signing in with Google adds it.
+    user = db.scalars(select(User).where(User.email == "sam@example.com")).one()
+    db.add(
+        AuthIdentity(
+            user_id=user.id,
+            provider="google",
+            subject="google-sub-1",
+            email=user.email,
+            email_verified=True,
+        )
+    )
+    db.flush()
 
     response = sam.get(EXPORT)
 
@@ -140,6 +152,7 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
         "ai_usage",
         "profile_photos",
         "refresh_families",
+        "auth_identities",
     } <= filled
     assert [user["email"] for user in data["users"]] == ["sam@example.com"]
     assert "password_hash" not in data["users"][0] and "sessions" not in data

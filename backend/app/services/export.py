@@ -66,7 +66,7 @@ item_id. Money is in paise (or the currency's smallest unit). Times are UTC.
 photos/ holds each photo at the size WearWise stores (up to 1600 px, WebP), named by its id
 in item_images. profile/photo.webp is your profile photo, if you have one (512 px square).
 Your password, and the tokens that keep you logged in, are not included; refresh_families
-lists the devices you're logged in on.
+lists the devices you're logged in on, and auth_identities any Google account you log in with.
 """
 
 

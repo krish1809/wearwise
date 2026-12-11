@@ -38,7 +38,8 @@ def register(db: Session, *, email: str, password: str, name: str | None) -> Use
 def authenticate(db: Session, *, email: str, password: str) -> User | None:
     """The account for this email and password, or None. Takes as long either way."""
     user = db.scalar(select(User).where(User.email == normalize_email(email)))
-    if user is None:
+    if user is None or user.password_hash is None:
+        # No account, or one that signs in only with Google: the same answer, after as long.
         burn_password_check(password)
         return None
     if not verify_password(user.password_hash, password):

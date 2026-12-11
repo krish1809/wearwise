@@ -4,9 +4,9 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 9, Google identities and the linking rule, is done on `m13-google`; slice 10, Google sign-in in the API, is next. Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,28 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 9: Google identities and the linking rule
+
+- Why: Google sign-in needs somewhere to record which Google account opens which WearWise account, and a rule for an address that already has an account, so signing in with Google can't hand someone else's account over, or leave a squatter inside it.
+- Changed:
+  - **Migration `49c65f97ee78`:** a new table `auth_identities` (`user_id`, `provider`, `subject`, unique together; the address as Google gave it), and `users.password_hash` may now be null. Its downgrade refuses while any account has no password.
+  - **`services/google_accounts.py`, `sign_in_with_google`,** in order:
+    1. A Google account already linked opens its account, whatever its address says now.
+    2. An address Google hasn't verified is refused.
+    3. An account with the same address (matched like log-in, never a demo) is linked.
+       - If our side had confirmed the address, the password stays.
+       - If not, someone may have registered it first, so the password is removed, every device is logged out, and the address counts as confirmed. The answer says so, for the page to tell the person they can set a new password.
+    4. Otherwise a new account with no password, the address confirmed, and Google's name (trimmed, at most 100 characters).
+
+    Nothing else is read from Google. Two sign-ins racing to make the same account: the second is refused, not a server error.
+  - **Password log-in on an account with no password** gets the same answer as a wrong password, after the same dummy Argon2id check.
+  - **The data download** includes `auth_identities`, and its README says so.
+  - Nothing calls this yet: the endpoints and Google itself come in slice 10.
+- Checked:
+  - `uv run pytest tests/test_google_accounts.py`: 10 passed. With the race handling removed, the race test fails with `UniqueViolation`.
+  - `uv run alembic downgrade -1` and `upgrade head` on the local database.
+  - `make check`, exit 0: ruff clean with 242 files formatted, mypy clean (219 files), pytest 740 passed and 2 skipped, Vitest 57 files and 258 tests, and the build.
 
 ### 2026-12-11, M13: fixes from reviewing the token pull request (#19)
 
