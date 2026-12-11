@@ -26,10 +26,11 @@ function ourRateLimit(): Response {
   );
 }
 
+/** An answer from the API itself, which always carries its request id. */
 function ok(body: unknown = { ok: true }): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-request-id": "abc123" },
   });
 }
 
@@ -194,5 +195,97 @@ describe("createWakingFetch", () => {
 
     expect(seen).toEqual([true, false]);
     expect(isWaking()).toBe(false);
+  });
+});
+
+describe("a request the server holds instead of answering 429", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A fresh copy of the module, so no answer from another test counts, and a network whose
+   * answers the test gives by hand. */
+  async function setUp() {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const waking = await import("@/lib/api/waking");
+    const answers: Array<(response: Response) => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve))),
+    );
+    const send = (path: string) =>
+      waking.createWakingFetch()(new Request(`http://site.test${path}`));
+    return { waking, answers, send };
+  }
+
+  it("shows the banner after a few seconds with no answer, until it's answered", async () => {
+    const { waking, answers, send } = await setUp();
+
+    const pending = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS - 1);
+    expect(waking.isWaking()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(waking.isWaking()).toBe(true);
+
+    answers[0](ok());
+    await pending;
+    expect(waking.isWaking()).toBe(false);
+  });
+
+  it("doesn't when the server answered recently: the request is only slow", async () => {
+    const { waking, answers, send } = await setUp();
+    const first = send("/api/v1/items");
+    answers[0](ok());
+    await first;
+
+    const slow = send("/api/v1/stylist/turns");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS * 4);
+    expect(waking.isWaking()).toBe(false);
+    answers[1](ok());
+    await slow;
+
+    // Once the server has been quiet long enough to fall asleep, a slow request shows it.
+    await vi.advanceTimersByTimeAsync(waking.AWAKE_FOR_MS);
+    const later = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    answers[2](ok());
+    await later;
+    expect(waking.isWaking()).toBe(false);
+  });
+
+  it("doesn't count the edge giving up as the API answering", async () => {
+    const { waking, answers, send } = await setUp();
+    const first = send("/api/v1/items");
+    answers[0](new Response("Bad gateway", { status: 502 }));
+    await first;
+
+    const next = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    answers[1](ok());
+    await next;
+  });
+
+  it("clears the banner when a held request fails outright", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const waking = await import("@/lib/api/waking");
+    let fail!: (error: Error) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((_, reject) => (fail = reject))),
+    );
+
+    const pending = waking
+      .createWakingFetch()(new Request("http://site.test/api/v1/items"))
+      .catch(() => "failed");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    fail(new TypeError("Failed to fetch"));
+
+    expect(await pending).toBe("failed");
+    expect(waking.isWaking()).toBe(false);
   });
 });

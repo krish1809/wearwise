@@ -125,7 +125,7 @@ For each milestone, before merging to `main`:
 
 A sleeping backend plus a paused database makes the first request after a break take up to a minute.
 
-- While the backend starts, Render answers requests that come through Vercel with HTTP 429. The browser treats that as "waking": it calls the backend directly once to wake it, shows "Waking up the server, about a minute…", checks health every 5 to 10 seconds for up to two minutes, then sends the waiting requests again (D61).
+- While the backend starts, Render answers requests that come through Vercel with HTTP 429. The browser treats that as "waking": it calls the backend directly once to wake it, shows "Waking up the server, about a minute…", checks health every 5 to 10 seconds for up to two minutes, then sends the waiting requests again (D61). Sometimes Render holds the request instead; then a request with no answer after 5 seconds shows the same banner, unless the API answered in the last 10 minutes.
 - Migrations run before the server starts; the reference data and housekeeping run in the background once it is starting, so the port opens sooner.
 - Don't rely on a third-party pinger to keep it awake around the clock; 750 hours covers one always-on service for a month with nothing to spare.
 - If the delay hurts a demo, open the site a minute beforehand, or move the backend to a small paid instance for that month.

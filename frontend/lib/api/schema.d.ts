@@ -155,7 +155,7 @@ export interface paths {
         /**
          * Ask For Password Reset
          * @description Send a link to set a new password. The answer is the same whether or not the address
-         *     has an account.
+         *     has an account: the account is looked up after the response.
          */
         post: operations["ask_for_password_reset"];
         delete?: never;
@@ -176,7 +176,7 @@ export interface paths {
         /**
          * Reset Password
          * @description Set the new password from the link. Every session is logged out, in case someone else
-         *     had the old password.
+         *     had the old password, and the address is told the password changed.
          */
         post: operations["reset_password"];
         delete?: never;

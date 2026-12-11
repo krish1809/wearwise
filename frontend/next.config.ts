@@ -51,7 +51,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Links to these pages carry a token, so not even their address goes to another site. A
+    // later entry overrides an earlier one with the same header.
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/reset-password", headers: noReferrer },
+      { source: "/confirm-email", headers: noReferrer },
+    ];
   },
   async rewrites() {
     return [
