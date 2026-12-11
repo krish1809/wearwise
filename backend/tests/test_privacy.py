@@ -139,9 +139,12 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
         "chat_messages",
         "ai_usage",
         "profile_photos",
+        "refresh_families",
     } <= filled
     assert [user["email"] for user in data["users"]] == ["sam@example.com"]
     assert "password_hash" not in data["users"][0] and "sessions" not in data
+    # Not even hashes of the tokens that keep a device logged in.
+    assert "refresh_tokens" not in data
     assert sorted(item["category_id"] for item in data["items"]) == [
         "casual_shirt",
         "casual_shirt",

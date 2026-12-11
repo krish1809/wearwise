@@ -286,6 +286,18 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-11, M13: fixes from reviewing the token pull request (#19)
+
+- **Key rotation logged idle browsers out.** The access cookie keeps an old token for up to 30 days, so removing the old public key after 15 minutes made those tokens look forged, and logged the browsers out. DEPLOYMENT now keeps `JWT_PREVIOUS_KEYS` for 30 days, so they read as expired and refresh. A test covers it through the API.
+- **A refresh the network dropped sent people to log in.** Now the request fails like any other network failure, and the page says it couldn't reach WearWise. If a request sent again after a refresh is refused as logged out, the page hears too.
+- **A replaced refresh token now stays replaced** even after its successor has expired and been tidied away. Before, it could rotate again if `REFRESH_TOKEN_DAYS` were lowered.
+- **The data download leaves out `refresh_tokens`** (hashes and salts), as it leaves out sessions and email links. The device list is still in it.
+- **Locks under real concurrency:** two new tests run threads on separate connections that commit. Eight refreshes at once share one successor; a refresh racing a log-out doesn't deadlock.
+- Checked:
+  - `uv run pytest tests/test_refresh_tokens.py tests/test_tokens.py tests/test_privacy.py tests/test_auth.py`: 78 passed;
+  - `vitest run lib/api` and the photo tests: 32 passed;
+  - `make check`, exit 0: ruff clean with 238 files formatted, mypy clean (216 files), pytest 730 passed and 2 skipped, Vitest 57 files and 258 tests, and the build.
+
 ### 2026-12-11, M13 slice 7: the website stays signed in, and devices in Settings
 
 - Why: with 15-minute access tokens, the website has to renew them quietly, or everyone would be sent to log in every quarter of an hour.
@@ -304,7 +316,7 @@ Add an entry per slice, newest first.
   - **The end-to-end tests' direct API calls,** including deleting the test account, renew an expired token the same way.
 - Checked:
   - **Vitest:**
-    - `signed-in.test.ts` (6): two expired requests share one refresh and are both sent again, with the body whole; a failed refresh tells the page and sends nothing again; `token_invalid` doesn't refresh; a wrong password is left alone; a recent refresh counts; a refresh that can't reach the API signs nobody out.
+    - `signed-in.test.ts` (6): two expired requests share one refresh and are both sent again, with the body whole; a failed refresh tells the page and sends nothing again; `token_invalid` doesn't refresh; a wrong password is left alone; a recent refresh counts; a refresh that can't reach the API signs nobody out (since the review, also: it fails like a network error, and a refused retry is reported).
     - The avatar and item photo load once more after a refresh, and no more than that, and a shop's picture is left alone.
     - The device card (5): the list and "This device"; logging out another device; the error; "Log out everywhere" only after the confirmation; logging out this device.
     - The download's test now checks the API client.

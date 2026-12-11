@@ -108,13 +108,56 @@ it("counts a refresh from a moment ago, so a request sent before it needs no oth
   expect(api.calls.filter((call) => call.includes("refresh"))).toHaveLength(1);
 });
 
-it("reports a refresh that couldn't reach the API without signing anyone out", async () => {
+it("treats a refresh that couldn't reach the API as a network failure, not a log-out", async () => {
   const listener = vi.fn();
   onSignedOut(listener);
-  createSignedInFetch(async () => {
-    throw new TypeError("Failed to fetch");
+  const inner = vi.fn(async (request: Request) => {
+    if (request.url.endsWith("/api/v1/auth/refresh")) {
+      throw new TypeError("Failed to fetch");
+    }
+    return apiError(401, "token_expired");
   });
 
-  expect(await refreshSignIn()).toBe(false);
+  const sent = createSignedInFetch(inner)(new Request(`${SITE}/api/v1/items`));
+
+  // So the page shows "Couldn't reach WearWise" instead of sending the person to log in.
+  await expect(sent).rejects.toThrow(TypeError);
   expect(listener).not.toHaveBeenCalled();
+});
+
+it("treats a server error from the refresh the same way", async () => {
+  const listener = vi.fn();
+  onSignedOut(listener);
+  const inner = vi.fn(async (request: Request) =>
+    request.url.endsWith("/api/v1/auth/refresh")
+      ? new Response("Bad gateway", { status: 502 })
+      : apiError(401, "token_expired"),
+  );
+
+  await expect(
+    createSignedInFetch(inner)(new Request(`${SITE}/api/v1/items`)),
+  ).rejects.toThrow(TypeError);
+  expect(listener).not.toHaveBeenCalled();
+  expect(await refreshSignIn()).toBe(false);
+});
+
+it("says nobody is signed in when the request sent again is refused", async () => {
+  const listener = vi.fn();
+  onSignedOut(listener);
+  let renewed = false;
+  const inner = vi.fn(async (request: Request) => {
+    if (request.url.endsWith("/api/v1/auth/refresh")) {
+      renewed = true;
+      return new Response(null, { status: 204 });
+    }
+    // The account was deleted between the refresh and the second try.
+    return apiError(401, renewed ? "not_authenticated" : "token_expired");
+  });
+
+  const response = await createSignedInFetch(inner)(
+    new Request(`${SITE}/api/v1/items`),
+  );
+
+  expect(response.status).toBe(401);
+  expect(listener).toHaveBeenCalledTimes(1);
 });

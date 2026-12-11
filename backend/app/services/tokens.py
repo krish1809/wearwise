@@ -104,7 +104,8 @@ def refresh(db: Session, token: str, now: datetime) -> Issued:
     if family.revoked_at is not None or row.revoked_at is not None or row.expires_at <= now:
         raise RefreshFailed
 
-    if row.replaced_by_id is None:
+    # Replaced, by its salt: the successor's row may be gone (expired, then tidied away).
+    if row.successor_salt is None:
         salt = secrets.token_urlsafe(16)
         successor = _successor(token, salt)
         new = RefreshToken(
@@ -118,16 +119,16 @@ def refresh(db: Session, token: str, now: datetime) -> Issued:
         family.last_used_at = now
         return Issued(_access(user.id, family, now), successor, family.id)
 
-    replacement = db.get(RefreshToken, row.replaced_by_id)
+    salt = row.successor_salt
+    replacement = db.get(RefreshToken, row.replaced_by_id) if row.replaced_by_id else None
     if (
         replacement is not None
-        and replacement.replaced_by_id is None
+        and replacement.successor_salt is None
         and replacement.expires_at > now
         and row.last_used_at is not None
         and now - row.last_used_at < GRACE
-        and row.successor_salt is not None
     ):
-        successor = _successor(token, row.successor_salt)
+        successor = _successor(token, salt)
         if hmac.compare_digest(hash_session_token(successor), replacement.token_hash):
             family.last_used_at = now
             return Issued(_access(user.id, family, now), successor, family.id)

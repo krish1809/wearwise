@@ -206,8 +206,8 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
   1. Copy the current `JWT_SIGNING_KEY` from Render into `~/wearwise-secrets/jwt-signing-key-old.b64`.
   2. Print its public half, which is safe to show: `base64 -d ~/wearwise-secrets/jwt-signing-key-old.b64 | openssl pkey -pubout | base64 -w0`.
   3. Make a new key as above.
-  4. On Render, set `JWT_PREVIOUS_KEYS` to the public half and `JWT_SIGNING_KEY` to the new key, and save. That's one deploy. Old tokens still verify; new ones are signed with the new key.
-  5. After 15 minutes and 30 seconds, the longest an old token can still be used, remove `JWT_PREVIOUS_KEYS`, and delete the key files.
+  4. On Render, set `JWT_PREVIOUS_KEYS` to the public half and `JWT_SIGNING_KEY` to the new key, and save. That's one deploy. Old tokens still verify; new ones are signed with the new key. Delete the old key's file: only its public half is needed now.
+  5. After 30 days (`REFRESH_TOKEN_DAYS`), remove `JWT_PREVIOUS_KEYS`. The old key signs nothing in the meantime, and its tokens can't be used after 15 minutes. But an idle browser keeps one in its access cookie for up to 30 days, and the old public half is what lets the API recognise that token as expired, rather than forged. The browser then refreshes it, and logging out still finds the device. Remove the old key sooner, and those browsers are logged out.
 
   If the old key leaked, skip `JWT_PREVIOUS_KEYS`, so the tokens it signed stop working at once, and everyone signs in again.
 

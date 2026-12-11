@@ -2,14 +2,16 @@
 out, and devices are signed out one at a time or all at once."""
 
 import logging
+import threading
 import uuid
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import CSRF_HEADER, TEST_PASSWORD, replace_cookie
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.api import auth_cookies
@@ -134,6 +136,26 @@ def test_using_a_replaced_token_whose_successor_was_used_signs_the_device_out(
         tokens.refresh(db, third.refresh_token, used + timedelta(seconds=11))
 
 
+def test_a_replaced_token_stays_replaced_after_its_successor_is_tidied_away(
+    db: Session, start: datetime
+) -> None:
+    user = account(db)
+    first = tokens.issue_tokens(db, user, "Chrome on Android", start)
+    second = tokens.refresh(db, first.refresh_token, start + timedelta(minutes=1))
+    # Housekeeping deletes an expired successor, and the database unlinks its predecessor.
+    db.execute(
+        delete(RefreshToken).where(
+            RefreshToken.token_hash == hash_session_token(second.refresh_token)
+        )
+    )
+    db.expire_all()
+
+    with pytest.raises(tokens.RefreshFailed):
+        tokens.refresh(db, first.refresh_token, start + timedelta(minutes=2))
+
+    assert reuse_events(db) == 1
+
+
 def test_an_unknown_or_expired_token_fails_without_an_alarm(db: Session, start: datetime) -> None:
     user = account(db)
     first = tokens.issue_tokens(db, user, "Chrome on Android", start)
@@ -164,6 +186,88 @@ def test_a_deleted_account_cant_refresh(db: Session, start: datetime) -> None:
 
     with pytest.raises(tokens.RefreshFailed):
         tokens.refresh(db, first.refresh_token, start + timedelta(minutes=1))
+
+
+# At the same moment, on separate connections that commit, as in production
+
+
+@pytest.fixture
+def committed(engine: Engine) -> Iterator[tuple[uuid.UUID, tokens.Issued]]:
+    """An account and its first tokens, committed so other connections see them, and deleted
+    afterwards with everything that hangs off it."""
+    with Session(engine) as db:
+        user = account(db, f"race-{uuid.uuid4().hex[:12]}@example.com")
+        issued = tokens.issue_tokens(db, user, "Chrome on Android", datetime.now(UTC))
+        db.commit()
+        user_id = user.id
+    yield user_id, issued
+    with Session(engine) as db:
+        db.execute(delete(User).where(User.id == user_id))
+        db.commit()
+
+
+def at_once(engine: Engine, jobs: list[Callable[[Session], str]]) -> list[str]:
+    """Run each job in its own thread and session, all released together."""
+    start = threading.Barrier(len(jobs))
+    results: list[str] = []
+
+    def run(job: Callable[[Session], str]) -> None:
+        with Session(engine) as db:
+            start.wait()
+            try:
+                outcome = job(db)
+            except tokens.RefreshFailed:
+                outcome = "refused"
+            except Exception as error:  # a deadlock, say: the test reports it
+                results.append(f"error: {error!r}")
+                return
+            db.commit()
+            results.append(outcome)
+
+    threads = [threading.Thread(target=run, args=(job,)) for job in jobs]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    return results
+
+
+def test_refreshes_at_the_same_moment_take_turns_and_share_one_successor(
+    engine: Engine, committed: tuple[uuid.UUID, tokens.Issued]
+) -> None:
+    _, first = committed
+
+    def refresh(db: Session) -> str:
+        return tokens.refresh(db, first.refresh_token, datetime.now(UTC)).refresh_token
+
+    results = at_once(engine, [refresh] * 8)
+
+    assert len(results) == 8 and len(set(results)) == 1, results
+    with Session(engine) as db:
+        family = db.get_one(RefreshFamily, first.family_id)
+        made = db.scalar(select(func.count()).where(RefreshToken.family_id == family.id))
+        assert family.revoked_at is None and made == 2
+
+
+def test_a_refresh_and_a_log_out_at_the_same_moment_dont_deadlock(
+    engine: Engine, committed: tuple[uuid.UUID, tokens.Issued]
+) -> None:
+    user_id, first = committed
+
+    def refresh(db: Session) -> str:
+        tokens.refresh(db, first.refresh_token, datetime.now(UTC))
+        return "refreshed"
+
+    def log_out(db: Session) -> str:
+        tokens.sign_out_device(db, user_id, first.family_id, datetime.now(UTC))
+        return "logged out"
+
+    results = at_once(engine, [refresh, refresh, log_out, refresh])
+
+    assert sorted(set(results)) <= ["logged out", "refreshed", "refused"], results
+    assert len(results) == 4 and "logged out" in results
+    with Session(engine) as db:
+        assert db.get_one(RefreshFamily, first.family_id).revoked_at is not None
 
 
 # Through the API

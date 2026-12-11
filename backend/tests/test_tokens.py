@@ -12,12 +12,17 @@ from typing import Any
 
 import jwt
 import pytest
+from conftest import replace_cookie
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core import tokens
 from app.core.config import ConfigError, get_settings
 from app.core.tokens import Keys, TokenExpired, TokenInvalid
+from app.models import RefreshFamily
 
 USER = uuid.UUID("0190a000-0000-7000-8000-000000000001")
 FAMILY = uuid.UUID("0190a000-0000-7000-8000-000000000002")
@@ -182,11 +187,35 @@ def test_during_a_rotation_old_tokens_still_verify_and_new_ones_use_the_new_key(
         jwt.get_unverified_header(after)["kid"] == rotating.kid == tokens.key_id(new.public_key())
     )
     assert rotating.kid != tokens.key_id(old.public_key())
-    # Once JWT_PREVIOUS_KEYS is removed, the old key's tokens stop working.
+    # Once JWT_PREVIOUS_KEYS is removed, 30 days later, the old key's tokens stop working.
     use(monkeypatch, tokens.load_keys(private_setting(new), "", production=False))
     with pytest.raises(TokenInvalid):
         tokens.verify_access_token(before)
     assert tokens.verify_access_token(after).user_id == USER
+
+
+def test_after_a_rotation_an_old_keys_expired_token_is_renewed_not_signed_out(
+    monkeypatch: pytest.MonkeyPatch, db: Session, sam: TestClient
+) -> None:
+    # A browser left idle keeps its access cookie, signed by the old key, for up to 30 days.
+    family = db.scalars(select(RefreshFamily)).one()
+    old, new = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    use(monkeypatch, tokens.load_keys(private_setting(old), "", production=False))
+    past = datetime.now(UTC) - timedelta(hours=2)
+    stale = tokens.issue_access_token(family.user_id, family.id, family.created_at, past)
+    old_public = base64.b64encode(public_pem(old)).decode()
+    rotated = use(monkeypatch, tokens.load_keys(private_setting(new), old_public, False))
+    replace_cookie(sam, "wearwise_access", stale)
+
+    expired = sam.get("/api/v1/auth/me")
+    renewed = sam.post("/api/v1/auth/refresh")
+
+    # The old key's public half, still in JWT_PREVIOUS_KEYS, tells it's expired, not forged.
+    assert expired.json()["error"]["code"] == "token_expired"
+    assert renewed.status_code == 204
+    assert sam.get("/api/v1/auth/me").status_code == 200
+    fresh = sam.cookies.get("wearwise_access") or ""
+    assert jwt.get_unverified_header(fresh)["kid"] == rotated.kid
 
 
 def test_production_wont_start_without_a_signing_key(monkeypatch: pytest.MonkeyPatch) -> None:

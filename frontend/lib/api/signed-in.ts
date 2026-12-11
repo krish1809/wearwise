@@ -17,8 +17,12 @@ const SIGNED_OUT = new Set(["not_authenticated", "token_invalid"]);
 // A request answered 401 just after a refresh was sent before it: it needs no refresh of its own.
 const FRESH_FOR_MS = 10_000;
 
+// How a refresh went: the browser is logged in again, it isn't (the API said so), or the API
+// couldn't be reached to ask.
+type Outcome = "renewed" | "signed-out" | "unreachable";
+
 let send: Send = (request) => globalThis.fetch(request);
-let refreshing: Promise<boolean> | null = null;
+let refreshing: Promise<Outcome> | null = null;
 let refreshedAt = Number.NEGATIVE_INFINITY;
 const listeners = new Set<() => void>();
 
@@ -42,13 +46,21 @@ async function errorCode(response: Response): Promise<string | null> {
   }
 }
 
+/** Tell listeners if the API's answer means this browser isn't signed in. */
+async function notice(response: Response): Promise<void> {
+  if (response.status !== 401) return;
+  const code = await errorCode(response);
+  if (code && SIGNED_OUT.has(code)) signedOut();
+}
+
 /**
  * Swap the refresh cookie for new tokens. Every caller waiting at the same time shares one
- * request, and a refresh in the last few seconds counts. True when the browser is signed in
- * again; false when it isn't (listeners hear) or the API couldn't be reached.
+ * request, and a refresh in the last few seconds counts. When the API says the browser isn't
+ * signed in, listeners hear.
  */
-export function refreshSignIn(): Promise<boolean> {
-  if (Date.now() - refreshedAt < FRESH_FOR_MS) return Promise.resolve(true);
+function renew(): Promise<Outcome> {
+  if (Date.now() - refreshedAt < FRESH_FOR_MS)
+    return Promise.resolve("renewed");
   refreshing ??= send(
     new Request(new URL(REFRESH_PATH, globalThis.location.origin), {
       method: "POST",
@@ -56,17 +68,28 @@ export function refreshSignIn(): Promise<boolean> {
     }),
   )
     .then(
-      (response) => {
-        if (response.ok) refreshedAt = Date.now();
-        else if (response.status === 401) signedOut();
-        return response.ok;
+      (response): Outcome => {
+        if (response.ok) {
+          refreshedAt = Date.now();
+          return "renewed";
+        }
+        if (response.status === 401) {
+          signedOut();
+          return "signed-out";
+        }
+        return "unreachable";
       },
-      () => false,
+      (): Outcome => "unreachable",
     )
     .finally(() => {
       refreshing = null;
     });
   return refreshing;
+}
+
+/** For photos: true when the browser is signed in again. */
+export async function refreshSignIn(): Promise<boolean> {
+  return (await renew()) === "renewed";
 }
 
 /** Forget the last refresh. For tests. */
@@ -89,12 +112,19 @@ export function createSignedInFetch(inner: Send): Send {
     const retry = isRefresh ? null : request.clone();
     const response = await inner(request);
     if (response.status !== 401 || !retry) return response;
-    const code = await errorCode(response);
-    if (code === "token_expired") {
-      // If the refresh fails, it has already told the listeners.
-      return (await refreshSignIn()) ? inner(retry) : response;
+    if ((await errorCode(response)) !== "token_expired") {
+      await notice(response);
+      return response;
     }
-    if (code && SIGNED_OUT.has(code)) signedOut();
-    return response;
+    const outcome = await renew();
+    if (outcome === "renewed") {
+      const again = await inner(retry);
+      await notice(again);
+      return again;
+    }
+    // The refresh has told the listeners.
+    if (outcome === "signed-out") return response;
+    // A network failure, not a signed-out person: the page says it couldn't reach WearWise.
+    throw new TypeError("Couldn't reach WearWise to renew the sign-in.");
   };
 }
