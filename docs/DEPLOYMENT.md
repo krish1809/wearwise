@@ -211,6 +211,13 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 
   If the old key leaked, skip `JWT_PREVIOUS_KEYS`, so the tokens it signed stop working at once, and everyone signs in again.
 
+## Sign in with Google (M13)
+
+- **Variables, on Render only:** `GOOGLE_CLIENT_ID` (not a secret) and `GOOGLE_CLIENT_SECRET` (a secret), from the "WearWise web" client in Google Cloud's console (Google Auth Platform > Clients). Google sign-in is offered only when both are set; with one of them, the API starts with Google off and logs a warning, so adding them one at a time can't stop a deploy. Vercel needs nothing.
+- **Redirect URIs** on the client, matched exactly: `<APP_URL>/api/v1/auth/google/callback` for production and `http://localhost:3000/api/v1/auth/google/callback` for local work. The API builds the same address from `APP_URL`, so changing the site's address means adding the new URI first.
+- **Scopes:** `openid`, `email`, and `profile`, and nothing else. With only those, the consent screen can stay in Testing without a test-user list.
+- **`DEV_LOGIN_ENABLED`** is for local work and the end-to-end tests. Production refuses to start with it on.
+
 ## If the project becomes commercial
 
 Affiliate links, ads, or paid plans change the terms on Vercel and Open-Meteo, and require a disclosure on the site. At that point, move to paid plans and reread each provider's terms.

@@ -20,20 +20,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.adapters.google_oidc import GoogleAccount
 from app.models import AuthIdentity, User
 from app.services import auth, tokens
 
 PROVIDER = "google"
-
-
-@dataclass(frozen=True)
-class GoogleAccount:
-    """What a verified Google ID token says about the person."""
-
-    subject: str
-    email: str
-    email_verified: bool
-    name: str | None
 
 
 @dataclass(frozen=True)

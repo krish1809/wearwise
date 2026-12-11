@@ -175,3 +175,46 @@ def verify_access_token(token: str, *, allow_expired: bool = False) -> AccessCla
         raise TokenExpired from error
     except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError, OverflowError) as error:
         raise TokenInvalid from error
+
+
+def issue_flow_token(payload: dict[str, str], audience: str, now: datetime, seconds: int) -> str:
+    """A short-lived signed value for a step that spans two requests, such as a Google sign-in
+    in progress: nobody can change it, and it ends after `seconds`. Its audience names the one
+    route that reads it, so it can't pass as an access token, or one flow's value as another's.
+    Signed, not encrypted: it goes only to the browser that started the flow."""
+    keys = get_keys()
+    issued = int(now.timestamp())
+    claims = payload | {
+        "iat": issued,
+        "exp": issued + seconds,
+        "iss": get_settings().app_url,
+        "aud": audience,
+    }
+    return jwt.encode(claims, keys.signing, algorithm=ALGORITHM, headers={"kid": keys.kid})
+
+
+def verify_flow_token(token: str, audience: str, fields: list[str]) -> dict[str, str]:
+    """The named fields of a value from `issue_flow_token`, if it was made for `audience` and
+    hasn't ended (with the same grace for clocks). Raises TokenInvalid otherwise, an ended one
+    included: the flow just starts again."""
+    keys = get_keys()
+    try:
+        kid = jwt.get_unverified_header(token).get("kid")
+        key = keys.verifying.get(kid) if isinstance(kid, str) else None
+        if key is None:
+            raise TokenInvalid
+        claims = jwt.decode(
+            token,
+            key,
+            algorithms=[ALGORITHM],
+            audience=audience,
+            issuer=get_settings().app_url,
+            leeway=LEEWAY_SECONDS,
+            options={"require": ["iat", "exp", "iss", "aud", *fields]},
+        )
+    except (jwt.InvalidTokenError, ValueError, TypeError, AttributeError, OverflowError) as error:
+        raise TokenInvalid from error
+    found = {name: claims[name] for name in fields}
+    if not all(isinstance(value, str) for value in found.values()):
+        raise TokenInvalid
+    return found

@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-11
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 9, Google identities and the linking rule, is done on `m13-google`; slice 10, Google sign-in in the API, is next. Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is next. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,46 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 10: Google sign-in in the API
+
+- Why: the API runs Google's sign-in itself, so the website now and the phone apps later share one way in, and the cookies stay first-party.
+- Changed:
+  - **`adapters/google_oidc.py`:**
+    - the real client: Google's token endpoint over HTTPS with a 10-second timeout, asked once, since a code works once; Google's keys through PyJWT's `PyJWKClient`, cached for 5 minutes and fetched again for a key id it hasn't seen;
+    - a fake that plays Google's part in tests, signing with its own key and checking PKCE as Google does;
+    - both check an ID token with the same code: RS256 only, `aud` our client id, `iss` Google, `exp` with 30 seconds' grace, then the nonce.
+  - **`GET /auth/google/start?next=…`:**
+    - It makes the state, the nonce, and a PKCE verifier.
+    - It keeps them, with `next`, in `wearwise_oauth` (`__Host-` in production): signed with the token key, HttpOnly, SameSite=Lax, 10 minutes.
+    - It sends the browser to Google with `openid email profile` and `prompt=select_account`.
+  - **`GET /auth/google/callback`:**
+    - Counts against the log-in limit per IP.
+    - Checks the state against the cookie, exchanges the code, and checks the token.
+    - Applies slice 9's linking rule, signs in with the same function and cookies as a password log-in, and clears the flow cookie.
+    - Goes on to `next`, or home; to onboarding for a new account; to Settings when the link removed an old password.
+    - Problems go to `/login?error=` with `google_cancelled`, `google_unavailable`, `google_state`, `google_email_unverified`, `google_account`, or `google_rate_limited`.
+  - **`GET /auth/providers`** says which ways in work. Google shows only with both its ID and secret.
+  - **`POST /auth/dev-login`:** only with `DEV_LOGIN_ENABLED`, otherwise 404. Production refuses to start with it on.
+  - **Settings:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `DEV_LOGIN_ENABLED`, in `.env.example` and DEPLOYMENT. With only one Google setting, the API starts with Google off and logs a warning, so adding them one at a time can't stop a deploy.
+  - **The route audit** lists the four new public routes. The callback is a GET guarded by the state, the nonce, and PKCE.
+  - ARCHITECTURE's Auth section; the API types are regenerated.
+- Checked:
+  - `uv run pytest tests/test_google_sign_in.py`: 39 passed. They cover:
+    - the state missing, wrong, changed, or too old;
+    - an access token as the flow cookie, and the reverse;
+    - the wrong nonce, `aud`, or `iss`; an ended token; one signed by another key;
+    - an unverified address; cancelling; Google down; a code from another flow (PKCE);
+    - a demo address; `next` leaving the site in six ways; the rate limit;
+    - the same cookie flags as a password log-in; dev-login off, on, and refused in production;
+    - the real client's request body and its failures.
+
+    Removing the nonce check, the state check, or `next`'s check each fails its test.
+  - **Locally, through the website's `/api` forwarding, with placeholder Google settings:**
+    - `providers` said Google was on;
+    - `start` gave a 303 to Google with `redirect_uri` built from APP_URL, and the flow cookie;
+    - a wrong state went to `/login?error=google_state`, with the cookie cleared;
+    - a made-up code went to Google's real token endpoint, which answered `401 invalid_client`. The callback logged it, with no secret, and went to `google_unavailable`.
 
 ### 2026-12-11, M13 slice 9: Google identities and the linking rule
 

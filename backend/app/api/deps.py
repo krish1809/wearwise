@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.ai import AIProvider, get_ai
 from app.adapters.email import EmailSender, get_email_sender
+from app.adapters.google_oidc import GoogleSignIn, get_google
 from app.adapters.products import PageReader, get_page_reader
 from app.adapters.storage import Storage, get_storage
 from app.adapters.weather import WeatherProvider, get_weather
@@ -31,6 +32,8 @@ PagesDep = Annotated[PageReader, Depends(get_page_reader)]
 # None when AI features are off.
 AIDep = Annotated[AIProvider | None, Depends(get_ai)]
 EmailDep = Annotated[EmailSender, Depends(get_email_sender)]
+# None when Google sign-in isn't set up.
+GoogleDep = Annotated[GoogleSignIn | None, Depends(get_google)]
 # Where a stylist turn waiting for a confirmation is kept (app/agents/stylist.py).
 CheckpointerDep = Annotated[BaseCheckpointSaver[Any], Depends(get_checkpointer)]
 

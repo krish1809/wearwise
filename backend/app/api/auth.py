@@ -1,5 +1,6 @@
-"""Register, log in, staying signed in, log out, signed-in devices, who is logged in, confirming
-an address, and a new password by email."""
+"""Register, log in, the ways to sign in, staying signed in, log out, signed-in devices, who is
+logged in, confirming an address, and a new password by email. Google's routes are in
+google_sign_in.py."""
 
 import hashlib
 import uuid
@@ -9,6 +10,7 @@ from typing import Literal
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api import auth_cookies
@@ -16,6 +18,7 @@ from app.api.deps import (
     CurrentClaims,
     CurrentUser,
     EmailDep,
+    GoogleDep,
     SessionDep,
     SessionsDep,
     SettingsDep,
@@ -82,6 +85,14 @@ class UserOut(BaseModel):
         return None
 
 
+def _checked_email(value: str) -> str:
+    try:
+        checked = validate_email(value.strip(), check_deliverability=False)
+    except EmailNotValidError as error:
+        raise ValueError("Enter an email address like sam@example.com.") from error
+    return auth.normalize_email(checked.normalized)
+
+
 class RegisterRequest(BaseModel):
     email: str = Field(max_length=320)
     # Argon2 takes any length; the cap only keeps requests small.
@@ -91,11 +102,7 @@ class RegisterRequest(BaseModel):
     @field_validator("email")
     @classmethod
     def check_email(cls, value: str) -> str:
-        try:
-            checked = validate_email(value.strip(), check_deliverability=False)
-        except EmailNotValidError as error:
-            raise ValueError("Enter an email address like sam@example.com.") from error
-        return auth.normalize_email(checked.normalized)
+        return _checked_email(value)
 
     @field_validator("password")
     @classmethod
@@ -137,7 +144,7 @@ def _email_bucket(action: str, email: str) -> str:
     return f"{action}:email:{hashlib.sha256(email.encode()).hexdigest()[:24]}"
 
 
-def _sign_in(
+def sign_in(
     db: Session, request: Request, response: Response, settings: Settings, user: User
 ) -> None:
     """Sign the user in on this device: commits, then sets the cookies."""
@@ -167,7 +174,7 @@ def register(
     except auth.EmailTaken as error:
         message = "An account with this email already exists. Log in instead."
         raise ApiError(409, "email_taken", message, fields={"email": message}) from error
-    _sign_in(db, request, response, settings, user)
+    sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
 
@@ -190,7 +197,7 @@ def login(
             "invalid_credentials",
             "That email and password don't match an account. Check them and try again.",
         )
-    _sign_in(db, request, response, settings, user)
+    sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
 
@@ -219,8 +226,57 @@ def start_demo(
     device can open it, and it's deleted a day later with everything in it."""
     _limit(db, f"demo:ip:{client_ip(request)}", DEMO_PER_IP)
     user, stale = demo.start_demo(db, body.section)
-    _sign_in(db, request, response, settings, user)
+    sign_in(db, request, response, settings, user)
     storage.delete(stale)
+    return UserOut.build(db, user)
+
+
+class ProvidersOut(BaseModel):
+    password: bool
+    # Only when Google sign-in is set up (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).
+    google: bool
+    # Development only.
+    dev_login: bool
+
+
+@router.get("/providers", response_model=ProvidersOut)
+def providers(settings: SettingsDep, google: GoogleDep) -> ProvidersOut:
+    """The ways to sign in that work here, so the pages offer only those."""
+    return ProvidersOut(
+        password=True, google=google is not None, dev_login=settings.dev_login_enabled
+    )
+
+
+class DevLoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(max_length=320)
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value: str) -> str:
+        return _checked_email(value)
+
+
+@router.post("/dev-login", response_model=UserOut, responses=error_responses(403, 404, 422))
+def dev_login(
+    body: DevLoginRequest,
+    request: Request,
+    response: Response,
+    db: SessionDep,
+    settings: SettingsDep,
+) -> UserOut:
+    """Development only (DEV_LOGIN_ENABLED): log in as any address with no password, making the
+    account if there isn't one. For local work and the end-to-end tests; production won't
+    start with it on, and anywhere else it's 404 while off."""
+    if not settings.dev_login_enabled:
+        raise ApiError(404, "not_found", "Not found.")
+    user = db.scalar(select(User).where(User.email == body.email))
+    if user is None:
+        user = User(email=body.email, password_hash=None, name=None)
+        db.add(user)
+        db.flush()
+    sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
 

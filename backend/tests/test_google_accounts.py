@@ -13,10 +13,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, delete, func, select, text
 from sqlalchemy.orm import Session
 
+from app.adapters.google_oidc import GoogleAccount
 from app.core.security import burn_password_check
 from app.models import AuthIdentity, RefreshFamily, User
 from app.services import auth, demo, google_accounts, tokens
-from app.services.google_accounts import GoogleAccount
 
 NOW = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 

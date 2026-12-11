@@ -112,6 +112,13 @@ class Settings(BaseSettings):
     # How long a refresh token lasts. Each use issues a successor with the full time again, so a
     # device stays signed in while it's used at least this often.
     refresh_token_days: int = Field(default=30, ge=1, le=365)
+    # Sign in with Google (M13): the web client from Google Cloud's console. Google sign-in is
+    # offered only when both are set.
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    # Development only: log in as any address with no password, for local work and the
+    # end-to-end tests. Production refuses to start with it on.
+    dev_login_enabled: bool = False
 
     @property
     def is_production(self) -> bool:
@@ -176,6 +183,12 @@ class Settings(BaseSettings):
                 raise ValueError(f"EMAIL_PROVIDER=resend also needs {', '.join(missing)}")
         if self.email_provider == "fake" and self.is_production:
             raise ValueError("EMAIL_PROVIDER=fake isn't allowed in production")
+        return self
+
+    @model_validator(mode="after")
+    def check_sign_in(self) -> Settings:
+        if self.dev_login_enabled and self.is_production:
+            raise ValueError("DEV_LOGIN_ENABLED isn't allowed in production")
         return self
 
     @field_validator("s3_endpoint_url")
