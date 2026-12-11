@@ -79,3 +79,7 @@ services:
       # For links in emails.
       - key: APP_URL
         value: https://wearwise-rouge.vercel.app
+      # Signs access tokens (M13); the API won't start without it. JWT_PREVIOUS_KEYS is added
+      # only during a key rotation (docs/DEPLOYMENT.md).
+      - key: JWT_SIGNING_KEY
+        sync: false

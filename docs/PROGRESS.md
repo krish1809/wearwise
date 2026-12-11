@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slice 3 (forgot password checked against OWASP's cheat sheet) and the two quiet-server fixes are done on `m13-password-reset`, and its pull request is next. Slice 4 (the domain) waits on your domain, so slice 5 (signing keys and access tokens) comes after it. The profile photo (slices 1 and 2) is merged and live.
+- **Current slice:** M13 slice 5, signing keys and access tokens, is done on `m13-tokens`; slices 6 and 7 follow on the same branch. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -179,7 +179,7 @@ M13 slices:
 | 2 | Profile photo in Settings, with a crop, and in the avatar menu | done |
 | 3 | Forgot password checked against OWASP's cheat sheet | done |
 | 4 | The domain: email to every inbox, and the site on it | waits on the domain |
-| 5 | Signing keys and access tokens | to do |
+| 5 | Signing keys and access tokens | done |
 | 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | to do |
 | 7 | One API client that refreshes; devices in Settings | to do |
 | 8 | The sessions table removed | to do |
@@ -285,6 +285,31 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 5: signing keys and access tokens
+
+- Why: the first step from server sessions to tokens that a future native app can use too. Nothing uses the tokens yet; slice 6 switches sign-in over.
+- Changed:
+  - Two dependencies, approved for M13: `pyjwt` 2.15.1 and `cryptography` 50.0.2. Both are held to releases at least two weeks old, like the agent packages; `cryptography` 51.0.x is too new.
+  - `app/core/tokens.py`, plain functions with no FastAPI or cookies:
+    - **Issuing:** `issue_access_token` signs a 15-minute JWT with Ed25519 (`EdDSA`). It says who (`sub`), which signed-in device (`fid`), and when the person signed in (`auth_time`), plus `iss` and `aud` (the site's address), `iat`, `exp`, and a random `jti`.
+    - **The key id:** the header's `kid` is the public key's RFC 7638 thumbprint.
+    - **Verifying:** `verify_access_token` picks the key by `kid`, fixes the algorithm, requires every claim, and allows 30 seconds for clocks. It raises `TokenExpired` or `TokenInvalid`.
+  - **`JWT_SIGNING_KEY`:** an Ed25519 key, base64-encoded PEM.
+    - The API won't start in production without it, and the error names it.
+    - Locally and in tests, a key is made at start.
+    - It's checked when the app starts, not in the shared settings, because the scheduled jobs use those and never sign tokens.
+  - **`JWT_PREVIOUS_KEYS`:** old public keys that still verify during a rotation.
+  - DEPLOYMENT says how to make a key without printing it, and how to rotate one; `.env.example` and `render.yaml` list the variables.
+- Checked:
+  - `uv run pytest tests/test_tokens.py`: 26 tests.
+    - **Expiry:** a token works 29 seconds past its end, and not 31.
+    - **Refused:** a token signed by another key, `alg: none`, HS256 signed with the public key, a changed payload, another site's issuer or audience, an unknown or missing `kid`, a `sub` that isn't a user id, and a token missing any one of the eight claims.
+    - **Rotation:** old tokens verify during a rotation and stop after it, while new ones carry the new key's id.
+    - **Startup:** production stops without a key, and a broken key stops startup without its value appearing in the error.
+    - **The `kid`:** RFC 8037's example key gives its published thumbprint.
+  - The commands in DEPLOYMENT, run once into a throwaway file: the key file is readable only by its owner, and the app loads it.
+  - `make check`, exit 0: ruff clean with 233 files formatted, mypy clean (212 files), pytest 698 passed and 2 skipped, Vitest 54 files and 240 tests, and the build. `make api-types` leaves the API types unchanged.
 
 ### 2026-12-11, M13: two fixes for the quiet server
 

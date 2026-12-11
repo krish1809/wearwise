@@ -191,6 +191,26 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
   - **Who receives it:** only people who turned the digest on and confirmed their address. Demo accounts never do.
   - **Unsubscribing:** every digest has an unsubscribe link and the one-click `List-Unsubscribe` headers.
 
+## Access tokens and their signing key (M13)
+
+- **The key.** `JWT_SIGNING_KEY`, on Render only: an Ed25519 private key's PEM text, base64-encoded onto one line. Production won't start without it, and the error names it. Locally and in CI a key is made at start, so tokens end when the API stops. Access tokens last 15 minutes (`ACCESS_TOKEN_SECONDS`).
+- **Making one,** straight into a file only you can read. The key is never printed:
+
+  ```bash
+  mkdir -p ~/wearwise-secrets && chmod 700 ~/wearwise-secrets
+  (umask 077 && openssl genpkey -algorithm ed25519 | base64 -w0 > ~/wearwise-secrets/jwt-signing-key.b64)
+  ```
+
+  Open the file, copy its one line into Render's `JWT_SIGNING_KEY`, and save. Then delete the file: Render keeps the value.
+- **Rotating it.**
+  1. Copy the current `JWT_SIGNING_KEY` from Render into `~/wearwise-secrets/jwt-signing-key-old.b64`.
+  2. Print its public half, which is safe to show: `base64 -d ~/wearwise-secrets/jwt-signing-key-old.b64 | openssl pkey -pubout | base64 -w0`.
+  3. Make a new key as above.
+  4. On Render, set `JWT_PREVIOUS_KEYS` to the public half and `JWT_SIGNING_KEY` to the new key, and save. That's one deploy. Old tokens still verify; new ones are signed with the new key.
+  5. After 15 minutes and 30 seconds, the longest an old token can still be used, remove `JWT_PREVIOUS_KEYS`, and delete the key files.
+
+  If the old key leaked, skip `JWT_PREVIOUS_KEYS`, so the tokens it signed stop working at once.
+
 ## If the project becomes commercial
 
 Affiliate links, ads, or paid plans change the terms on Vercel and Open-Meteo, and require a disclosure on the site. At that point, move to paid plans and reread each provider's terms.
