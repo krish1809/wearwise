@@ -13,10 +13,11 @@ Nothing else is read from Google: no picture, no gender, no locale. No FastAPI a
 the routes call this, then sign the person in.
 """
 
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -98,3 +99,32 @@ def _link(db: Session, user: User, google: GoogleAccount, email: str) -> None:
 def _name(name: str | None) -> str | None:
     # The same limit as the name typed in Settings.
     return (name or "").strip()[:100] or None
+
+
+class LastSignInMethod(Exception):
+    """Disconnecting Google would leave the account no way in: it has no password."""
+
+
+def linked(db: Session, user_id: uuid.UUID) -> AuthIdentity | None:
+    """The account's Google sign-in, if it has one (the first linked, if several)."""
+    return db.scalars(
+        select(AuthIdentity)
+        .where(AuthIdentity.user_id == user_id, AuthIdentity.provider == PROVIDER)
+        .order_by(AuthIdentity.created_at)
+        .limit(1)
+    ).first()
+
+
+def disconnect(db: Session, user: User) -> bool:
+    """Stop the account signing in with Google. False if it wasn't linked. Refused while the
+    account has no password, so it always keeps a way in. The caller commits."""
+    if linked(db, user.id) is None:
+        return False
+    if user.password_hash is None:
+        raise LastSignInMethod
+    db.execute(
+        delete(AuthIdentity).where(
+            AuthIdentity.user_id == user.id, AuthIdentity.provider == PROVIDER
+        )
+    )
+    return True

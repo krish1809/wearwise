@@ -23,6 +23,7 @@ from app.api import (
     profile,
     reference,
     shopping,
+    sign_in_methods,
     stylist,
     suggestions,
     trips,
@@ -44,6 +45,7 @@ api_router.include_router(email_links.router)
 # order matters: /outfits/suggest must come before /outfits/{outfit_id}.
 for router in (
     account.router,
+    sign_in_methods.router,
     reference.router,
     profile.router,
     places.router,

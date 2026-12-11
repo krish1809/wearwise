@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-11
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is done too; slice 12, sign-in methods in Settings, is next. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request (#19, all checks green) can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slices 9 and 10, Google identities with the linking rule and Google sign-in in the API, are done on `m13-google`; slice 11, Google on the sign-in pages, is done too; slice 12, sign-in methods in Settings, is done; slice 8, dropping the sessions table, is next and last on this branch. Signing in with Google on the live site waits on your Google Cloud setup (task 3 below). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,20 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 12: sign-in methods in Settings
+
+- Changed:
+  - **`GET /auth/methods`:** `{password, google: {email} | null, add_password_until}`.
+  - **`POST /auth/password`:** adds a password to an account that has none, within 10 minutes of signing in (the access token's `auth_time`). Outside that window: 403 `reauth_required`. Over an existing password: 409 `password_exists`. The address gets the "password changed" email.
+  - **`DELETE /auth/google`:** 409 `last_sign_in_method` without a password, from the API itself; 404 when Google isn't linked.
+  - **Settings > Account > "Sign-in methods"** (not for demos): Google with its address, and Disconnect behind a confirmation, shown only when there's a password; Password, with "Add a password" inside the window and "Sign in again" outside it. `?notice=password-removed` opens the Account tab with the message from slice 11's plan.
+  - **The privacy page:** what Google sign-in shares and keeps, and the short-lived sign-in cookie.
+- Checked:
+  - `tests/test_sign_in_methods.py`: 10 tests, covering inside and outside the window, an existing password, the policy, disconnecting refused and allowed, a reset setting a Google-only account's password, demos refused, and a second account seeing only its own methods.
+  - Vitest `sign-in-methods.test.tsx`: 4 tests.
+  - Screenshots at 375 px (light) and 1440 px (dark) look right.
+  - `make check`, exit 0: pytest 789 passed and 2 skipped, Vitest 59 files and 272 tests, and the build.
 
 ### 2026-12-11, M13 slice 11: Google on the log-in and register pages
 
