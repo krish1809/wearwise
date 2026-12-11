@@ -30,11 +30,11 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
-# Opens a session of its own, for work that outlives the request's session.
+# Opens a session of its own, for work after the response.
 Sessions = Callable[[], AbstractContextManager[Session]]
 
 
 def get_sessions() -> Sessions:
-    """For a background task: it runs after the response, once the request's session is
-    closed."""
+    """For a background task. The request's session stays open until the task ends, so a
+    route commits before scheduling one, and the task works in sessions of its own."""
     return get_sessionmaker()

@@ -21,7 +21,7 @@ from app.models.user import User
 from app.services import auth, rate_limit
 
 SessionDep = Annotated[Session, Depends(get_session)]
-# For a background task, which runs once the request's session is closed.
+# Sessions of its own, for a background task, which runs after the response.
 SessionsDep = Annotated[Sessions, Depends(get_sessions)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 StorageDep = Annotated[Storage, Depends(get_storage)]

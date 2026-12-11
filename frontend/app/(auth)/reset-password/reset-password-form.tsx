@@ -34,11 +34,13 @@ export function ResetPasswordForm() {
 }
 
 function NewPassword() {
-  // Read once, then taken out of the address bar, so it isn't kept in the history or seen on
-  // screen.
+  // Read once, then taken out of the address bar, so it isn't on screen or in a copied link.
+  // The browser's own history still has it; it works once, for an hour.
   const [token, setToken] = useState(linkToken);
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     clearAddressBar();
     // A link opened in a tab already on this page changes only the part after #, which
@@ -49,12 +51,11 @@ function NewPassword() {
       if (!found) return;
       setToken(found);
       setProblem(null);
+      setDone(false);
     }
     window.addEventListener("hashchange", takeNewLink);
     return () => window.removeEventListener("hashchange", takeNewLink);
   }, []);
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();

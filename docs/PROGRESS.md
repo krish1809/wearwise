@@ -293,6 +293,10 @@ Add an entry per slice, newest first.
   - Render sometimes holds a request until the server is up instead of answering 429, and then the page said nothing. Now a request with no answer after 5 seconds shows "Waking up the server, about a minute…" too, unless the API answered in the last 10 minutes. Then the server is awake, and a slow request (an AI reply, say) is only slow.
   - The health check sends `Cross-Origin-Resource-Policy: cross-origin`, so the browser stops blocking the direct wake-up's answer and logging an error. Every other route keeps `same-origin`.
   - D61 and the cold-start notes in DEPLOYMENT say so.
+  - Fixed before merging:
+    - Only an answer from the API itself, which carries its request id, counts as "the server is awake". A 502 to 504 from Render's or Vercel's edge, giving up on a held request, used to count, and would have hidden the banner for 10 minutes.
+    - The reset page clears "Your new password is set" when another link is opened in the same tab.
+    - New tests: a reset link still works after the email service was down (the token is saved first, and the failure is recorded); no notice goes to an account deleted meanwhile; a held request that fails outright clears the banner. The link helper in the email tests accepts `#` only for the reset link.
 - Checked:
   - A test that only the health check may be read from another site; locally, `curl` showed `cross-origin` on `/api/v1/health` and `same-origin` elsewhere.
   - Vitest: a request unanswered for 5 seconds shows the banner until it's answered; after a recent answer it doesn't, and it does again once the server has been quiet for 10 minutes.
@@ -310,7 +314,7 @@ Add an entry per slice, newest first.
 - Checked:
   - `uv run pytest tests/test_password_reset.py`: 6 new tests. The request runs the same SQL for an address with an account and one without; the link is sent after the response and recorded; 10 asks an hour per IP, then 429; a forged `Host` or `X-Forwarded-Host` can't change the link; the token isn't in any log line, including the email adapter's when the service refuses; the "password changed" email goes once, only after a successful reset, with no token in it.
   - Vitest: the page reads `#token`, falls back to `?token`, reads a new link opened in the same tab, and clears the address bar.
-  - `make check` on the branch (this slice and the quiet-server fixes), exit 0: ruff clean with 231 files formatted, mypy clean (210 files), pytest 670 passed and 2 skipped, Vitest 54 files and 238 tests, and the build.
+  - `make check` on the branch (this slice and the quiet-server fixes), exit 0: ruff clean with 231 files formatted, mypy clean (210 files), pytest 672 passed and 2 skipped, Vitest 54 files and 240 tests, and the build; `make api-types` leaves the API types unchanged.
   - Locally, in Chrome: the emailed link opened the page and the address bar dropped the token; the new password worked, the old one and the same link again were refused, and the "password changed" email followed. `curl -sI` showed `no-referrer` on the two pages and `strict-origin-when-cross-origin` elsewhere.
 
 ### 2026-12-10, M13 slice 2: the profile photo in Settings, with a crop, and in the avatar menu

@@ -7,7 +7,7 @@
  *
  * Sometimes Render holds the request until the server is up instead. Then nothing comes back
  * for a while, so a request with no answer after a few seconds also shows the banner, unless
- * the server answered recently: then it's awake, and the request is only slow.
+ * the API answered recently: then it's awake, and the request is only slow.
  */
 
 const HEALTH_PATH = "/api/v1/health";
@@ -34,6 +34,12 @@ let waiting = false;
 let held = 0;
 let waking = false;
 let lastAnswerAt = Number.NEGATIVE_INFINITY;
+
+/** Every answer from the API itself carries its request id; Render's and Vercel's own answers
+ * while the server starts (a 429, or a 502 to 504 when they give up) don't. */
+function fromTheApi(response: Response): boolean {
+  return response.headers.has("x-request-id");
+}
 const listeners = new Set<() => void>();
 
 function update(): void {
@@ -142,7 +148,7 @@ async function send(request: Request): Promise<Response> {
   }, SLOW_MS);
   try {
     const response = await globalThis.fetch(request);
-    if (!isWakingResponse(response)) lastAnswerAt = Date.now();
+    if (fromTheApi(response)) lastAnswerAt = Date.now();
     return response;
   } finally {
     clearTimeout(timer);

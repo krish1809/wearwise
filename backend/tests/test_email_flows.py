@@ -25,8 +25,9 @@ NOW = datetime.now(UTC)
 
 
 def link_token(letter: Email, path: str) -> str:
-    # The reset link puts its token after # (kept out of request logs); others after ?.
-    found = re.search(rf"{re.escape(path)}[?#]token=([\w\-.]+)", letter.text)
+    # The reset link puts its token after # (kept out of request logs); the others after ?.
+    before = "#" if path == "/reset-password" else r"\?"
+    found = re.search(rf"{re.escape(path)}{before}token=([\w\-.]+)", letter.text)
     assert found, f"no {path} link in the email"
     return found.group(1)
 

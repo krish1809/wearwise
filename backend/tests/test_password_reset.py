@@ -5,6 +5,8 @@ the token never reaches the logs, and the address hears when its password change
 import logging
 import urllib.error
 import urllib.request
+import uuid
+from contextlib import nullcontext
 from typing import Any
 
 import pytest
@@ -57,7 +59,7 @@ def test_the_request_does_the_same_work_whether_or_not_there_is_an_account(
     assert db.scalar(select(func.count()).select_from(EmailToken)) == 0
 
 
-def test_the_link_is_sent_after_the_response_and_recorded(
+def test_a_known_address_gets_its_link_and_the_email_is_recorded(
     client: TestClient, sam: TestClient, db: Session, outbox: FakeEmail
 ) -> None:
     client.post(ASK, json={"email": "nobody@example.com"})
@@ -67,6 +69,24 @@ def test_the_link_is_sent_after_the_response_and_recorded(
     assert letter.to == "sam@example.com"
     [recorded] = db.scalars(select(EmailEvent).where(EmailEvent.kind == "password_reset")).all()
     assert (recorded.status, recorded.user_id) == ("sent", user(db).id)
+
+
+def test_the_link_still_works_when_the_email_service_was_down(
+    client: TestClient, sam: TestClient, db: Session, outbox: FakeEmail
+) -> None:
+    outbox.down = True
+
+    assert client.post(ASK, json={"email": "sam@example.com"}).status_code == 204
+    # The token was saved before the send, and the failure is recorded for the owner to see.
+    assert db.scalar(select(func.count()).select_from(EmailToken)) == 1
+    [recorded] = db.scalars(select(EmailEvent).where(EmailEvent.kind == "password_reset")).all()
+    assert recorded.status == "failed"
+
+
+def test_no_notice_goes_to_an_account_deleted_meanwhile(db: Session, outbox: FakeEmail) -> None:
+    password_reset.tell_changed(lambda: nullcontext(db), outbox, uuid.uuid4())
+
+    assert outbox.sent == []
 
 
 def test_asking_is_limited_per_ip(client: TestClient) -> None:

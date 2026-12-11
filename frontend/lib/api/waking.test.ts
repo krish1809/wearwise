@@ -26,10 +26,11 @@ function ourRateLimit(): Response {
   );
 }
 
+/** An answer from the API itself, which always carries its request id. */
 function ok(body: unknown = { ok: true }): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-request-id": "abc123" },
   });
 }
 
@@ -251,6 +252,40 @@ describe("a request the server holds instead of answering 429", () => {
     expect(waking.isWaking()).toBe(true);
     answers[2](ok());
     await later;
+    expect(waking.isWaking()).toBe(false);
+  });
+
+  it("doesn't count the edge giving up as the API answering", async () => {
+    const { waking, answers, send } = await setUp();
+    const first = send("/api/v1/items");
+    answers[0](new Response("Bad gateway", { status: 502 }));
+    await first;
+
+    const next = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    answers[1](ok());
+    await next;
+  });
+
+  it("clears the banner when a held request fails outright", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const waking = await import("@/lib/api/waking");
+    let fail!: (error: Error) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((_, reject) => (fail = reject))),
+    );
+
+    const pending = waking
+      .createWakingFetch()(new Request("http://site.test/api/v1/items"))
+      .catch(() => "failed");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    fail(new TypeError("Failed to fetch"));
+
+    expect(await pending).toBe("failed");
     expect(waking.isWaking()).toBe(false);
   });
 });
