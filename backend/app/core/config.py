@@ -31,8 +31,6 @@ class Settings(BaseSettings):
     # Neon recommends running migrations over a direct connection, not the pooled one.
     # When unset, migrations use database_url.
     migration_database_url: str | None = None
-    # A login lasts this long, and is extended while the person keeps using the app.
-    session_days: int = Field(default=30, ge=1, le=365)
 
     # Photos: a folder in development, an S3-compatible bucket (Backblaze B2) in production,
     # and "none" for the scheduled jobs, which never touch photos (D56).

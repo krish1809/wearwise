@@ -18,7 +18,6 @@ frontend's domain, which forwards /api/* here.
 
 from fastapi import Request, Response
 
-from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie
 from app.core.config import Settings
 from app.services.tokens import Issued
 
@@ -72,11 +71,6 @@ def clear_google_flow(response: Response, settings: Settings) -> None:
     )
 
 
-def has_old_session(request: Request) -> bool:
-    """The cookie from before M13, still in browsers that haven't signed in since."""
-    return SESSION_COOKIE in request.cookies
-
-
 def set_tokens(response: Response, issued: Issued, settings: Settings) -> None:
     max_age = settings.refresh_token_days * 24 * 60 * 60
     for name, value, path in (
@@ -92,7 +86,6 @@ def set_tokens(response: Response, issued: Issued, settings: Settings) -> None:
             secure=settings.is_production,
             samesite="lax",
         )
-    clear_session_cookie(response, settings)
 
 
 def clear_tokens(response: Response, settings: Settings) -> None:
@@ -100,19 +93,12 @@ def clear_tokens(response: Response, settings: Settings) -> None:
         response.delete_cookie(
             name, path=path, httponly=True, secure=settings.is_production, samesite="lax"
         )
-    clear_session_cookie(response, settings)
 
 
 def cleared(settings: Settings) -> list[str]:
     """The Set-Cookie values that sign the browser out, for an error response."""
     response = Response()
     clear_tokens(response, settings)
-    return _set_cookies(response)
-
-
-def cleared_old_session(settings: Settings) -> list[str]:
-    response = Response()
-    clear_session_cookie(response, settings)
     return _set_cookies(response)
 
 

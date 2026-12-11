@@ -155,7 +155,7 @@ def test_download_holds_every_row_and_photo_of_yours_and_nothing_else(
         "auth_identities",
     } <= filled
     assert [user["email"] for user in data["users"]] == ["sam@example.com"]
-    assert "password_hash" not in data["users"][0] and "sessions" not in data
+    assert "password_hash" not in data["users"][0]
     # Not even hashes of the tokens that keep a device logged in.
     assert "refresh_tokens" not in data
     assert sorted(item["category_id"] for item in data["items"]) == [

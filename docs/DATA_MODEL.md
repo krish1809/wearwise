@@ -26,8 +26,6 @@ Reference tables use the seed file's id (a slug) as the primary key, and `positi
 
 **`users`**: `email` (unique, lower-cased), `password_hash`, `name`, `wardrobe_version` (int), `onboarding_completed_at`, `is_demo` (set only by the demo script, D29, and by "Try the demo", whose accounts have addresses ending `@demo.wearwise.invalid` and are deleted a day after `created_at`, D52). `email_verified_at` arrives with M12. From M13 `password_hash` is null for an account that signs in only with Google, until the person sets a password.
 
-**`sessions`**: `user_id`, `token_hash` (unique), `expires_at`, `last_seen_at`, `user_agent`. Unused since M13, kept until every deploy runs the new sign-in code, then dropped.
-
 **`refresh_families`** (M13), one per signed-in device: `user_id`, `device_label` (coarse, such as "Chrome on Android", made from the User-Agent, which isn't kept; IP addresses never are), `created_at` (when the person signed in: the access token's `auth_time`), `last_used_at`, `revoked_at`.
 
 **`refresh_tokens`** (M13): `family_id`, `token_hash` (SHA-256, unique), `expires_at` (30 days after it was issued, `REFRESH_TOKEN_DAYS`, and never past a visitor's demo), `last_used_at`, `revoked_at`, `replaced_by_id` (the successor), `successor_salt` (set when it's replaced: the successor is HMAC-SHA256 of this token and the salt, so nothing stored can be handed out as a token). A replaced token is kept until it expires, so using it again is noticed and signs its device out.

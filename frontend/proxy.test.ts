@@ -26,12 +26,8 @@ it("sends every logged-in page to log in first when there's no session", () => {
   }
 });
 
-it("lets a page load with either access cookie, or the session cookie from before", () => {
-  for (const name of [
-    "__Host-wearwise_access",
-    "wearwise_access",
-    "wearwise_session",
-  ]) {
+it("lets a page load with either access cookie", () => {
+  for (const name of ["__Host-wearwise_access", "wearwise_access"]) {
     expect(visit(name).headers.get("location")).toBeNull();
   }
 });

@@ -1,5 +1,5 @@
 """Remove what has expired: visitors' demo accounts over a day old, photos never saved, old
-error reports and rate-limit counts, ended sessions, expired refresh tokens, and agent
+error reports and rate-limit counts, expired refresh tokens, and agent
 checkpoints left behind (app/services/housekeeping.py).
 
 Runs before the server starts on Render. It never stops the start: a failure is printed and

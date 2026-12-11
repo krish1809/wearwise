@@ -42,19 +42,13 @@ def get_access_claims(request: Request, settings: SettingsDep) -> AccessClaims:
     """Who is signed in, and on which device, from the access token. No database: the
     signature is the proof."""
     token = auth_cookies.access_token(request, settings)
-    # A cookie from before M13 is removed, so the website stops treating the person as signed in.
-    old = (
-        auth_cookies.cleared_old_session(settings) if auth_cookies.has_old_session(request) else []
-    )
     if not token:
-        raise ApiError(401, "not_authenticated", "Log in to continue.", set_cookies=old)
+        raise ApiError(401, "not_authenticated", "Log in to continue.")
     try:
         return verify_access_token(token)
     except TokenExpired as error:
         # The browser swaps its refresh token for a new one and tries again.
-        raise ApiError(
-            401, "token_expired", "Your sign-in needs renewing.", set_cookies=old
-        ) from error
+        raise ApiError(401, "token_expired", "Your sign-in needs renewing.") from error
     except TokenInvalid as error:
         raise ApiError(
             401,

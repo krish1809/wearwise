@@ -30,7 +30,6 @@ from app.models.shopping import Candidate, CatalogProduct, LinkPreview
 from app.models.suggestion import Suggestion, SuggestionFeedback
 from app.models.trends import Trend, TrendSource
 from app.models.user import User
-from app.models.user_session import UserSession
 
 __all__ = [
     "AIUsage",
@@ -77,7 +76,6 @@ __all__ = [
     "Trip",
     "TripItem",
     "User",
-    "UserSession",
     "VocabularyTerm",
     "WeatherForecast",
     "WearLog",
