@@ -353,6 +353,23 @@ Added on 2026-10-21 at the owner's request, after M11: agents that work on a sch
 
 ---
 
+## M13. Accounts and profile
+
+**Built**
+- A private profile photo: added, cropped, and removed in Settings, shown in the account menu (D65).
+- Password reset by email.
+- Signed access tokens and rotating refresh tokens in place of the session table; Settings lists signed-in devices, and signs out one or all (D62).
+- Sign in with Google, with the linking rule; Settings shows how you sign in, adds a password, and disconnects Google (D63, D64).
+- Email from our own domain: waits on the domain.
+
+**Done when**
+- Every check and end-to-end journey passes, including staying signed in after the access token expires.
+- Google sign-in, devices, password reset, and the profile photo are checked by hand on the live site, on a laptop and a phone.
+
+**Learn:** JWTs and refresh rotation; OAuth and OpenID Connect with PKCE; account linking and pre-hijacking; SPF, DKIM, and DMARC; image metadata and privacy.
+
+---
+
 ## After launch (stretch)
 
 Pick by interest, one at a time:
@@ -360,7 +377,8 @@ Pick by interest, one at a time:
 - Learned compatibility model trained on a public outfit dataset, compared against the rule engine.
 - Installable PWA with camera capture.
 - Background removal for item photos.
-- Sign in with Google.
+- Native apps for Android and iOS, after the PWA, on the same API and tokens (D66).
+- Visual try-on, on a body photo the person chooses to add (D66).
 - Price-drop tracking (needs a live product source).
 - Repeat guard by social group.
 - Size-chart comparison.

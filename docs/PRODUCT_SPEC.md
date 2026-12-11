@@ -253,9 +253,8 @@ Design in `docs/AGENTS.md`. Agents choose what to look at and how to word things
 ## 7. Out of scope
 
 - Checkout, payments, orders, returns.
-- Native mobile apps. The site is responsive and can be installed as a PWA later.
 - Social feed, followers, public profiles.
-- Virtual try-on or generating images of the user wearing clothes.
+- Virtual try-on or generating images of the user wearing clothes, for now. Both it and native apps are future work on the roadmap (D66).
 - Inferring body shape, gender, or skin tone from photos.
 - Bulk scraping of retailer sites (see `docs/SHOPPING.md` for why and what replaces it).
 - Article images from trend sources. Trends are shown as text and colour swatches.
