@@ -158,6 +158,9 @@ jobs:
       AI_PROVIDER: "off"
       # "Sign in as…" for the tests; production refuses it.
       DEV_LOGIN_ENABLED: "true"
+      # Short access tokens, so a journey can check the sign-in outlasts one.
+      ACCESS_TOKEN_SECONDS: "60"
+      E2E_ACCESS_TOKEN_SECONDS: "60"
       BACKEND_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7

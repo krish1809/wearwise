@@ -135,7 +135,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Why:** `line` (#D9DCD8) measures 1.38:1 on white, so an empty input was barely visible. `line-strong` (#858A91) measures 3.48:1 on white and 3.18:1 on paper, above the usual 3:1 target for the edges of form controls. Dividers and cards keep the quieter `line`.
 **Rejected:** relying on labels alone to show where a field is.
 
-## D21. Sessions and sign-in
+## D21. Sessions and sign-in (replaced by D62 in M13)
 
 **Why:** a 256-bit random token in an httpOnly, SameSite=Lax cookie (Secure in production); the database keeps only its SHA-256, so a leaked database can't be turned back into logins, and no server secret is needed. Sessions last 30 days and slide forward at most once a day while used. Passwords use Argon2id with the library's defaults. An unknown email runs a dummy password check, so it takes as long as a wrong password, and both get the same message. State-changing requests need an `X-Requested-With` header (CSRF). Rate limits are counted in Postgres per time window (log in: 10 per email and 30 per IP every 15 minutes; register: 10 per IP an hour), so they survive restarts and deploys without Redis.
 **Rejected:** JWTs (can't be revoked without a deny list), in-memory rate limits (reset on every Render restart), a session secret (nothing for it to protect).
@@ -581,3 +581,42 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 - A paid instance: against the free-only rule.
 
 **Revisit if:** the backend moves to a host or plan that doesn't sleep; then the direct wake-up and its CSP entry can go.
+
+## D62. Signed access tokens and rotating refresh tokens replace the session table (M13)
+
+**Why:**
+- **Replaces D21.** D21 kept a random session token per browser and looked it up on every request. The phone apps on the roadmap send their sign-in in a header, not a cookie, and every request paid for a database lookup.
+- **Two tokens.** An access token is a JWT that lasts 15 minutes; every route checks it without the database. A refresh token is 256 random bits, stored only as a hash, and swapped for a new one at each use. A replaced token used again (after a 30-second grace for two tabs refreshing together) signs that device out and is recorded as a security event.
+- **Ed25519 (EdDSA).** Only the API holds the private key, so anything that only verifies tokens can't make them. HS256 would be one shared secret that every verifier could also sign with. `JWT_PREVIOUS_KEYS` lets a key be rotated without signing everyone out.
+- **The cost of no lookup.** Signing out a device stops its refreshes at once, but an access token already issued works until it expires, at most 15 minutes. A deleted account is refused at once, because the user is loaded by id on every request.
+- **Apps later.** The token code (`core/tokens.py`, `services/tokens.py`) is apart from the cookies (`api/auth_cookies.py`). The apps will send the access token as `Authorization: Bearer`, keep the refresh token in the phone's secure storage, and follow the same rotation rules. Bearer requests won't need the CSRF header, because nothing is sent automatically. Not built yet.
+
+**Rejected:** keeping D21's sessions (a lookup per request, and cookies only); access tokens with no refresh (either short sign-ins or tokens that can't be withdrawn); a hosted auth service (another dependency, and less to learn).
+
+**Revisit if:** 15 minutes is too long for a sign-out to take hold; then add a short deny list of device ids.
+
+## D63. Sign in with Google: the API runs the flow, and a verified Google address takes over an unconfirmed account (M13)
+
+**Why:**
+- **The API owns the flow.** OpenID Connect's authorization code flow with PKCE, a state, and a nonce, kept in a signed 10-minute cookie. Google sends the browser back to the API's callback, through the website's `/api` forward, so the sign-in cookies stay first-party. Next.js has no auth code, which keeps the apps' path open (they'll send Google's ID token to the API, which checks it the same way).
+- **Identities.** `auth_identities` links a provider's subject to a user, so Apple or another provider is one more row type, not a new column. `users.password_hash` is null for a Google-only account.
+- **The linking rule.** A Google sign-in finds the account by Google's subject first, then by email, and only if Google says the address is verified. If the account's own address was never confirmed, someone else may have registered it first, so linking removes the password and signs every device out. If the address was confirmed, linking keeps the password. A password can be added in Settings within 10 minutes of signing in, and Google can be disconnected only while a password remains.
+- **A Google-only account's password reset** sets a password: following the emailed link proves the person owns the mailbox, which is the same proof the account's email gives.
+
+**Rejected:** NextAuth or another library in Next.js (business logic outside the API); linking on email without Google's verified flag, or without removing an unconfirmed account's password (account pre-hijacking).
+
+## D64. The Google button keeps Google's colours, an exception to the design system (M13)
+
+**Why:** Google's branding guidelines ask for its own button colours (white with a grey border in light mode, near-black in dark) and its "G" mark. The button keeps the app's font and radius; only its colours are Google's, in `.google-button` in `globals.css`. Nothing else may use them.
+
+**Rejected:** restyling the button in the app's colours (against Google's guidelines).
+
+## D65. One private profile photo, kept apart from item photos (M13)
+
+**Why:** each account has one photo, checked and stripped of metadata like an item photo, cropped to a centred square, and stored at 512 px and 128 px. It's served only to its owner, is in the data download, and goes with the account. It's a separate table and service from item photos because an unsaved item photo can be sent to the model provider for tagging, and a profile photo never is. Nothing analyses faces or bodies (PRODUCT_SPEC section 7).
+
+**Revisit if:** try-on (D66) is built; it needs a body photo, which would reuse this storage, ownership, and deletion, not this photo.
+
+## D66. Try-on and native apps move onto the roadmap as future work (M13)
+
+**Why:** a try-on needs a photo of the person and of the garment, and native apps need the API to work without cookies. M13 builds what both will reuse (private photo storage, tokens an app can hold, the API owning sign-in) and neither feature itself. Inferring body shape, gender, or skin tone from photos stays out of scope. Native apps come after a PWA.
