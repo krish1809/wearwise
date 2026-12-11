@@ -82,6 +82,13 @@ export default function PrivacyPage() {
               password as a one-way hash (Argon2id), never the password itself.
             </li>
             <li>
+              Each browser or phone you&apos;re logged in on: a rough name such
+              as &ldquo;Chrome on Android&rdquo;, made from what the browser
+              says about itself, and when it was last used. Never its IP
+              address. You can see the list, and log any of them out, in
+              Settings. A login unused for 30 days ends and is deleted.
+            </li>
+            <li>
               Everything you add: your profile answers, items and their photos,
               outfits, the wear log, plans, events, trips, the shopping list,
               brand notes, and conversations with the stylist.
@@ -129,9 +136,12 @@ export default function PrivacyPage() {
 
         <Section title="In your browser">
           <p>
-            One cookie keeps you logged in. It can&apos;t be read by scripts and
-            is sent only to WearWise. The light or dark theme you choose is kept
-            in your browser&apos;s storage. There are no tracking or advertising
+            Two cookies keep you logged in. One goes with every request and
+            proves who you are for 15 minutes at a time. The other goes only to
+            renew the first, and keeps you logged in until 30 days after you
+            last use WearWise. Neither can be read by scripts, and both are sent
+            only to WearWise. The light or dark theme you choose is kept in your
+            browser&apos;s storage. There are no tracking or advertising
             cookies.
           </p>
         </Section>

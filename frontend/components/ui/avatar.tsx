@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
+import { useApiPhoto } from "@/lib/api-photo";
 import { cn } from "@/lib/utils";
 
 /** Up to two letters for the avatar: from the name if there is one, otherwise the email. */
@@ -15,7 +14,8 @@ export function initials(name: string | null, email: string): string {
 type AvatarProps = {
   name: string | null;
   email: string;
-  /** The profile photo's address. Without one, or when it fails to load, the initials show. */
+  /** The profile photo's address. Without one, or when it fails to load (after one try with a
+   * refreshed sign-in), the initials show. */
   photoUrl?: string | null;
   /** Describes the photo where it stands on its own; leave it out inside a labelled control. */
   alt?: string;
@@ -25,9 +25,8 @@ type AvatarProps = {
 
 /** A round profile photo, or the person's initials. */
 export function Avatar({ name, email, photoUrl, alt, className }: AvatarProps) {
-  // The address that failed, so a new photo gets its own try.
-  const [failed, setFailed] = useState<string | null>(null);
-  const showPhoto = photoUrl && photoUrl !== failed;
+  const photo = useApiPhoto(photoUrl);
+  const showPhoto = photo.src && !photo.waiting && !photo.failed;
   return (
     <span
       className={cn(
@@ -41,11 +40,11 @@ export function Avatar({ name, email, photoUrl, alt, className }: AvatarProps) {
         // A private photo behind the login, so it can't go through Next's image optimiser.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={photoUrl}
+          src={photo.src ?? undefined}
           alt={alt ?? ""}
           decoding="async"
           className="absolute inset-0 size-full object-cover"
-          onError={() => setFailed(photoUrl)}
+          onError={photo.onError}
         />
       ) : (
         <span aria-hidden>{initials(name, email)}</span>

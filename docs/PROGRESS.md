@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 5 and 6, access tokens, then refresh tokens and the switch from sessions, are done on `m13-tokens`; slice 7 (the website refreshing, and devices in Settings) follows on the same branch. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 to 7, access tokens, refresh tokens and the switch from sessions, and the website staying signed in with devices in Settings, are done on `m13-tokens`. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -181,7 +181,7 @@ M13 slices:
 | 4 | The domain: email to every inbox, and the site on it | waits on the domain |
 | 5 | Signing keys and access tokens | done |
 | 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | done |
-| 7 | One API client that refreshes; devices in Settings | to do |
+| 7 | One API client that refreshes; devices in Settings | done |
 | 8 | The sessions table removed | to do |
 | 9 | Sign-in identities and the account-linking rule | to do |
 | 10 | Google OpenID Connect in the API | to do |
@@ -285,6 +285,37 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 7: the website stays signed in, and devices in Settings
+
+- Why: with 15-minute access tokens, the website has to renew them quietly, or everyone would be sent to log in every quarter of an hour.
+- Changed:
+  - **The refresh** (`lib/api/signed-in.ts`):
+    - The API client's fetch, wrapped around the wait for a sleeping server.
+    - A 401 `token_expired` starts one `POST /auth/refresh`, shared by every request waiting on it, and each request is sent once more. A refresh in the last 10 seconds counts, so it isn't repeated.
+    - A failed refresh, `not_authenticated`, or `token_invalid` sets the cached user to nobody. The app's pages then go to log in and come back afterwards. A wrong password on the log-in form doesn't count.
+  - **Photos** (`useApiPhoto`): an item photo or avatar that fails to load waits for the shared refresh, then loads once more. The avatar shows the initials meanwhile, and if it still fails.
+  - **The data download** goes through the API client, so it refreshes first too.
+  - **Settings > Account > "Where you're logged in":**
+    - each browser or phone, with "This device" and when it was last used;
+    - "Log out" for each device;
+    - "Log out everywhere", after a confirmation.
+  - **The privacy page** says two cookies keep you logged in and what each does. It also says each logged-in device is stored with a rough name, never its IP address.
+  - **The end-to-end tests' direct API calls,** including deleting the test account, renew an expired token the same way.
+- Checked:
+  - **Vitest:**
+    - `signed-in.test.ts` (6): two expired requests share one refresh and are both sent again, with the body whole; a failed refresh tells the page and sends nothing again; `token_invalid` doesn't refresh; a wrong password is left alone; a recent refresh counts; a refresh that can't reach the API signs nobody out.
+    - The avatar and item photo load once more after a refresh, and no more than that, and a shop's picture is left alone.
+    - The device card (5): the list and "This device"; logging out another device; the error; "Log out everywhere" only after the confirmation; logging out this device.
+    - The download's test now checks the API client.
+  - **End-to-end,** against a local API with `ACCESS_TOKEN_SECONDS=60` and a production build of the website, in the installed Chrome: 34 passed (`E2E_CHANNEL=chrome pnpm e2e`).
+  - **Staying signed in,** in Chrome, with a script: start a demo, wait 2 minutes past the 60-second token, then open the wardrobe and Settings.
+    - It stayed on `/wardrobe`.
+    - Four requests got `token_expired`, and they shared one refresh (204).
+    - The device card showed "Chrome on Linux" as this device.
+    - The demo was then deleted.
+  - **The device card,** in Chrome with two logins to a throwaway account (deleted afterwards), at 375 px and 1440 px, light and dark: it matches the other Settings cards, and on a phone a long row's button wraps under it.
+  - `make check`, exit 0: ruff clean with 238 files formatted, mypy clean (216 files), pytest 726 passed and 2 skipped, Vitest 57 files and 256 tests, and the build.
 
 ### 2026-12-11, M13 slice 6: refresh tokens, cookies, signed-in devices, and the switch
 

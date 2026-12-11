@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { deleteAccount, startDemo } from "./helpers";
+import { callApi, deleteAccount, startDemo } from "./helpers";
 
 // WCAG 2.1 A and AA, as axe checks them. Contrast is also measured for every token pair in
 // app/theme.test.ts; this catches what only a rendered page shows.
@@ -91,7 +91,7 @@ test("the app's pages have no accessibility problems", async ({ page }) => {
   await startDemo(page);
   const problems = [];
   // One item's own page too.
-  const listed = await page.request.get("/api/v1/items?limit=1");
+  const listed = await callApi(page, "GET", "/api/v1/items?limit=1");
   const [item] = ((await listed.json()) as { items: { id: string }[] }).items;
   const pages = [...SIGNED_IN, `/wardrobe/${item.id}`];
   try {
