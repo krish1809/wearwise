@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slices 1 and 2, the profile photo's API and its place in Settings and the avatar menu, are done on `m13-profile-photo`. Its pull request is next, then slice 3 (forgot password) on a branch of its own.
+- **Current slice:** M13 slice 3, forgot password checked against OWASP's cheat sheet, is done on `m13-password-reset`. Next on the same branch: the two quiet-server fixes (decision 12), then the pull request. The profile photo (slices 1 and 2) is merged and live.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -177,7 +177,7 @@ M13 slices:
 |---|---|---|
 | 1 | Profile photo: the API, its storage, the download, deletion, and housekeeping | done |
 | 2 | Profile photo in Settings, with a crop, and in the avatar menu | done |
-| 3 | Forgot password checked against OWASP's cheat sheet | to do |
+| 3 | Forgot password checked against OWASP's cheat sheet | done |
 | 4 | The domain: email to every inbox, and the site on it | waits on the domain |
 | 5 | Signing keys and access tokens | to do |
 | 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | to do |
@@ -285,6 +285,21 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 3: forgot password, checked against OWASP's cheat sheet
+
+- Why: before reset emails can reach every inbox (slice 4), the reset itself should meet OWASP's Forgot Password Cheat Sheet.
+- Changed:
+  - Asking for a link does only the two rate limits in the request. The account is looked up, the token made, and the email sent after the response, from a background task with a database session of its own. So the answer takes as long whether or not there's an account, and the email service is no longer called inside the request's transaction.
+  - New links put the token after `#` (`/reset-password#token=…`). Browsers never send that part to a server, so it can't reach Vercel's or Render's request logs. The page reads it, then takes it out of the address bar. Links already sent with `?token=` still work for their hour. A new link opened in a tab already on the page is read too, since only the part after `#` changes there and the page doesn't load again.
+  - `/reset-password` and `/confirm-email`, whose links carry a token, send `Referrer-Policy: no-referrer`.
+  - After a reset, the address gets "Your WearWise password was changed". It says every device was logged out, and its only link is "If this wasn't you, reset your password", to the forgot-password page. It's recorded as `password_changed` in `email_events`.
+  - The privacy page and `docs/AGENTS.md` say so.
+- Checked:
+  - `uv run pytest tests/test_password_reset.py`: 6 new tests. The request runs the same SQL for an address with an account and one without; the link is sent after the response and recorded; 10 asks an hour per IP, then 429; a forged `Host` or `X-Forwarded-Host` can't change the link; the token isn't in any log line, including the email adapter's when the service refuses; the "password changed" email goes once, only after a successful reset, with no token in it.
+  - Vitest: the page reads `#token`, falls back to `?token`, reads a new link opened in the same tab, and clears the address bar.
+  - `make check`, exit 0: pytest 669 passed and 2 skipped, Vitest 54 files and 235 tests, and the build.
+  - Locally, in Chrome: the emailed link opened the page and the address bar dropped the token; the new password worked, the old one and the same link again were refused, and the "password changed" email followed. `curl -sI` showed `no-referrer` on the two pages and `strict-origin-when-cross-origin` elsewhere.
 
 ### 2026-12-10, M13 slice 2: the profile photo in Settings, with a crop, and in the avatar menu
 

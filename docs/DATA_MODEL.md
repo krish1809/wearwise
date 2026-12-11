@@ -169,7 +169,7 @@ Planned; the design is in `docs/AGENTS.md`.
 
 **`digest_picks`**: `digest_id` (deleted with the digest), `position` (unique per digest), `kind` (buy, or owned for "already in your wardrobe"), `trend_id` (null once the trend is removed), `trend_name` and `trend_summary` (kept as shown), `name` (the piece), `category_id`, `color_primary`, `attrs` (json: a piece to buy's fabric, pattern, fit, seasons), `score`, `components` (json: value, trend_fit, season_fit), `analysis` (json: verdict, new_outfits, coverage_gain, redundancy, and its reasons as sentences), `item_ids[]` (the person's own pieces it names: plain ids, so a deleted item makes a pick stale, not broken; the page shows only the person's own), `query` and `links` (json: the shop searches, as the adapter made them), `usual_spend` (paise), `text` (the sentence shown and sent), `verdict` (null, or not_for_me), `verdict_at`.
 
-**`email_events`**: `user_id` (null for the owner's run reports, which go to `ADMIN_EMAILS`), `kind` (digest, confirm, password_reset, run_report), `status` (sent, failed, held_by_allowlist, held_by_daily_cap), `provider_message_id`, `error`. Deleted after 90 days.
+**`email_events`**: `user_id` (null for the owner's run reports, which go to `ADMIN_EMAILS`), `kind` (digest, confirm, password_reset, password_changed, run_report), `status` (sent, failed, held_by_allowlist, held_by_daily_cap), `provider_message_id`, `error`. Deleted after 90 days.
 
 **`email_tokens`**: `user_id`, `purpose` (confirm_email, password_reset), `token_hash` (unique), `expires_at`, `used_at`. Single use. Links that only unsubscribe or say "not for me" are signed instead and need no row.
 

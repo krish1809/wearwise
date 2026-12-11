@@ -16,11 +16,13 @@ from app.agents.checkpoint import get_checkpointer
 from app.api.errors import ApiError
 from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie_headers
 from app.core.config import Settings, get_settings
-from app.core.db import get_session
+from app.core.db import Sessions, get_session, get_sessions
 from app.models.user import User
 from app.services import auth, rate_limit
 
 SessionDep = Annotated[Session, Depends(get_session)]
+# For a background task, which runs once the request's session is closed.
+SessionsDep = Annotated[Sessions, Depends(get_sessions)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 StorageDep = Annotated[Storage, Depends(get_storage)]
 WeatherDep = Annotated[WeatherProvider, Depends(get_weather)]

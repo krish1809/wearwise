@@ -1,7 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { TextLink } from "@/components/text-link";
 import { Alert } from "@/components/ui/alert";
@@ -11,11 +10,49 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
 import { NETWORK_ERROR, readApiError } from "@/lib/api/errors";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth";
+import { useHydrated } from "@/lib/hooks";
 
+/**
+ * The link's token: after # in new links, which browsers never send to a server, so it stays
+ * out of request logs; after ? in links sent before that, which work for their hour.
+ */
+function linkToken(): string {
+  return (
+    new URLSearchParams(window.location.hash.slice(1)).get("token") ??
+    new URLSearchParams(window.location.search).get("token") ??
+    ""
+  );
+}
+
+function clearAddressBar(): void {
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
+// Only the browser can see the part after #, so nothing renders until the page is hydrated.
 export function ResetPasswordForm() {
-  const token = useSearchParams().get("token") ?? "";
+  return useHydrated() ? <NewPassword /> : null;
+}
+
+function NewPassword() {
+  // Read once, then taken out of the address bar, so it isn't kept in the history or seen on
+  // screen.
+  const [token, setToken] = useState(linkToken);
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    clearAddressBar();
+    // A link opened in a tab already on this page changes only the part after #, which
+    // doesn't load the page again, so its token is read here.
+    function takeNewLink() {
+      const found = linkToken();
+      clearAddressBar();
+      if (!found) return;
+      setToken(found);
+      setProblem(null);
+    }
+    window.addEventListener("hashchange", takeNewLink);
+    return () => window.removeEventListener("hashchange", takeNewLink);
+  }, []);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 

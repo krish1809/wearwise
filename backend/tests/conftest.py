@@ -8,6 +8,7 @@ other's data even when the code under test commits.
 
 import os
 from collections.abc import Iterator
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -185,11 +186,13 @@ def app(
     from app.adapters.storage import get_storage
     from app.adapters.weather import get_weather
     from app.agents.checkpoint import get_checkpointer
-    from app.core.db import get_session
+    from app.core.db import get_session, get_sessions
     from app.main import create_app
 
     application = create_app()
     application.dependency_overrides[get_session] = lambda: db
+    # Background tasks share the test's session too, so their work is rolled back with it.
+    application.dependency_overrides[get_sessions] = lambda: lambda: nullcontext(db)
     application.dependency_overrides[get_storage] = lambda: storage
     application.dependency_overrides[get_weather] = lambda: weather
     application.dependency_overrides[get_page_reader] = lambda: pages

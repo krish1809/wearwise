@@ -35,7 +35,7 @@ const SERVICES = [
   },
   {
     name: "Resend",
-    what: "Sends WearWise's emails: it gets your address and the email itself. That's only the weekly email if you turn it on, the link to confirm your address, and a link to set a new password if you ask for one.",
+    what: "Sends WearWise's emails: it gets your address and the email itself. That's only the weekly email if you turn it on, the link to confirm your address, and a link to set a new password if you ask for one, then a note that it changed.",
   },
   {
     name: "Tavily",

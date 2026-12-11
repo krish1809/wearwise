@@ -7,11 +7,19 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from email_validator import EmailNotValidError, validate_email
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser, EmailDep, SessionDep, SettingsDep, StorageDep, client_ip
+from app.api.deps import (
+    CurrentUser,
+    EmailDep,
+    SessionDep,
+    SessionsDep,
+    SettingsDep,
+    StorageDep,
+    client_ip,
+)
 from app.api.errors import ApiError, error_responses
 from app.api.profile import ProfilePhotoOut
 from app.api.session_cookie import SESSION_COOKIE, clear_session_cookie, set_session_cookie
@@ -275,14 +283,18 @@ def confirm_email(body: ConfirmEmail, request: Request, db: SessionDep) -> None:
     responses=error_responses(403, 422, 429),
 )
 def ask_for_password_reset(
-    body: ResetRequest, request: Request, db: SessionDep, sender: EmailDep
+    body: ResetRequest,
+    request: Request,
+    db: SessionDep,
+    sender: EmailDep,
+    sessions: SessionsDep,
+    tasks: BackgroundTasks,
 ) -> None:
     """Send a link to set a new password. The answer is the same whether or not the address
-    has an account."""
+    has an account: the account is looked up after the response."""
     _limit(db, f"reset:ip:{client_ip(request)}", RESET_PER_IP)
     _limit(db, _email_bucket("reset", auth.normalize_email(body.email)), RESET_PER_EMAIL)
-    password_reset.request(db, sender, body.email, datetime.now(UTC))
-    db.commit()
+    tasks.add_task(password_reset.request, sessions, sender, body.email)
 
 
 @router.post(
@@ -290,11 +302,20 @@ def ask_for_password_reset(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=error_responses(400, 403, 422, 429),
 )
-def reset_password(body: NewPassword, request: Request, db: SessionDep) -> None:
+def reset_password(
+    body: NewPassword,
+    request: Request,
+    db: SessionDep,
+    sender: EmailDep,
+    sessions: SessionsDep,
+    tasks: BackgroundTasks,
+) -> None:
     """Set the new password from the link. Every session is logged out, in case someone else
-    had the old password."""
+    had the old password, and the address is told the password changed."""
     _limit(db, f"email-links:ip:{client_ip(request)}", LINKS_PER_IP)
-    if password_reset.reset(db, body.token, body.password, datetime.now(UTC)) is None:
+    user = password_reset.reset(db, body.token, body.password, datetime.now(UTC))
+    if user is None:
         db.commit()
         raise _link_expired()
     db.commit()
+    tasks.add_task(password_reset.tell_changed, sessions, sender, user.id)

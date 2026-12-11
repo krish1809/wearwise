@@ -1,6 +1,7 @@
 """The database engine and one session per request."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine
@@ -27,3 +28,13 @@ def get_sessionmaker() -> sessionmaker[Session]:
 def get_session() -> Iterator[Session]:
     with get_sessionmaker()() as session:
         yield session
+
+
+# Opens a session of its own, for work that outlives the request's session.
+Sessions = Callable[[], AbstractContextManager[Session]]
+
+
+def get_sessions() -> Sessions:
+    """For a background task: it runs after the response, once the request's session is
+    closed."""
+    return get_sessionmaker()
