@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.api.deps import CurrentClaims, CurrentUser, EmailDep, SessionDep, SessionsDep
 from app.api.errors import ApiError, error_responses
-from app.services import auth, google_accounts, password_reset
+from app.services import auth, google_accounts, password_reset, tokens
 from app.services.password_policy import password_problem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -29,6 +29,8 @@ class MethodsOut(BaseModel):
     # Until when a password can be added, for an account that has none; null otherwise, or
     # once that time has passed (sign in again to get it back).
     add_password_until: datetime | None
+    # Linking Google to an address never confirmed removes the password (see google_accounts).
+    email_confirmed: bool
 
 
 @router.get("/methods", response_model=MethodsOut, responses=error_responses(401))
@@ -36,12 +38,16 @@ def methods(claims: CurrentClaims, user: CurrentUser, db: SessionDep) -> Methods
     """How this account signs in."""
     identity = google_accounts.linked(db, user.id)
     until = claims.auth_time + ADD_PASSWORD_WITHIN
+    can_add = (
+        user.password_hash is None
+        and until > datetime.now(UTC)
+        and tokens.device_is_signed_in(db, user.id, claims.family_id)
+    )
     return MethodsOut(
         password=user.password_hash is not None,
         google=GoogleMethodOut(email=identity.email) if identity else None,
-        add_password_until=(
-            until if user.password_hash is None and until > datetime.now(UTC) else None
-        ),
+        add_password_until=until if can_add else None,
+        email_confirmed=user.email_verified_at is not None,
     )
 
 
@@ -75,7 +81,11 @@ def add_password(
 ) -> None:
     """Add a password to an account that signs in only with Google, within 10 minutes of
     signing in. The address is told, as for any password change."""
-    if datetime.now(UTC) - claims.auth_time > ADD_PASSWORD_WITHIN:
+    # A device signed out since (such as a squatter's, when the owner linked Google) must not
+    # add a password with the access token it still holds.
+    if datetime.now(UTC) - claims.auth_time > ADD_PASSWORD_WITHIN or not tokens.device_is_signed_in(
+        db, user.id, claims.family_id
+    ):
         raise ApiError(403, "reauth_required", "Sign in again to add a password.")
     try:
         auth.add_password(user, body.password)

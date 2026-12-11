@@ -150,5 +150,33 @@ def test_each_account_sees_only_its_own_methods(
 
     found = ana.get("/api/v1/auth/methods").json()
 
-    assert found == {"password": True, "google": None, "add_password_until": None}
+    assert found == {
+        "password": True,
+        "google": None,
+        "add_password_until": None,
+        "email_confirmed": False,
+    }
     assert ana.delete("/api/v1/auth/google").status_code == 404
+
+
+def test_a_squatter_cant_add_a_password_back_after_the_owner_links_google(
+    app: FastAPI, db: Session, just_now: datetime
+) -> None:
+    """Someone registered the owner's address and stays signed in. When the owner signs in with
+    Google, the squatter's password and devices go; their access token still works for a few
+    minutes, but it can't add a password."""
+    squatter = auth.register(db, email="sam@example.com", password="squatter's password", name=None)
+    db.commit()
+    browser = signed_in(app, db, squatter, just_now)
+    account = GoogleAccount(
+        subject="owner", email="sam@example.com", email_verified=True, name=None
+    )
+    google_accounts.sign_in_with_google(db, account, datetime.now(UTC))
+    db.commit()
+
+    assert browser.get("/api/v1/auth/methods").json()["add_password_until"] is None
+    response = browser.post("/api/v1/auth/password", json={"password": NEW_PASSWORD})
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "reauth_required"
+    assert auth.authenticate(db, email="sam@example.com", password=NEW_PASSWORD) is None

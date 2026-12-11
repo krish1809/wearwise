@@ -106,7 +106,14 @@ export function GoogleSignIn() {
     );
   }
   const { google, dev_login: devLogin } = providers.data ?? {};
-  if (!google && !devLogin) return null;
+  if (!google && !devLogin) {
+    // Google's answer still needs explaining when Google has since been switched off.
+    return message ? (
+      <Alert tone="error" className="mt-8">
+        {message}
+      </Alert>
+    ) : null;
+  }
 
   return (
     <div className="mt-8 flex flex-col gap-4">

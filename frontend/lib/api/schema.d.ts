@@ -3646,6 +3646,8 @@ export interface components {
             google: components["schemas"]["GoogleMethodOut"] | null;
             /** Add Password Until */
             add_password_until: string | null;
+            /** Email Confirmed */
+            email_confirmed: boolean;
         };
         /** MissingOut */
         MissingOut: {

@@ -49,7 +49,6 @@ def reset(db: Session, token: str, password: str, now: datetime) -> User | None:
     user.password_hash = hash_password(password)
     user.email_verified_at = user.email_verified_at or now
     tokens.sign_out_everywhere(db, user.id, now)
-    # Sessions from before M13, still read by the previous version during a deploy.
     return user
 
 

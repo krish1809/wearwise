@@ -95,6 +95,13 @@ function GoogleRow({ methods }: { methods: Methods }) {
             ? methods.google.email
             : "Not connected. Choose “Continue with Google” when you log in, with this address, to connect it."}
         </dd>
+        {!methods.google && !methods.email_confirmed && (
+          <dd className="text-sm text-ink-soft">
+            Your address isn&apos;t confirmed yet, so connecting Google replaces
+            your password and logs out your other devices. You can set a new
+            password afterwards.
+          </dd>
+        )}
         {methods.google && !methods.password && (
           <dd className="text-sm text-ink-soft">
             Add a password before you can disconnect Google.
@@ -106,7 +113,7 @@ function GoogleRow({ methods }: { methods: Methods }) {
           <DialogTrigger asChild>
             <Button variant="secondary">Disconnect</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent closeDisabled={disconnect.isPending}>
             <DialogHeader>
               <DialogTitle>Disconnect Google?</DialogTitle>
               <DialogDescription>

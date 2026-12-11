@@ -13762,13 +13762,18 @@
               }
             ],
             "title": "Add Password Until"
+          },
+          "email_confirmed": {
+            "type": "boolean",
+            "title": "Email Confirmed"
           }
         },
         "type": "object",
         "required": [
           "password",
           "google",
-          "add_password_until"
+          "add_password_until",
+          "email_confirmed"
         ],
         "title": "MethodsOut"
       },

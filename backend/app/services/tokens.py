@@ -190,6 +190,14 @@ def sign_out_everywhere(db: Session, user_id: uuid.UUID, now: datetime) -> None:
         _revoke(db, ids, now)
 
 
+def device_is_signed_in(db: Session, user_id: uuid.UUID, family_id: uuid.UUID) -> bool:
+    """Whether this device is still signed in: not logged out, and not signed out by a reuse or
+    a Google link. An access token outlives its device by up to 15 minutes, so a step that
+    changes how the account signs in checks this too."""
+    family = db.get(RefreshFamily, family_id)
+    return family is not None and family.user_id == user_id and family.revoked_at is None
+
+
 def devices(db: Session, user_id: uuid.UUID, now: datetime) -> list[RefreshFamily]:
     """The devices signed in now, most recently used first."""
     live_token = exists().where(

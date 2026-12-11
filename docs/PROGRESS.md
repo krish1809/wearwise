@@ -286,6 +286,15 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-11, M13: fixes from reviewing the Google pull request (#20)
+
+- **A squatter could add a password back.** After the owner links Google, the squatter's devices are signed out, but an access token works for up to 15 minutes. Adding a password now also needs the device to be signed in still (`tokens.device_is_signed_in`), and `/auth/methods` stops offering it. A test runs exactly that sequence, and fails without the fix.
+- **Google's error message stayed visible** even when no way in is offered any more.
+- **Settings warns an unconfirmed address** that connecting Google replaces its password (`/auth/methods` gives `email_confirmed`).
+- The Disconnect dialog stays open while it works.
+- **A test of the refresh and log-out race** compared lists, not sets, so it failed whenever the log-out won. Fixed on #19's branch too.
+- Checked: `make check`, exit 0: pytest 789 passed and 2 skipped, Vitest 59 files and 274 tests, and the build.
+
 ### 2026-12-11, M13 slice 8: the old sessions table removed
 
 - Why: since slice 6 nothing signs in with server sessions. This is the last commit of its pull request, which merges only after the token switch (#19) is live, so no running code still reads the table.

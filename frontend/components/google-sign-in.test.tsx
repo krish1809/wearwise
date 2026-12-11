@@ -117,3 +117,13 @@ it("signs in as any address in development, when the API allows it", async () =>
     body: { email: "sam@example.com" },
   });
 });
+
+it("still explains Google's answer when no way in is offered any more", async () => {
+  nav.search = new URLSearchParams({ error: "google_unavailable" });
+  offering(false);
+  renderWithQueries(<GoogleSignIn />);
+
+  expect(
+    await screen.findByText(GOOGLE_ERRORS.google_unavailable),
+  ).toBeDefined();
+});

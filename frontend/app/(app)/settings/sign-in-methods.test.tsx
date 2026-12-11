@@ -29,6 +29,7 @@ it("lets a Google-only account add a password, and says why it can't disconnect 
     password: false,
     google: { email: "sam@gmail.com" },
     add_password_until: SOON,
+    email_confirmed: true,
   });
   const post = vi.spyOn(api, "POST").mockResolvedValue(apiAnswer(204) as never);
   renderWithQueries(<SignInMethods />);
@@ -56,6 +57,7 @@ it("asks for a fresh sign-in once the 10 minutes are over", async () => {
     password: false,
     google: { email: "sam@gmail.com" },
     add_password_until: null,
+    email_confirmed: true,
   });
   renderWithQueries(<SignInMethods />);
 
@@ -70,6 +72,7 @@ it("disconnects Google after asking, when there's a password", async () => {
     password: true,
     google: { email: "sam@gmail.com" },
     add_password_until: null,
+    email_confirmed: true,
   });
   const remove = vi
     .spyOn(api, "DELETE")
@@ -92,10 +95,23 @@ it("explains a password removed while linking Google", async () => {
     password: false,
     google: { email: "sam@gmail.com" },
     add_password_until: SOON,
+    email_confirmed: true,
   });
   renderWithQueries(<SignInMethods />);
 
   expect(
     await screen.findByText(/Your old password was removed/),
   ).toBeDefined();
+});
+
+it("warns an unconfirmed address that connecting Google replaces the password", async () => {
+  methods({
+    password: true,
+    google: null,
+    add_password_until: null,
+    email_confirmed: false,
+  });
+  renderWithQueries(<SignInMethods />);
+
+  expect(await screen.findByText(/connecting Google replaces/)).toBeDefined();
 });
