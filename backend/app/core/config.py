@@ -106,8 +106,12 @@ class Settings(BaseSettings):
     # During a key rotation only: the old keys' public halves, in the same encoding,
     # comma-separated. They verify tokens and never sign.
     jwt_previous_keys: str = ""
-    # How long an access token lasts; the browser refreshes it before then.
+    # How long an access token lasts; after that the browser swaps its refresh token for a new
+    # one.
     access_token_seconds: int = Field(default=900, ge=60, le=3600)
+    # How long a refresh token lasts. Each use issues a successor with the full time again, so a
+    # device stays signed in while it's used at least this often.
+    refresh_token_days: int = Field(default=30, ge=1, le=365)
 
     @property
     def is_production(self) -> bool:

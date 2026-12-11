@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slice 5, signing keys and access tokens, is done on `m13-tokens`; slices 6 and 7 follow on the same branch. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
+- **Current slice:** M13 slices 5 and 6, access tokens, then refresh tokens and the switch from sessions, are done on `m13-tokens`; slice 7 (the website refreshing, and devices in Settings) follows on the same branch. Its pull request can merge only once `JWT_SIGNING_KEY` is on Render (your task 7). Slice 4 (the domain) waits on your domain. Merged and live: the profile photo (slices 1 and 2), and forgot password with the quiet-server fixes (slice 3).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -180,7 +180,7 @@ M13 slices:
 | 3 | Forgot password checked against OWASP's cheat sheet | done |
 | 4 | The domain: email to every inbox, and the site on it | waits on the domain |
 | 5 | Signing keys and access tokens | done |
-| 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | to do |
+| 6 | Refresh tokens, cookies, signed-in devices, and the switch from sessions | done |
 | 7 | One API client that refreshes; devices in Settings | to do |
 | 8 | The sessions table removed | to do |
 | 9 | Sign-in identities and the account-linking rule | to do |
@@ -285,6 +285,62 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-11, M13 slice 6: refresh tokens, cookies, signed-in devices, and the switch
+
+- Why: signing in now gives each device a 15-minute access token and a refresh token that rotates, instead of a server session, so a future native app can use the same API, and a stolen refresh token gives itself away.
+- Changed:
+  - **Two tables** (one migration, adding tables only):
+    - `refresh_families`, one per signed-in device, with a coarse device name such as "Chrome on Android";
+    - `refresh_tokens`, stored only as hashes.
+
+    `sessions` stays, unused, until every deploy runs this code.
+  - **`app/services/tokens.py`:**
+    - Log-in, register, and the demo all sign in through `issue_tokens`.
+    - `refresh` replaces the token with a successor. The successor is HMAC-SHA256 of the old token and a stored salt, so the database holds nothing that could be handed out as a token.
+    - Two refreshes within 30 seconds get the same successor.
+    - Any other use of a replaced token signs that device out, and records `security.refresh_reuse` in the error log (shown on `/admin`, with nothing tying it to an account).
+    - A refresh locks the device's row first, then the token's, which is the same order as signing out, so the two can't deadlock.
+    - A visitor's demo can't stay signed in past its day.
+  - **The cookies** (`app/api/auth_cookies.py`, the only code that touches them):
+    - In production: `__Host-wearwise_access` and `__Secure-wearwise_refresh`, both Secure. The refresh cookie goes only to `/api/v1/auth/refresh`.
+    - Locally: `wearwise_access` and `wearwise_refresh`.
+    - Both are httpOnly and SameSite=Lax. The old `wearwise_session` cookie is removed when they're set, and on a 401.
+  - **`current_user`** verifies the access token, then reads the user by primary key; it no longer commits on every request. A 401 is now `not_authenticated`, `token_expired`, or `token_invalid`.
+  - **New routes:** `POST /auth/refresh`, `POST /auth/logout-all`, `GET /auth/devices`, and `DELETE /auth/devices/{id}` (404 for another account's device). Logging out signs out this device, even with an expired access token.
+  - **The rest of the switch:**
+    - A password reset signs out every device.
+    - Deleting the account clears the cookies.
+    - Housekeeping removes expired refresh tokens and the devices left without one.
+    - The session functions nothing calls any more are gone.
+  - **The website:** `proxy.ts` accepts the new access cookie (and the old one until it's gone), so pages keep loading. The website doesn't refresh yet: until slice 7, a person is sent to log in after 15 minutes.
+  - ARCHITECTURE, DATA_MODEL, DEPLOYMENT, the README, and `.env.example` (`REFRESH_TOKEN_DAYS`) describe the tokens.
+- Checked:
+  - `uv run pytest tests/test_refresh_tokens.py`: 27 tests, covering:
+    - rotation;
+    - two refreshes at once getting the same successor;
+    - reuse after the 30 seconds, and reuse after the successor was itself used, both signing the device out and recording the event;
+    - a thief replaying a token through the API;
+    - unknown and expired tokens;
+    - a demo's limit;
+    - a deleted account refused at once;
+    - a changed access token;
+    - the old cookie removed;
+    - logging out, with an expired token too, and logging out everywhere;
+    - the device list, and signing out another device (another account gets 404);
+    - the header needed on refresh and log-out;
+    - the cookie flags in production and locally;
+    - device names.
+  - **Existing tests changed only where they checked sessions:**
+    - the session tests in `test_auth.py` now check the tokens, including an expired access token renewed through `/refresh`;
+    - after a reset, the test checks that the device can't refresh, since its access token lasts out its 15 minutes;
+    - the housekeeping test expires refresh tokens;
+    - account deletion counts devices.
+
+    `test_indexes` asked for an index on `replaced_by_id`, which was added. Every ownership and 404 test passes unchanged, with `sam` and `ana` signing in the new way.
+  - A local API, with `curl`: register (201), then `/me` 200, refresh 204, and `/me` 200 again. The device list showed "Chrome on macOS" as this device, refresh without the header got 403, and after deleting the account `/me` got 401. The cookies had the right paths and were httpOnly.
+  - `alembic upgrade head`, `downgrade -1`, and `upgrade head` on the local database.
+  - `make check`, exit 0: ruff clean with 238 files formatted, mypy clean (216 files), pytest 726 passed and 2 skipped, Vitest 54 files and 242 tests, and the build. `make api-types` adds the new routes to the API types.
 
 ### 2026-12-11, M13 slice 5: signing keys and access tokens
 

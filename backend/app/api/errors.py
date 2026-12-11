@@ -34,11 +34,14 @@ class ApiError(Exception):
         *,
         fields: dict[str, str] | None = None,
         headers: dict[str, str] | None = None,
+        # Set-Cookie values, which a dict of headers can hold only one of.
+        set_cookies: list[str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.detail = ErrorDetail(code=code, message=message, fields=fields)
         self.headers = headers
+        self.set_cookies = set_cookies or []
 
 
 def _json(
@@ -57,7 +60,10 @@ def _field_message(error: dict[str, Any]) -> str:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, error: ApiError) -> JSONResponse:
-        return _json(error.status_code, error.detail, error.headers)
+        response = _json(error.status_code, error.detail, error.headers)
+        for cookie in error.set_cookies:
+            response.headers.append("set-cookie", cookie)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(_: Request, error: RequestValidationError) -> JSONResponse:

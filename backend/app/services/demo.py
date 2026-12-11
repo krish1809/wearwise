@@ -35,6 +35,14 @@ class NotADemoAccount(Exception):
     pass
 
 
+def ends_at(user: User) -> datetime | None:
+    """When a visitor's demo is deleted; None for every other account, the demo script's
+    included."""
+    if user.is_demo and user.email.endswith(f"@{DOMAIN}"):
+        return user.created_at + LIFETIME
+    return None
+
+
 @dataclass(frozen=True)
 class DemoLoaded:
     items: int

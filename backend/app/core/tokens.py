@@ -143,10 +143,10 @@ def issue_access_token(
     return jwt.encode(claims, keys.signing, algorithm=ALGORITHM, headers={"kid": keys.kid})
 
 
-def verify_access_token(token: str) -> AccessClaims:
+def verify_access_token(token: str, *, allow_expired: bool = False) -> AccessClaims:
     """The token's claims, if this API signed it for this site and its time isn't up (with 30
     seconds' grace for clocks). Raises TokenExpired or TokenInvalid. PyJWT checks the time
-    against the clock itself."""
+    against the clock itself. `allow_expired` skips only the time check, for logging out."""
     settings = get_settings()
     keys = get_keys()
     try:
@@ -163,7 +163,7 @@ def verify_access_token(token: str) -> AccessClaims:
             audience=settings.app_url,
             issuer=settings.app_url,
             leeway=LEEWAY_SECONDS,
-            options={"require": CLAIMS},
+            options={"require": CLAIMS, "verify_exp": not allow_expired},
         )
         return AccessClaims(
             user_id=uuid.UUID(claims["sub"]),

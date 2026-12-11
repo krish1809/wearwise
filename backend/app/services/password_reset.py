@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.core.db import Sessions
 from app.core.security import hash_password
 from app.models import User, UserSession
-from app.services import auth, email_tokens, mail
+from app.services import auth, email_tokens, mail, tokens
 from app.services.email_layout import Letter
 
 
@@ -48,6 +48,8 @@ def reset(db: Session, token: str, password: str, now: datetime) -> User | None:
         return None
     user.password_hash = hash_password(password)
     user.email_verified_at = user.email_verified_at or now
+    tokens.sign_out_everywhere(db, user.id, now)
+    # Sessions from before M13, still read by the previous version during a deploy.
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     return user
 

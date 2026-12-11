@@ -216,8 +216,9 @@ def test_a_new_password_by_email(
     assert letter.subject == "Set a new WearWise password"
     assert weak.status_code == 422
     assert done.status_code == 204 and again.status_code == 400
-    # Every session is logged out, the old password stops working, and the new one works.
-    assert sam.get("/api/v1/auth/me").status_code == 401
+    # Every device is signed out: its access token lasts at most 15 minutes, and it can't get
+    # another. The old password stops working, and the new one works.
+    assert sam.post("/api/v1/auth/refresh").status_code == 401
     with TestClient(app, headers=CSRF_HEADER) as fresh:
         old = fresh.post(
             "/api/v1/auth/login", json={"email": "sam@example.com", "password": TEST_PASSWORD}

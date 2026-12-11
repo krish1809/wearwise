@@ -7,11 +7,11 @@ from fastapi import APIRouter, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api import auth_cookies
 from app.api.auth import UserOut
 from app.api.deps import CurrentUser, SessionDep, SettingsDep, StorageDep
 from app.api.errors import ApiError, error_responses
 from app.api.fields import ShortText
-from app.api.session_cookie import clear_session_cookie
 from app.services import account, auth, export, rate_limit, wear
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -60,7 +60,7 @@ def delete_account(
         message = "That isn't this account's email address."
         raise ApiError(422, "confirmation_mismatch", message, fields={"confirm_email": message})
     account.delete_account(db, storage, user)
-    clear_session_cookie(response, settings)
+    auth_cookies.clear_tokens(response, settings)
 
 
 @router.get(

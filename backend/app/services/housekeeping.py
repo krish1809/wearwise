@@ -1,8 +1,8 @@
 """Tidying that would otherwise wait for someone to come back: visitors' demo accounts over a
 day old, photos never saved with anything, profile photos never finished or replaced, old
-error reports, old rate-limit counts, ended sessions, agent checkpoints left behind by a run
-that died (D59), records of emails sent more than 90 days ago, and links sent by email that
-have expired.
+error reports, old rate-limit counts, ended sessions, expired refresh tokens and the devices
+left without one, agent checkpoints left behind by a run that died (D59), records of emails
+sent more than 90 days ago, and links sent by email that have expired.
 
 Run when the server starts (the free server sleeps when idle, so it starts often) and safe to
 run any time: it only removes what has expired.
@@ -11,10 +11,18 @@ run any time: it only removes what has expired.
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Delete, delete
+from sqlalchemy import CursorResult, Delete, delete, exists
 from sqlalchemy.orm import Session
 
-from app.models import EmailEvent, EmailToken, ErrorEvent, RateLimitHit, UserSession
+from app.models import (
+    EmailEvent,
+    EmailToken,
+    ErrorEvent,
+    RateLimitHit,
+    RefreshFamily,
+    RefreshToken,
+    UserSession,
+)
 from app.services import checkpoints, demo, mail, ops, photos, profile_photos, rate_limit
 
 BATCH = 500
@@ -36,6 +44,16 @@ def tidy(db: Session, now: datetime) -> tuple[dict[str, int], list[str]]:
             db, delete(RateLimitHit).where(RateLimitHit.window_start < now - rate_limit.KEPT_FOR)
         ),
         "ended sessions": _deleted(db, delete(UserSession).where(UserSession.expires_at < now)),
+        # A replaced token is kept until it expires, so using it again is still noticed.
+        "expired refresh tokens": _deleted(
+            db, delete(RefreshToken).where(RefreshToken.expires_at < now)
+        ),
+        "ended devices": _deleted(
+            db,
+            delete(RefreshFamily).where(
+                ~exists().where(RefreshToken.family_id == RefreshFamily.id)
+            ),
+        ),
         "agent checkpoints": checkpoints.remove_stale(db, now),
         "email records": _deleted(
             db, delete(EmailEvent).where(EmailEvent.created_at < now - mail.KEPT_FOR)

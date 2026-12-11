@@ -3,8 +3,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.models import RefreshFamily, RefreshToken
 from app.models.user import User
-from app.models.user_session import UserSession
 from app.services import auth
 
 PASSWORD = "correct horse battery staple"
@@ -18,7 +18,7 @@ def make_user_and_log_in(db: Session, client: TestClient, email: str) -> None:
     assert response.status_code == 200
 
 
-def test_deleting_the_account_removes_the_user_and_their_sessions(
+def test_deleting_the_account_removes_the_user_and_their_devices(
     client: TestClient, db: Session
 ) -> None:
     make_user_and_log_in(db, client, "sam@example.com")
@@ -27,7 +27,8 @@ def test_deleting_the_account_removes_the_user_and_their_sessions(
 
     assert response.status_code == 204
     assert db.scalar(select(func.count()).select_from(User)) == 0
-    assert db.scalar(select(func.count()).select_from(UserSession)) == 0
+    assert db.scalar(select(func.count()).select_from(RefreshFamily)) == 0
+    assert db.scalar(select(func.count()).select_from(RefreshToken)) == 0
     assert client.get("/api/v1/auth/me").status_code == 401
     login_again = client.post(
         "/api/v1/auth/login", json={"email": "sam@example.com", "password": PASSWORD}

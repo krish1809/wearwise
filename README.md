@@ -107,7 +107,7 @@ Run `make` to list them all.
 
 ## Security and privacy
 
-Sessions are opaque tokens in an `httpOnly`, `SameSite=Lax` cookie, with only a hash stored, and passwords are hashed with Argon2id. Every change needs a custom header that other sites can't send, and every route that touches a person's data filters by the logged-in person. The web app sends a content security policy and the usual security headers. Uploads are decoded only as JPEG, PNG, or WebP, stripped of location data, and re-encoded. Logins, sign-ups, uploads, and every person's changes are rate-limited. Errors and logs carry a request id but no query strings or IP addresses. Dependencies are audited weekly. What is stored and who sees it: the [privacy page](https://wearwise-rouge.vercel.app/privacy).
+Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token signed with Ed25519, and a refresh token that rotates on every use and signs the device out if a replaced one is used again, with only its hash stored. Passwords are hashed with Argon2id. Every change needs a custom header that other sites can't send, and every route that touches a person's data filters by the logged-in person. The web app sends a content security policy and the usual security headers. Uploads are decoded only as JPEG, PNG, or WebP, stripped of location data, and re-encoded. Logins, sign-ups, uploads, and every person's changes are rate-limited. Errors and logs carry a request id but no query strings or IP addresses. Dependencies are audited weekly. What is stored and who sees it: the [privacy page](https://wearwise-rouge.vercel.app/privacy).
 
 ## Known limitations
 
