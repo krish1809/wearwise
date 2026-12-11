@@ -4,9 +4,17 @@
  * `x-render-routing: hibernate-rate-limited`). Those requests never reached the API, so it is
  * safe to send them again once the server is up. This module waits for that, once for every
  * request that hit it, and tells the page so it can say what's happening.
+ *
+ * Sometimes Render holds the request until the server is up instead. Then nothing comes back
+ * for a while, so a request with no answer after a few seconds also shows the banner, unless
+ * the server answered recently: then it's awake, and the request is only slow.
  */
 
 const HEALTH_PATH = "/api/v1/health";
+// How long a request may go unanswered before the page says the server is waking.
+export const SLOW_MS = 5_000;
+// Render's free server sleeps after 15 idle minutes, so an answer in the last 10 means it's up.
+export const AWAKE_FOR_MS = 10 * 60_000;
 
 /**
  * A 429 that didn't come from our API. The API's own rate limits answer with a JSON error body;
@@ -21,12 +29,17 @@ export function isWakingResponse(response: Response): boolean {
   );
 }
 
-// Whether a wait is in progress, for the banner.
+// For the banner: a wait after a 429 is in progress, or requests are held.
+let waiting = false;
+let held = 0;
 let waking = false;
+let lastAnswerAt = Number.NEGATIVE_INFINITY;
 const listeners = new Set<() => void>();
 
-function setWaking(value: boolean): void {
-  waking = value;
+function update(): void {
+  const next = waiting || held > 0;
+  if (next === waking) return;
+  waking = next;
   for (const listener of listeners) listener();
 }
 
@@ -82,7 +95,10 @@ async function pollHealth({
       const response = await globalThis.fetch(HEALTH_PATH, {
         cache: "no-store",
       });
-      if (response.ok) return true;
+      if (response.ok) {
+        lastAnswerAt = Date.now();
+        return true;
+      }
     } catch {
       // Not reachable yet.
     }
@@ -100,14 +116,41 @@ let inFlight: Promise<boolean> | null = null;
  */
 export function waitUntilAwake(options: WaitOptions = {}): Promise<boolean> {
   if (!inFlight) {
-    setWaking(true);
+    waiting = true;
+    update();
     wakeBackendDirectly();
     inFlight = pollHealth(options).finally(() => {
       inFlight = null;
-      setWaking(false);
+      waiting = false;
+      update();
     });
   }
   return inFlight;
+}
+
+/**
+ * Send a request. It counts as held by a waking server while it goes unanswered past SLOW_MS,
+ * if nothing has answered in the last AWAKE_FOR_MS.
+ */
+async function send(request: Request): Promise<Response> {
+  let counted = false;
+  const timer = setTimeout(() => {
+    if (Date.now() - lastAnswerAt < AWAKE_FOR_MS) return;
+    counted = true;
+    held += 1;
+    update();
+  }, SLOW_MS);
+  try {
+    const response = await globalThis.fetch(request);
+    if (!isWakingResponse(response)) lastAnswerAt = Date.now();
+    return response;
+  } finally {
+    clearTimeout(timer);
+    if (counted) {
+      held -= 1;
+      update();
+    }
+  }
 }
 
 /**
@@ -122,9 +165,9 @@ export function createWakingFetch(
       new URL(request.url, "http://local").pathname === HEALTH_PATH;
     // Copied before sending, because sending uses up the body.
     const retry = isHealth ? null : request.clone();
-    const response = await globalThis.fetch(request);
+    const response = await send(request);
     if (!retry || !isWakingResponse(response)) return response;
     const awake = await waitUntilAwake(options);
-    return awake ? globalThis.fetch(retry) : response;
+    return awake ? send(retry) : response;
   };
 }

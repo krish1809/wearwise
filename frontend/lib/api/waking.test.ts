@@ -196,3 +196,61 @@ describe("createWakingFetch", () => {
     expect(isWaking()).toBe(false);
   });
 });
+
+describe("a request the server holds instead of answering 429", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A fresh copy of the module, so no answer from another test counts, and a network whose
+   * answers the test gives by hand. */
+  async function setUp() {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const waking = await import("@/lib/api/waking");
+    const answers: Array<(response: Response) => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve))),
+    );
+    const send = (path: string) =>
+      waking.createWakingFetch()(new Request(`http://site.test${path}`));
+    return { waking, answers, send };
+  }
+
+  it("shows the banner after a few seconds with no answer, until it's answered", async () => {
+    const { waking, answers, send } = await setUp();
+
+    const pending = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS - 1);
+    expect(waking.isWaking()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(waking.isWaking()).toBe(true);
+
+    answers[0](ok());
+    await pending;
+    expect(waking.isWaking()).toBe(false);
+  });
+
+  it("doesn't when the server answered recently: the request is only slow", async () => {
+    const { waking, answers, send } = await setUp();
+    const first = send("/api/v1/items");
+    answers[0](ok());
+    await first;
+
+    const slow = send("/api/v1/stylist/turns");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS * 4);
+    expect(waking.isWaking()).toBe(false);
+    answers[1](ok());
+    await slow;
+
+    // Once the server has been quiet long enough to fall asleep, a slow request shows it.
+    await vi.advanceTimersByTimeAsync(waking.AWAKE_FOR_MS);
+    const later = send("/api/v1/items");
+    await vi.advanceTimersByTimeAsync(waking.SLOW_MS);
+    expect(waking.isWaking()).toBe(true);
+    answers[2](ok());
+    await later;
+    expect(waking.isWaking()).toBe(false);
+  });
+});

@@ -13,6 +13,12 @@ def test_api_answers_carry_the_security_headers(client: TestClient) -> None:
         assert "default-src 'none'" in response.headers["content-security-policy"]
 
 
+def test_only_the_health_check_may_be_read_from_another_site(client: TestClient) -> None:
+    # The site wakes a sleeping server by calling the health check directly (D61).
+    assert client.get("/api/v1/health").headers["cross-origin-resource-policy"] == "cross-origin"
+    assert client.get("/api/v1/items").headers["cross-origin-resource-policy"] == "same-origin"
+
+
 def test_photos_keep_their_own_caching(sam: TestClient) -> None:
     from photo_support import photo_bytes
 

@@ -25,6 +25,10 @@ class HealthResponse(BaseModel):
     responses={503: {"model": HealthResponse, "description": "The database check failed."}},
 )
 def get_health(session: SessionDep, response: Response) -> HealthResponse:
+    # The site calls this directly to wake a sleeping server (D61). Every other answer is for
+    # this site alone; this one says nothing private, and without this the browser blocks it
+    # and logs an error.
+    response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
     if database_is_ready(session):
         return HealthResponse(
             status="ok",

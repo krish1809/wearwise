@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-10
 - **Current milestone:** M13, accounts and profile: a profile photo, password reset that reaches any inbox, JWT access and refresh tokens instead of server sessions, and Google sign-in beside email and password. M0 to M12 are merged. M12's real runs still wait on free keys, and v1.0 on the golden set and wear test (M5).
-- **Current slice:** M13 slice 3, forgot password checked against OWASP's cheat sheet, is done on `m13-password-reset`. Next on the same branch: the two quiet-server fixes (decision 12), then the pull request. The profile photo (slices 1 and 2) is merged and live.
+- **Current slice:** M13 slice 3 (forgot password checked against OWASP's cheat sheet) and the two quiet-server fixes are done on `m13-password-reset`, and its pull request is next. Slice 4 (the domain) waits on your domain, so slice 5 (signing keys and access tokens) comes after it. The profile photo (slices 1 and 2) is merged and live.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -286,6 +286,18 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-11, M13: two fixes for the quiet server
+
+- Why: the check of a sleeping server on 2026-12-10 found two problems (decision 12). Google sign-in will depend on a good wake-up.
+- Changed:
+  - Render sometimes holds a request until the server is up instead of answering 429, and then the page said nothing. Now a request with no answer after 5 seconds shows "Waking up the server, about a minute…" too, unless the API answered in the last 10 minutes. Then the server is awake, and a slow request (an AI reply, say) is only slow.
+  - The health check sends `Cross-Origin-Resource-Policy: cross-origin`, so the browser stops blocking the direct wake-up's answer and logging an error. Every other route keeps `same-origin`.
+  - D61 and the cold-start notes in DEPLOYMENT say so.
+- Checked:
+  - A test that only the health check may be read from another site; locally, `curl` showed `cross-origin` on `/api/v1/health` and `same-origin` elsewhere.
+  - Vitest: a request unanswered for 5 seconds shows the banner until it's answered; after a recent answer it doesn't, and it does again once the server has been quiet for 10 minutes.
+  - `make check`: as in the slice 3 entry below.
+
 ### 2026-12-11, M13 slice 3: forgot password, checked against OWASP's cheat sheet
 
 - Why: before reset emails can reach every inbox (slice 4), the reset itself should meet OWASP's Forgot Password Cheat Sheet.
@@ -298,7 +310,7 @@ Add an entry per slice, newest first.
 - Checked:
   - `uv run pytest tests/test_password_reset.py`: 6 new tests. The request runs the same SQL for an address with an account and one without; the link is sent after the response and recorded; 10 asks an hour per IP, then 429; a forged `Host` or `X-Forwarded-Host` can't change the link; the token isn't in any log line, including the email adapter's when the service refuses; the "password changed" email goes once, only after a successful reset, with no token in it.
   - Vitest: the page reads `#token`, falls back to `?token`, reads a new link opened in the same tab, and clears the address bar.
-  - `make check`, exit 0: pytest 669 passed and 2 skipped, Vitest 54 files and 235 tests, and the build.
+  - `make check` on the branch (this slice and the quiet-server fixes), exit 0: ruff clean with 231 files formatted, mypy clean (210 files), pytest 670 passed and 2 skipped, Vitest 54 files and 238 tests, and the build.
   - Locally, in Chrome: the emailed link opened the page and the address bar dropped the token; the new password worked, the old one and the same link again were refused, and the "password changed" email followed. `curl -sI` showed `no-referrer` on the two pages and `strict-origin-when-cross-origin` elsewhere.
 
 ### 2026-12-10, M13 slice 2: the profile photo in Settings, with a crop, and in the avatar menu
