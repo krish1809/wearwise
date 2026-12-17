@@ -2,7 +2,7 @@
 body and no cookies. Refreshing rotates the token as it does for the website, reuse signs the
 phone out, and the rate limits are the website's, in the same buckets."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -13,9 +13,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.api import auth as auth_routes
 from app.core.security import hash_session_token
 from app.models import ErrorEvent, RefreshFamily, RefreshToken
-from app.services import auth, tokens
+from app.services import auth, rate_limit, tokens
 
 PHONE = {"platform": "android", "model": "Pixel 8", "app_version": "1.4.0"}
 APP = "/api/v1/auth/app"
@@ -248,6 +249,47 @@ def test_log_in_attempts_share_the_websites_limit(phone: TestClient, account: st
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "rate_limited"
     assert "retry-after" in blocked.headers
+
+
+@pytest.mark.parametrize(
+    ("limit", "path", "body"),
+    [
+        (
+            "REGISTER_PER_IP",
+            "register",
+            lambda n: {"email": f"new{n}@example.com", "password": TEST_PASSWORD},
+        ),
+        ("DEMO_PER_IP", "demo", lambda n: {}),
+    ],
+)
+def test_registering_and_demos_share_the_websites_limit(
+    phone: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    limit: str,
+    path: str,
+    body: Callable[[int], dict[str, str]],
+) -> None:
+    """Counted per IP across the website and the apps; two a window here, to keep it quick."""
+    monkeypatch.setattr(auth_routes, limit, rate_limit.Limit(attempts=2, window=timedelta(hours=1)))
+    assert phone.post(f"/api/v1/auth/{path}", json=body(1)).status_code == 201
+    assert phone.post(f"{APP}/{path}", json={**body(2), "device": PHONE}).status_code == 201
+
+    blocked = phone.post(f"{APP}/{path}", json={**body(3), "device": PHONE})
+
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "rate_limited"
+
+
+def test_logging_out_with_a_replaced_token_signs_the_phone_out(
+    phone: TestClient, account: str
+) -> None:
+    """Any token the phone was given will do, so a phone that missed a refresh's answer can
+    still log out."""
+    old = log_in(phone)["refresh_token"]
+    newer = phone.post(f"{APP}/refresh", json={"refresh_token": old}).json()["refresh_token"]
+
+    assert phone.post(f"{APP}/logout", json={"refresh_token": old}).status_code == 204
+    assert phone.post(f"{APP}/refresh", json={"refresh_token": newer}).status_code == 401
 
 
 def test_the_phone_is_named_in_the_device_list_and_marked_current(
