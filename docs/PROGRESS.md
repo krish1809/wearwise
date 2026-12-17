@@ -4,9 +4,9 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-18
 - **Current milestone:** M14, the monorepo and an API for apps: the website moves to `apps/web`, shared packages for the API types and the design tokens, the new Denim and clay colours (D67), and sign-in routes for the Android and iPhone apps (M15 to M19 follow). The plan was approved on 2026-12-17. M13 stays open for the domain and the hand checks (below); Google sign-in is live since 2026-12-17.
-- **Current slice:** M14 slices 2 to 4 on `m14-packages`: the shared API types (`packages/api-client`), a check that fails on breaking API changes, and the shared design tokens (`packages/tokens`). Merged and live: the website in `apps/web` (#24), and the Denim and clay colours recorded (#23). The website switches colours in slice 5.
+- **Current slice:** M14 slice 5 on `m14-denim-clay`: the website switches to Denim and clay (D67). Primary buttons, links, selection and focus are denim; clay marks "Still want it?" on the shopping list and the Wear what you own challenge. Merged and live: the shared API types, the breaking-change check and the shared design tokens (#25), the website in `apps/web` (#24), and the colours recorded (#23). Next: sign-in for the phone apps (slices 6 to 8).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.

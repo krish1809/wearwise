@@ -182,7 +182,7 @@ function ActionCard({
             <Link
               href={link[0]}
               className={cn(
-                "ml-1 text-indigo underline underline-offset-4",
+                "ml-1 text-denim underline underline-offset-4",
                 focusRing,
               )}
             >

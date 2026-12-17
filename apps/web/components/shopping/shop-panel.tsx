@@ -106,7 +106,7 @@ export function ShopPanel({
               <Link
                 href="/shopping/new"
                 className={cn(
-                  "font-medium text-indigo underline underline-offset-4",
+                  "font-medium text-denim underline underline-offset-4",
                   focusRing,
                 )}
               >

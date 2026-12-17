@@ -5,19 +5,21 @@
 */
 @theme {
   --color-*: initial;
-  --color-paper: #f4f5f3;
+  --color-paper: #f7f4ef;
   --color-surface: #ffffff;
-  --color-tile: #e8eae7;
-  --color-line: #d9dcd8;
-  --color-line-strong: #858a91;
-  --color-ink: #1b1d20;
-  --color-ink-soft: #5a5f66;
-  --color-indigo: #2c3a82;
+  --color-tile: #ece7df;
+  --color-line: #e2dcd3;
+  --color-line-strong: #8c857b;
+  --color-ink: #1c1e26;
+  --color-ink-soft: #5e5a55;
+  --color-denim: #2b3f8f;
+  --color-clay: #a84a28;
+  --color-clay-tint: #fbede6;
   --color-buy: #1f7a4d;
   --color-consider: #8a5a00;
   --color-skip: #b3261e;
   --color-on-ink: #ffffff;
-  --color-on-light: #1b1d20;
+  --color-on-light: #1c1e26;
   --color-white: #ffffff;
 
   --text-*: initial;
@@ -36,21 +38,23 @@
 
   --shadow-*: initial;
   --shadow-float:
-    0 12px 32px -8px rgb(27 29 32 / 0.2), 0 2px 6px rgb(27 29 32 / 0.08);
+    0 12px 32px -8px rgb(28 30 38 / 0.2), 0 2px 6px rgb(28 30 38 / 0.08);
 }
 
 :root[data-theme="dark"] {
-  --color-paper: #121417;
-  --color-surface: #1c1f23;
+  --color-paper: #14151b;
+  --color-surface: #1d1f27;
   --color-tile: #272b31;
   --color-line: #343941;
   --color-line-strong: #7d8590;
-  --color-ink: #eceef1;
-  --color-ink-soft: #a7aeb8;
-  --color-indigo: #aab7ff;
+  --color-ink: #f1eee9;
+  --color-ink-soft: #b3ada5;
+  --color-denim: #9db0ff;
+  --color-clay: #f0a07e;
+  --color-clay-tint: #33241f;
   --color-buy: #5fcc95;
   --color-consider: #e3b458;
   --color-skip: #ff9086;
-  --color-on-ink: #121417;
+  --color-on-ink: #14151b;
   --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
 }

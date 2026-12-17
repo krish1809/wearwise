@@ -210,7 +210,7 @@ function Progress({ step }: { step: number }) {
           key={index}
           className={cn(
             "h-1.5 flex-1 rounded-full",
-            index <= step ? "bg-indigo" : "bg-line",
+            index <= step ? "bg-denim" : "bg-line",
           )}
         />
       ))}

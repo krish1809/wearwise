@@ -198,7 +198,7 @@ function ColourSwatch({
       onClick={onClick}
       className={cn(
         "relative grid aspect-square w-full max-w-11 place-content-center rounded-full border border-line-strong transition-shadow",
-        selected && "ring-2 ring-indigo ring-offset-2 ring-offset-surface",
+        selected && "ring-2 ring-denim ring-offset-2 ring-offset-surface",
         focusRing,
       )}
       style={{ background: colour.hex ?? MULTICOLOUR }}

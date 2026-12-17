@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { cn, focusRing } from "@/lib/utils";
 
-/** A link in running text: indigo and underlined, so colour isn't the only sign it's a link. */
+/** A link in running text: denim and underlined, so colour isn't the only sign it's a link. */
 export function TextLink({
   className,
   ...props
@@ -10,7 +10,7 @@ export function TextLink({
   return (
     <Link
       className={cn(
-        "rounded-sm font-medium text-indigo underline underline-offset-4 hover:no-underline",
+        "rounded-sm font-medium text-denim underline underline-offset-4 hover:no-underline",
         focusRing,
         className,
       )}

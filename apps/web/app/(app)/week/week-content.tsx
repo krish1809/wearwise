@@ -145,7 +145,7 @@ function Planner({
           Set your usual week first, so each day has an occasion to dress for.{" "}
           <button
             type="button"
-            className="font-medium text-indigo underline underline-offset-4"
+            className="font-medium text-denim underline underline-offset-4"
             onClick={() => setUsualOpen(true)}
           >
             Set your usual week

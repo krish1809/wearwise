@@ -25,18 +25,26 @@ const TEXT: [ColorName, ColorName][] = [
   ["ink-soft", "paper"],
   ["ink-soft", "surface"],
   ["ink-soft", "tile"],
-  ["indigo", "paper"],
-  ["indigo", "surface"],
+  ["denim", "paper"],
+  ["denim", "surface"],
+  ["denim", "tile"],
+  ["clay", "paper"],
+  ["clay", "surface"],
+  ["clay", "clay-tint"],
+  ["ink", "clay-tint"],
+  ["ink-soft", "clay-tint"],
   ["buy", "surface"],
   ["consider", "surface"],
   ["skip", "surface"],
   ["on-ink", "ink"],
   ["on-ink", "skip"],
-  ["on-ink", "indigo"],
+  ["on-ink", "denim"],
 ];
 const EDGES: [ColorName, ColorName][] = [
   ["line-strong", "surface"],
   ["line-strong", "paper"],
+  // The challenge's progress bar, drawn in clay on a tile track.
+  ["clay", "tile"],
 ];
 
 describe.each([

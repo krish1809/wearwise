@@ -22,7 +22,7 @@ function Toaster() {
         success: <CircleCheck className="size-5 text-buy" />,
         error: <CircleAlert className="size-5 text-skip" />,
         warning: <TriangleAlert className="size-5 text-consider" />,
-        info: <Info className="size-5 text-indigo" />,
+        info: <Info className="size-5 text-denim" />,
         loading: <LoaderCircle className="size-5 animate-spin text-ink-soft" />,
       }}
       toastOptions={{
@@ -33,7 +33,7 @@ function Toaster() {
           title: "font-medium",
           description: "text-sm text-ink-soft",
           actionButton:
-            "ml-auto min-h-9 shrink-0 rounded-lg bg-ink px-3 text-sm font-medium text-on-ink",
+            "ml-auto min-h-9 shrink-0 rounded-lg bg-denim px-3 text-sm font-medium text-on-ink",
           cancelButton:
             "ml-auto min-h-9 shrink-0 rounded-lg px-3 text-sm font-medium text-ink",
         },

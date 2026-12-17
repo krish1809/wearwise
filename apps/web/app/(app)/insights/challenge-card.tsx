@@ -67,7 +67,7 @@ export function ChallengeCard({
   return (
     <Card>
       <div className="flex items-start gap-3">
-        <Flag aria-hidden className="mt-0.5 size-5 shrink-0 text-indigo" />
+        <Flag aria-hidden className="mt-0.5 size-5 shrink-0 text-clay" />
         <div className="min-w-0 flex-1">
           <CardTitle>Wear what you own</CardTitle>
           {!running ? (
@@ -130,7 +130,7 @@ function Progress({
           className="h-2 overflow-hidden rounded-full bg-tile"
         >
           <div
-            className="h-full rounded-full bg-indigo motion-safe:transition-[width]"
+            className="h-full rounded-full bg-clay motion-safe:transition-[width]"
             style={{ width: `${Math.round(share * 100)}%` }}
           />
         </div>

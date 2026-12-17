@@ -15,7 +15,7 @@ function Switch({
       className={cn(
         // A 40 by 24px track with a 44px-tall touch area.
         "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border-2 border-transparent transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5",
-        "data-checked:bg-indigo data-unchecked:bg-ink-soft/60 hover:data-unchecked:bg-ink-soft/80",
+        "data-checked:bg-denim data-unchecked:bg-ink-soft/60 hover:data-unchecked:bg-ink-soft/80",
         "disabled:cursor-not-allowed disabled:opacity-50",
         focusRing,
         className,

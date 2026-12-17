@@ -379,7 +379,7 @@ function Wardrobe({
         aria-label="Add item"
         className={cn(
           // Above the phone tab bar, as the design system places it.
-          "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-content-center rounded-full bg-ink text-on-ink shadow-float transition-colors hover:bg-ink/85 lg:hidden",
+          "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-content-center rounded-full bg-denim text-on-ink shadow-float transition-colors hover:bg-denim/85 lg:hidden",
           focusRing,
         )}
       >

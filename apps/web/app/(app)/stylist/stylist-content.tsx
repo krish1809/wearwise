@@ -273,7 +273,7 @@ function Bubble({
       <div
         className={cn(
           "max-w-[85%] rounded-2xl px-4 py-3 whitespace-pre-line",
-          mine ? "bg-indigo/10" : "bg-surface",
+          mine ? "bg-denim/10" : "bg-surface",
         )}
       >
         {message.text}
@@ -370,7 +370,7 @@ function ThreadList({
                 }}
                 className={cn(
                   "min-h-11 min-w-0 flex-1 truncate rounded-lg px-3 py-2.5 text-sm text-ink-soft hover:bg-tile hover:text-ink",
-                  "aria-[current=page]:bg-indigo/10 aria-[current=page]:text-indigo",
+                  "aria-[current=page]:bg-denim/10 aria-[current=page]:text-denim",
                   focusRing,
                 )}
               >

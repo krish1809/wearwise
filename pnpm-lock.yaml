@@ -19,6 +19,9 @@ importers:
       '@wearwise/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@wearwise/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -83,9 +86,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.1.2(vite@8.3.4(@types/node@22.20.5)(jiti@2.7.0))
-      '@wearwise/tokens':
-        specifier: workspace:*
-        version: link:../../packages/tokens
       eslint:
         specifier: ^9
         version: 9.39.5(jiti@2.7.0)
