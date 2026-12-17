@@ -26,6 +26,8 @@ PUBLIC = {
     ("POST", "/api/v1/auth/app/demo"),
     ("POST", "/api/v1/auth/app/refresh"),
     ("POST", "/api/v1/auth/app/logout"),
+    # Guarded by the one-time code and the PKCE verifier.
+    ("POST", "/api/v1/auth/app/google/exchange"),
     # Development only, and 404 while off.
     ("POST", "/api/v1/auth/dev-login"),
     # Signing in with Google: page visits, so GETs. The state, the nonce, and PKCE guard the

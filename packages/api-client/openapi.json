@@ -947,6 +947,68 @@
         }
       }
     },
+    "/api/v1/auth/app/google/exchange": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "App Google Exchange",
+        "description": "Swap the code from the end of Google sign-in, with the verifier, for tokens. A code works\nonce and for 60 seconds; an unknown, used, expired or mismatched one gets the same answer.",
+        "operationId": "app_google_exchange",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppGoogleExchange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppGoogleSignIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/app/refresh": {
       "post": {
         "tags": [
@@ -1095,7 +1157,7 @@
           "auth"
         ],
         "summary": "Start",
-        "description": "Go to Google to sign in: a page visit, not a fetch. `next` is where to go afterwards, a\npath on this site.",
+        "description": "Go to Google to sign in: a page visit, not a fetch. `next` is where to go afterwards, a\npath on this site. A phone app sends `client=app`, its return address, and its PKCE\nchallenge instead, and gets a one-time code at that address.",
         "operationId": "start",
         "parameters": [
           {
@@ -1114,11 +1176,69 @@
               ],
               "title": "Next"
             }
+          },
+          {
+            "name": "client",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "web",
+                "app"
+              ],
+              "type": "string",
+              "default": "web",
+              "title": "Client"
+            }
+          },
+          {
+            "name": "return",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Return"
+            }
+          },
+          {
+            "name": "challenge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 43
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Challenge"
+            }
           }
         ],
         "responses": {
           "303": {
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "description": "Validation Error",
@@ -1139,7 +1259,7 @@
           "auth"
         ],
         "summary": "Callback",
-        "description": "Where Google sends the browser back. Signs the person in and goes on to where they were\nheaded, onboarding for a new account, or Settings if the link removed an old password.",
+        "description": "Where Google sends the browser back. Signs the person in and goes on to where they were\nheaded, onboarding for a new account, or Settings if the link removed an old password. For\na phone app, goes back to the app with a one-time code instead, and sets no cookies.",
         "operationId": "callback",
         "parameters": [
           {
@@ -9351,6 +9471,76 @@
         ],
         "title": "AppDevice",
         "description": "The phone, as the app describes it, for the list of signed-in devices."
+      },
+      "AppGoogleExchange": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "verifier": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+            "title": "Verifier"
+          },
+          "device": {
+            "$ref": "#/components/schemas/AppDevice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "verifier",
+          "device"
+        ],
+        "title": "AppGoogleExchange",
+        "description": "The one-time code the browser handed the app at the end of Google sign-in, and the PKCE\nverifier the app made at the start."
+      },
+      "AppGoogleSignIn": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          },
+          "access_expires_in": {
+            "type": "integer",
+            "title": "Access Expires In"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          },
+          "new_account": {
+            "type": "boolean",
+            "title": "New Account"
+          },
+          "password_removed": {
+            "type": "boolean",
+            "title": "Password Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token",
+          "access_expires_in",
+          "user",
+          "new_account",
+          "password_removed"
+        ],
+        "title": "AppGoogleSignIn"
       },
       "AppLoginRequest": {
         "properties": {

@@ -45,10 +45,11 @@ SHARED = {
     "vocabulary_terms",
     "weather_forecasts",
 }
-# Kept out of the export: login sessions, the tokens that keep a device logged in, and links
-# sent by email (only hashes of their tokens), and the password hash. The devices themselves,
+# Kept out of the export: login sessions, the tokens that keep a device logged in, links sent
+# by email, and the phone apps' one-time sign-in codes (only hashes of their tokens), and the
+# password hash. The devices themselves,
 # with their rough names, are included.
-LEFT_OUT_TABLES = {"email_tokens", "refresh_tokens"}
+LEFT_OUT_TABLES = {"app_sign_in_codes", "email_tokens", "refresh_tokens"}
 # Not in the models at all: the agents' checkpoint tables, which their library owns. They hold
 # only runs that haven't finished (the conversation itself is in chat_messages), so they're left
 # out of the export, and deleted with the account by thread id (app/services/checkpoints.py; D59).

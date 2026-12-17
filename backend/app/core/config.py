@@ -4,6 +4,8 @@ Locally they come from the `.env` file at the repository root. On Render they ar
 dashboard, and real environment variables always win over the file.
 """
 
+import ipaddress
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,6 +14,24 @@ from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# Expo Go's address for the app's Google return, during development: the computer running the
+# app's bundle, on this machine or the local network, and an optional port.
+_EXPO_GO_RETURN = re.compile(r"exp://(?P<host>[A-Za-z0-9.-]+)(:[0-9]{1,5})?/--/auth/google")
+
+
+def _expo_go_return(url: str) -> bool:
+    """An Expo Go address whose bundle comes from this machine or the local network. Any other
+    host would let whoever runs it load their own bundle and be handed the code."""
+    found = _EXPO_GO_RETURN.fullmatch(url)
+    if found is None:
+        return False
+    if found["host"] == "localhost":
+        return True
+    try:
+        host = ipaddress.ip_address(found["host"])
+    except ValueError:
+        return False
+    return host.is_private and not host.is_unspecified
 
 
 class ConfigError(RuntimeError):
@@ -114,6 +134,10 @@ class Settings(BaseSettings):
     # offered only when both are set.
     google_client_id: str | None = None
     google_client_secret: str | None = None
+    # Where Google sign-in may hand a phone app its one-time code (M14), comma-separated. Empty
+    # turns Google off for the apps, at once. Outside production, Expo Go's addresses
+    # (exp://<host>:<port>/--/auth/google) are allowed too.
+    app_return_urls: str = "wearwise://auth/google"
     # Development only: log in as any address with no password, for local work and the
     # end-to-end tests. Production refuses to start with it on.
     dev_login_enabled: bool = False
@@ -123,6 +147,16 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     @property
+    def app_returns(self) -> frozenset[str]:
+        return frozenset(e.strip() for e in self.app_return_urls.split(",") if e.strip())
+
+    def allows_app_return(self, url: str) -> bool:
+        """Whether Google sign-in may send a phone app's code to `url`."""
+        if url in self.app_returns:
+            return True
+        return not self.is_production and _expo_go_return(url)
+
+    @property
     def admins(self) -> frozenset[str]:
         return _addresses(self.admin_emails)
 
@@ -130,6 +164,14 @@ class Settings(BaseSettings):
     def email_allowed(self) -> frozenset[str]:
         """The only addresses email may go to; empty means anyone who confirmed."""
         return _addresses(self.email_allowlist)
+
+    @model_validator(mode="after")
+    def check_app_returns(self) -> Settings:
+        # The code is added as the address's query, so an entry can't have one of its own.
+        for entry in self.app_returns:
+            if "://" not in entry or "?" in entry or "#" in entry:
+                raise ValueError(f"APP_RETURN_URLS: {entry!r} isn't an app address.")
+        return self
 
     @model_validator(mode="after")
     def check_storage(self) -> Settings:
