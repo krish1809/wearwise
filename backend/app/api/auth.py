@@ -154,6 +154,16 @@ def sign_in(
     auth_cookies.set_tokens(response, issued, settings)
 
 
+def create_account(db: Session, request: Request, body: RegisterRequest) -> User:
+    """Register's checks and the new account, for the website's route and the apps'."""
+    _limit(db, f"register:ip:{client_ip(request)}", REGISTER_PER_IP)
+    try:
+        return auth.register(db, email=body.email, password=body.password, name=body.name)
+    except auth.EmailTaken as error:
+        message = "An account with this email already exists. Log in instead."
+        raise ApiError(409, "email_taken", message, fields={"email": message}) from error
+
+
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
@@ -168,14 +178,25 @@ def register(
     settings: SettingsDep,
 ) -> UserOut:
     """Create an account and log in."""
-    _limit(db, f"register:ip:{client_ip(request)}", REGISTER_PER_IP)
-    try:
-        user = auth.register(db, email=body.email, password=body.password, name=body.name)
-    except auth.EmailTaken as error:
-        message = "An account with this email already exists. Log in instead."
-        raise ApiError(409, "email_taken", message, fields={"email": message}) from error
+    user = create_account(db, request, body)
     sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
+
+
+def check_login(db: Session, request: Request, body: LoginRequest) -> User:
+    """Log-in's limits and the password check, for the website's route and the apps', so both
+    count against the same limits."""
+    email = auth.normalize_email(body.email)
+    _limit(db, _email_bucket("login", email), LOGIN_PER_EMAIL)
+    _limit(db, f"login:ip:{client_ip(request)}", LOGIN_PER_IP)
+    user = auth.authenticate(db, email=email, password=body.password)
+    if user is None:
+        raise ApiError(
+            401,
+            "invalid_credentials",
+            "That email and password don't match an account. Check them and try again.",
+        )
+    return user
 
 
 @router.post("/login", response_model=UserOut, responses=error_responses(401, 403, 422, 429))
@@ -187,16 +208,7 @@ def login(
     settings: SettingsDep,
 ) -> UserOut:
     """Log in. A wrong password and an unknown email get the same answer."""
-    email = auth.normalize_email(body.email)
-    _limit(db, _email_bucket("login", email), LOGIN_PER_EMAIL)
-    _limit(db, f"login:ip:{client_ip(request)}", LOGIN_PER_IP)
-    user = auth.authenticate(db, email=email, password=body.password)
-    if user is None:
-        raise ApiError(
-            401,
-            "invalid_credentials",
-            "That email and password don't match an account. Check them and try again.",
-        )
+    user = check_login(db, request, body)
     sign_in(db, request, response, settings, user)
     return UserOut.build(db, user)
 
@@ -206,6 +218,13 @@ class DemoRequest(BaseModel):
 
     # Which staples fill the wardrobe: the app's sections, not a gender.
     section: Literal["menswear", "womenswear"] = "menswear"
+
+
+def create_demo(db: Session, request: Request, body: DemoRequest) -> tuple[User, list[str]]:
+    """The demo's limit and a fresh demo account, for the website's route and the apps'. Also
+    returns the photo keys of expired demos, to delete from storage once committed."""
+    _limit(db, f"demo:ip:{client_ip(request)}", DEMO_PER_IP)
+    return demo.start_demo(db, body.section)
 
 
 @router.post(
@@ -224,8 +243,7 @@ def start_demo(
 ) -> UserOut:
     """A fresh demo account, filled with a staple wardrobe, logged in at once. Only this
     device can open it, and it's deleted a day later with everything in it."""
-    _limit(db, f"demo:ip:{client_ip(request)}", DEMO_PER_IP)
-    user, stale = demo.start_demo(db, body.section)
+    user, stale = create_demo(db, request, body)
     sign_in(db, request, response, settings, user)
     storage.delete(stale)
     return UserOut.build(db, user)

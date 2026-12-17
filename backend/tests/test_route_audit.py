@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from conftest import CSRF_HEADER
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -18,6 +19,13 @@ PUBLIC = {
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/demo"),
     ("GET", "/api/v1/auth/providers"),
+    # The phone apps' ways in (M14): refreshing and logging out are guarded by the refresh
+    # token in the body.
+    ("POST", "/api/v1/auth/app/login"),
+    ("POST", "/api/v1/auth/app/register"),
+    ("POST", "/api/v1/auth/app/demo"),
+    ("POST", "/api/v1/auth/app/refresh"),
+    ("POST", "/api/v1/auth/app/logout"),
     # Development only, and 404 while off.
     ("POST", "/api/v1/auth/dev-login"),
     # Signing in with Google: page visits, so GETs. The state, the nonce, and PKCE guard the
@@ -37,6 +45,9 @@ PUBLIC = {
 # from the mail provider's servers (RFC 8058). Its signed token guards it instead (D57).
 NO_HEADER = {("POST", "/api/v1/email/unsubscribe/one-click")}
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
+# The website's refresh route reads the refresh cookie, not an access token; the apps refresh
+# through their own route, with the refresh token in the body.
+COOKIE_ONLY = {("POST", "/api/v1/auth/refresh")}
 # A floor, so the checks can't pass by walking nothing.
 AT_LEAST = 90
 
@@ -86,6 +97,22 @@ def test_every_route_but_the_public_ones_needs_a_login(app: FastAPI, client: Tes
     assert open_routes == []
 
 
+def test_every_route_takes_the_access_token_in_a_header(app: FastAPI, sam: TestClient) -> None:
+    """The phone apps send `Authorization: Bearer` and no cookies (M14): no route may refuse
+    that as not logged in."""
+    token = sam.cookies["wearwise_access"]
+    refused = []
+    with TestClient(app, headers={**CSRF_HEADER, "Authorization": f"Bearer {token}"}) as app_client:
+        for method, path, operation in _routes(app):
+            if (method, path) in PUBLIC | COOKIE_ONLY:
+                continue
+            response = app_client.request(method, _filled(path, operation))
+            if response.status_code == 401:
+                refused.append(f"{method} {path}: {response.json()['error']['code']}")
+
+    assert refused == []
+
+
 def test_every_change_needs_the_csrf_header(app: FastAPI) -> None:
     unguarded = []
     with TestClient(app) as bare:
@@ -119,3 +146,10 @@ def test_every_schema_has_a_name_of_its_own(app: FastAPI) -> None:
     clashes = [name for name in app.openapi()["components"]["schemas"] if name.startswith("app__")]
 
     assert clashes == []
+
+
+def test_every_operation_has_an_id_of_its_own(app: FastAPI) -> None:
+    """Operation ids come from function names; two the same would mix up the generated types."""
+    seen = [operation["operationId"] for _, _, operation in _routes(app)]
+
+    assert sorted({i for i in seen if seen.count(i) > 1}) == []
