@@ -184,6 +184,17 @@ def sign_out_device(db: Session, user_id: uuid.UUID, family_id: uuid.UUID, now: 
     return True
 
 
+def sign_out_by_refresh_token(db: Session, token: str, now: datetime) -> None:
+    """Sign out the device a refresh token belongs to, for an app logging out: it may hold
+    only an expired access token. Any token the family was given will do, since holding one
+    is the proof. Nothing happens for a token that isn't known, or is already signed out."""
+    family_id = db.scalar(
+        select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_session_token(token))
+    )
+    if family_id is not None:
+        _revoke(db, [family_id], now)
+
+
 def sign_out_everywhere(db: Session, user_id: uuid.UUID, now: datetime) -> None:
     ids = list(db.scalars(select(RefreshFamily.id).where(RefreshFamily.user_id == user_id)))
     if ids:

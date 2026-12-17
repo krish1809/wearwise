@@ -19,6 +19,13 @@ PUBLIC = {
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/auth/demo"),
     ("GET", "/api/v1/auth/providers"),
+    # The phone apps' ways in (M14): refreshing and logging out are guarded by the refresh
+    # token in the body.
+    ("POST", "/api/v1/auth/app/login"),
+    ("POST", "/api/v1/auth/app/register"),
+    ("POST", "/api/v1/auth/app/demo"),
+    ("POST", "/api/v1/auth/app/refresh"),
+    ("POST", "/api/v1/auth/app/logout"),
     # Development only, and 404 while off.
     ("POST", "/api/v1/auth/dev-login"),
     # Signing in with Google: page visits, so GETs. The state, the nonce, and PKCE guard the
@@ -139,3 +146,10 @@ def test_every_schema_has_a_name_of_its_own(app: FastAPI) -> None:
     clashes = [name for name in app.openapi()["components"]["schemas"] if name.startswith("app__")]
 
     assert clashes == []
+
+
+def test_every_operation_has_an_id_of_its_own(app: FastAPI) -> None:
+    """Operation ids come from function names; two the same would mix up the generated types."""
+    seen = [operation["operationId"] for _, _, operation in _routes(app)]
+
+    assert sorted({i for i in seen if seen.count(i) > 1}) == []
