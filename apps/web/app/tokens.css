@@ -1,0 +1,56 @@
+/*
+  Generated from packages/tokens by `pnpm --filter web tokens`. Don't edit: change the tokens
+  and run it again. The light values are Tailwind theme variables; the dark theme redefines
+  the colours that change (globals.css sets color-scheme).
+*/
+@theme {
+  --color-*: initial;
+  --color-paper: #f4f5f3;
+  --color-surface: #ffffff;
+  --color-tile: #e8eae7;
+  --color-line: #d9dcd8;
+  --color-line-strong: #858a91;
+  --color-ink: #1b1d20;
+  --color-ink-soft: #5a5f66;
+  --color-indigo: #2c3a82;
+  --color-buy: #1f7a4d;
+  --color-consider: #8a5a00;
+  --color-skip: #b3261e;
+  --color-on-ink: #ffffff;
+  --color-on-light: #1b1d20;
+  --color-white: #ffffff;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.15;
+  --text-2xl: 2.5rem;
+  --text-2xl--line-height: 1.15;
+
+  --shadow-*: initial;
+  --shadow-float:
+    0 12px 32px -8px rgb(27 29 32 / 0.2), 0 2px 6px rgb(27 29 32 / 0.08);
+}
+
+:root[data-theme="dark"] {
+  --color-paper: #121417;
+  --color-surface: #1c1f23;
+  --color-tile: #272b31;
+  --color-line: #343941;
+  --color-line-strong: #7d8590;
+  --color-ink: #eceef1;
+  --color-ink-soft: #a7aeb8;
+  --color-indigo: #aab7ff;
+  --color-buy: #5fcc95;
+  --color-consider: #e3b458;
+  --color-skip: #ff9086;
+  --color-on-ink: #121417;
+  --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+}

@@ -7,7 +7,7 @@ import {
 
 import { api } from "@/lib/api/client";
 import { ApiRequestError, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 import { itemsQueryKey } from "@/lib/wardrobe";
 
 export type Candidate = components["schemas"]["CandidateOut"];

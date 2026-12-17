@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/client";
 import { ApiRequestError, problemFrom, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 import { dayPhrase, isoDay } from "@/lib/dates";
 
 type Device = components["schemas"]["DeviceOut"];

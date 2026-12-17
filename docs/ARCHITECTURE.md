@@ -136,6 +136,7 @@ Every request carries an id (sent by the browser, or made by the API) that appea
 - Lists are paginated with `limit` and `cursor`.
 - Errors use one shape: `{ "error": { "code": "item_not_found", "message": "...", "fields": {...} } }`.
 - Times in UTC ISO 8601; dates as `YYYY-MM-DD`; money as integer paise plus a currency code.
+- **`/api/v1` only grows (M14).** Phone apps keep an installed version for months, so add routes and fields, but never remove or rename one, or make an optional input required, while a supported app version uses it. CI compares each pull request's schema with the base branch's (`oasdiff breaking`) and fails on a breaking change. When something really has to go, raise the minimum app version first, then remove it in a pull request that says why; that pull request's red check is merged only with the owner's yes.
 
 ## Testing
 
@@ -159,8 +160,11 @@ wearwise/
     web/                the website (Next.js; Vercel's Root Directory)
       app/              routes
       components/       ui/ (primitives) and feature folders
-      lib/              api client, generated types, helpers
-  packages/             shared TypeScript packages (from M14)
+      lib/              the website's api client (waking, refreshing), helpers
+  packages/
+    api-client/         the OpenAPI schema, the types made from it, and createClient (make api-types)
+    tokens/             colours (light and dark), type scale, shadow; their contrast test. The website's
+                        app/tokens.css is written from it (pnpm --filter web tokens)
   backend/
     app/                see module list above
     alembic/            migrations

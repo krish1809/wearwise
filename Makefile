@@ -49,25 +49,25 @@ migration: db-up ## Create a migration from model changes: make migration m="add
 	@test -n "$(m)" || (echo 'Usage: make migration m="what changed"' && exit 1)
 	cd backend && uv run alembic revision --autogenerate -m "$(m)"
 
-test: db-up ## Run the backend and frontend tests
+test: db-up ## Run the backend tests, and the tests of the website and the shared packages
 	cd backend && uv run pytest
-	cd apps/web && pnpm test
+	pnpm -r test
 
 lint: ## Check lint and formatting
 	cd backend && uv run ruff check . && uv run ruff format --check .
-	cd apps/web && pnpm lint && pnpm format:check
+	pnpm -r lint && pnpm -r format:check
 
 format: ## Fix formatting and auto-fixable lint
 	cd backend && uv run ruff format . && uv run ruff check --fix .
-	cd apps/web && pnpm format
+	pnpm -r format
 
 typecheck: ## Run the type checkers
 	cd backend && uv run mypy
-	cd apps/web && pnpm typecheck
+	pnpm -r typecheck
 
-api-types: ## Regenerate the frontend's API types after changing a route
-	cd backend && uv run python -m scripts.export_openapi ../apps/web/lib/api/openapi.json
-	cd apps/web && pnpm gen:api
+api-types: ## Regenerate the API types (packages/api-client) after changing a route
+	cd backend && uv run python -m scripts.export_openapi ../packages/api-client/openapi.json
+	pnpm --filter @wearwise/api-client gen:api
 
 build: ## Production build of the web app
 	cd apps/web && pnpm build

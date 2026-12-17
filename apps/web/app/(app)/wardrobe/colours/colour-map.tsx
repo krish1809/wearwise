@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BackLink, WardrobeData } from "@/components/wardrobe/wardrobe-data";
 import { api } from "@/lib/api/client";
 import { ApiRequestError, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 import type { Reference } from "@/lib/profile";
 import { cn, focusRing } from "@/lib/utils";
 

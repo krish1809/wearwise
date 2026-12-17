@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 import { useHydrated } from "@/lib/hooks";
 
 export type User = components["schemas"]["UserOut"];
