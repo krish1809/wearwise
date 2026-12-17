@@ -1,4 +1,4 @@
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 
 type ErrorResponse = components["schemas"]["ErrorResponse"];
 

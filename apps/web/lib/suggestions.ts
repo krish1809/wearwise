@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api/client";
 import { ApiRequestError, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type Suggestions = components["schemas"]["SuggestionsOut"];

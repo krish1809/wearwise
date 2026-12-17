@@ -159,8 +159,9 @@ wearwise/
     web/                the website (Next.js; Vercel's Root Directory)
       app/              routes
       components/       ui/ (primitives) and feature folders
-      lib/              api client, generated types, helpers
-  packages/             shared TypeScript packages (from M14)
+      lib/              the website's api client (waking, refreshing), helpers
+  packages/
+    api-client/         the OpenAPI schema, the types made from it, and createClient (make api-types)
   backend/
     app/                see module list above
     alembic/            migrations

@@ -75,14 +75,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # The website and the shared packages (packages/*), each with its own scripts.
       - name: Lint
-        run: pnpm lint
+        run: pnpm -r lint
       - name: Formatting
-        run: pnpm format:check
+        run: pnpm -r format:check
       - name: Type check
-        run: pnpm typecheck
+        run: pnpm -r typecheck
       - name: Tests
-        run: pnpm test
+        run: pnpm -r test
       - name: On Vercel, the build stops without BACKEND_URL
         run: |
           if VERCEL=1 pnpm build > "$RUNNER_TEMP/no-backend.log" 2>&1; then
@@ -128,7 +129,7 @@ jobs:
       - run: make api-types
       - name: Generated files are committed
         run: |
-          git diff --exit-code -- apps/web/lib/api || {
+          git diff --exit-code -- packages/api-client || {
             echo "::error::The API types are out of date. Run 'make api-types' and commit the result."
             exit 1
           }

@@ -40,6 +40,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Workspace packages are TypeScript source, compiled with this app.
+  transpilePackages: ["@wearwise/api-client"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

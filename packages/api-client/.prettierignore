@@ -1,0 +1,3 @@
+# Generated from the backend's OpenAPI schema (make api-types).
+openapi.json
+schema.d.ts

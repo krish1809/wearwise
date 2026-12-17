@@ -7,7 +7,7 @@ import {
 
 import { api } from "@/lib/api/client";
 import { ApiRequestError, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 import { PhotoProblem, preparePhoto } from "@/lib/photo-upload";
 
 export type Item = components["schemas"]["ItemDetailOut"];

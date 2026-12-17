@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/client";
 import { ApiRequestError, problemFrom, readApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/schema";
+import type { components } from "@wearwise/api-client";
 
 type Methods = components["schemas"]["MethodsOut"];
 
