@@ -620,3 +620,16 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 ## D66. Try-on and native apps move onto the roadmap as future work (M13)
 
 **Why:** a try-on needs a photo of the person and of the garment, and native apps need the API to work without cookies. M13 builds what both will reuse (private photo storage, tokens an app can hold, the API owning sign-in) and neither feature itself. Inferring body shape, gender, or skin tone from photos stays out of scope. Native apps come after a PWA.
+
+## D67. Denim and clay: a warmer palette, shared by the website and the phone apps (M14)
+
+**Why:** with phone apps coming, the colours move into shared tokens, and the owner chose a new direction for both at the same time (direction B, "Denim and clay", from three compared on a design canvas on 2026-12-17).
+- **Warm neutrals** (paper `#F7F4EF`, tile `#ECE7DF`) in place of cool greys: they flatter skin tones and fabric photos more, and still keep the clothes the most colourful thing on the screen.
+- **Denim** (`#2B3F8F`, dark `#9DB0FF`) replaces indigo as the colour of everything you can tap, and **primary buttons become denim**, where D18's system made them ink. One colour for every action is easier to learn, and denim is the colour of the clothes themselves, not a retailer's brand.
+- **Clay** (`#A84A28`, dark `#F0A07E`, on `clay-tint`) is a second accent, for highlights only: today's outfit, a new pick, a streak. It sits opposite denim on the colour wheel, so a little of it stands out without a second loud colour; it's kept to under a fifth of the 10% of the screen the accents get. It's never a button, link, verdict, or error, because the Skip verdict is also a warm red.
+- **Unchanged:** the verdict colours, the fonts, the type scale, spacing, and radii. Dark `tile`, `line`, and `line-strong` keep their values (the canvas didn't set them), and dark `clay-tint` (`#33241F`) was picked to pass contrast. Every text pair still passes WCAG AA in both themes, checked by the same contrast test.
+- **When:** `DESIGN_SYSTEM.md` has the values now; the website switches in M14's Denim and clay slice, after the shared tokens package exists, and the apps start with them.
+
+**Rejected:** the other two directions on the canvas; keeping ink buttons with a denim accent (two "primary" colours); clay as a button or link colour (too close to Skip).
+
+**Revisit if:** clay highlights start to spread beyond a few moments per screen, or a contrast check fails on a new pair.
