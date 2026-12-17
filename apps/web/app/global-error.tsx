@@ -29,7 +29,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="min-h-11 rounded-lg bg-ink px-4 font-medium text-on-ink"
+            className="min-h-11 rounded-lg bg-denim px-4 font-medium text-on-ink"
           >
             Try again
           </button>

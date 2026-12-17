@@ -281,7 +281,7 @@ function Facts({ candidate }: { candidate: Candidate }) {
           target="_blank"
           rel="noopener noreferrer nofollow"
           className={cn(
-            "inline-flex items-center gap-1.5 self-start rounded text-sm font-medium text-indigo underline underline-offset-4",
+            "inline-flex items-center gap-1.5 self-start rounded text-sm font-medium text-denim underline underline-offset-4",
             focusRing,
           )}
         >
@@ -584,7 +584,7 @@ function Coverage({
                       key={season}
                       className={cn(
                         "rounded-md px-2 py-2 text-center tabular-nums",
-                        grows ? "bg-indigo/10 font-medium" : "bg-tile",
+                        grows ? "bg-denim/10 font-medium" : "bg-tile",
                       )}
                     >
                       {grows ? (

@@ -149,7 +149,7 @@ export function LaundryContent() {
                   <Link
                     href={`/wardrobe/${row.item.id}`}
                     className={cn(
-                      "shrink-0 rounded text-sm font-medium text-indigo underline underline-offset-4",
+                      "shrink-0 rounded text-sm font-medium text-denim underline underline-offset-4",
                       focusRing,
                     )}
                   >

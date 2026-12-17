@@ -15,8 +15,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Ink, not indigo: indigo marks what is selected, and is never a button fill.
-        primary: "bg-ink text-on-ink hover:bg-ink/85 active:bg-ink/75",
+        // Denim marks what you can tap (D67).
+        primary: "bg-denim text-on-ink hover:bg-denim/85 active:bg-denim/75",
         secondary:
           "border border-line bg-surface text-ink hover:bg-tile active:bg-line",
         quiet: "text-ink hover:bg-tile active:bg-line",

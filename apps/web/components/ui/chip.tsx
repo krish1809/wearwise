@@ -7,7 +7,7 @@ type FilterChipProps = React.ComponentProps<"button"> & {
   selected?: boolean;
 };
 
-/** A filter that toggles on and off. Selected means indigo, with a tick so colour isn't the only signal. */
+/** A filter that toggles on and off. Selected means denim, with a tick so colour isn't the only signal. */
 function FilterChip({
   selected = false,
   className,
@@ -24,7 +24,7 @@ function FilterChip({
         "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-inset-y-1",
         "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
         selected
-          ? "border-indigo bg-indigo/10 text-indigo hover:bg-indigo/15 active:bg-indigo/20"
+          ? "border-denim bg-denim/10 text-denim hover:bg-denim/15 active:bg-denim/20"
           : "border-line bg-surface text-ink hover:border-ink-soft active:bg-tile",
         focusRing,
         className,

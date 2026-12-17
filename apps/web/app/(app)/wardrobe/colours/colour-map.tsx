@@ -195,7 +195,7 @@ function ColourPlot({
                 tabIndex={0}
                 aria-label={`${family.name}: ${items.length} ${items.length === 1 ? "piece" : "pieces"}`}
                 className={cn(
-                  "cursor-pointer fill-transparent stroke-transparent hover:stroke-ink-soft focus-visible:stroke-indigo",
+                  "cursor-pointer fill-transparent stroke-transparent hover:stroke-ink-soft focus-visible:stroke-denim",
                   "outline-none",
                 )}
                 strokeWidth="1.5"

@@ -8,7 +8,7 @@ The visual direction for WearWise. M1 turns this into tokens and components, wit
 
 It should feel light and calm, and equally at home showing a sherwani, a hoodie, or a saree. Nothing in the chrome should read as menswear or womenswear.
 
-**Denim and clay (D67, chosen 2026-12-17).** Deep denim blue for everything you can tap, and a clay accent for the few moments that matter. The website and the phone apps use the same values, from the shared tokens. The website switches to them in M14's Denim and clay slice; until that merges, it still shows the earlier grey-and-indigo palette (D18, D48).
+**Denim and clay (D67, chosen 2026-12-17).** Deep denim blue for everything you can tap, and a clay accent for the few moments that matter. The website and the phone apps use the same values, from the shared tokens. It replaced the earlier grey-and-indigo palette (D18, D48) in M14.
 
 ## Colour
 

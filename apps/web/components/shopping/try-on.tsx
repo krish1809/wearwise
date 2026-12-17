@@ -80,7 +80,7 @@ export function TryOn({
             }}
             className={cn(
               "rounded-xl outline-2 outline-offset-4 outline-transparent motion-safe:transition-[outline-color]",
-              dropping && "outline-indigo outline-dashed",
+              dropping && "outline-denim outline-dashed",
             )}
           >
             <OutfitBoard

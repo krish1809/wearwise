@@ -25,7 +25,7 @@ function Alert({ tone = "info", children, className }: AlertProps) {
         aria-hidden
         className={cn(
           "mt-0.5 size-5 shrink-0",
-          tone === "error" ? "text-skip" : "text-indigo",
+          tone === "error" ? "text-skip" : "text-denim",
         )}
       />
       <div>{children}</div>

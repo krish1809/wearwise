@@ -206,8 +206,8 @@ function List({ reference }: { reference: Reference }) {
       ) : (
         <>
           {due.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-xl border border-indigo/40 p-3">
-              <h3 className="font-medium">Still want it?</h3>
+            <div className="flex flex-col gap-2 rounded-xl border border-clay/30 bg-clay-tint p-3">
+              <h3 className="font-medium text-clay">Still want it?</h3>
               <ul className="flex flex-col gap-4">
                 {due.map((row) => (
                   <li key={row.id} className="flex flex-col gap-2">

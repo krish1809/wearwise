@@ -41,7 +41,7 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       className={cn(
         "-mb-px inline-flex h-11 shrink-0 items-center border-b-2 border-transparent px-1 text-base whitespace-nowrap text-ink-soft transition-colors",
-        "hover:text-ink data-active:border-indigo data-active:font-medium data-active:text-ink",
+        "hover:text-ink data-active:border-denim data-active:font-medium data-active:text-ink",
         "disabled:pointer-events-none disabled:opacity-50",
         focusRing,
         className,

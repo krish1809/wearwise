@@ -259,7 +259,7 @@ function Sidebar({ pathname }: { pathname: string | null }) {
                 aria-current={isActive(pathname, href) ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-ink-soft transition-colors",
-                  "hover:bg-tile hover:text-ink aria-[current=page]:bg-indigo/10 aria-[current=page]:text-indigo",
+                  "hover:bg-tile hover:text-ink aria-[current=page]:bg-denim/10 aria-[current=page]:text-denim",
                   focusRing,
                 )}
               >
@@ -320,7 +320,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
   const inMore = more.some(({ href }) => isActive(pathname, href));
   const tab = cn(
     "flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium text-ink-soft",
-    "hover:text-ink aria-[current=page]:text-indigo",
+    "hover:text-ink aria-[current=page]:text-denim",
     focusRing,
   );
   return (
@@ -370,7 +370,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
                       }
                       className={cn(
                         "flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium text-ink",
-                        "hover:bg-tile aria-[current=page]:bg-indigo/10 aria-[current=page]:text-indigo",
+                        "hover:bg-tile aria-[current=page]:bg-denim/10 aria-[current=page]:text-denim",
                         focusRing,
                       )}
                     >

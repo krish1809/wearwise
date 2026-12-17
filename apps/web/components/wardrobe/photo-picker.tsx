@@ -96,9 +96,9 @@ export function PhotoPicker({
             choose(event.dataTransfer.files[0]);
           }}
           className={cn(
-            "flex aspect-[4/3] max-w-sm cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-tile p-6 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-indigo",
+            "flex aspect-[4/3] max-w-sm cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-tile p-6 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-denim",
             dragging
-              ? "border-indigo bg-indigo/5"
+              ? "border-denim bg-denim/5"
               : "border-line-strong hover:bg-line",
             upload.isPending && "pointer-events-none",
           )}

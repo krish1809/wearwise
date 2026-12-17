@@ -5,7 +5,7 @@
   Design tokens from docs/DESIGN_SYSTEM.md. Colours, the type scale, and the shadow come from
   packages/tokens, written into tokens.css (light, and the dark theme's changes) by
   `pnpm --filter web tokens`; contrast is checked there. Components use these names (bg-paper,
-  text-ink-soft, outline-indigo) and nothing else, so both themes come from one place.
+  text-ink-soft, outline-denim) and nothing else, so both themes come from one place.
 */
 @import "./tokens.css";
 
@@ -128,9 +128,9 @@
     border-color: var(--color-line);
   }
 
-  /* Anything focusable that a component doesn't style itself still gets the indigo ring. */
+  /* Anything focusable that a component doesn't style itself still gets the denim ring. */
   :focus-visible {
-    outline: 2px solid var(--color-indigo);
+    outline: 2px solid var(--color-denim);
     outline-offset: 2px;
   }
 

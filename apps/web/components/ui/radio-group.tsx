@@ -28,14 +28,14 @@ function RadioGroupItem({
       className={cn(
         // A 20px circle with a 44px touch area around it.
         "relative grid size-5 shrink-0 place-content-center rounded-full border-2 border-ink-soft bg-surface transition-colors after:absolute after:-inset-3",
-        "hover:border-ink data-checked:border-indigo",
+        "hover:border-ink data-checked:border-denim",
         "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-skip",
         focusRing,
         className,
       )}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator className="size-2.5 rounded-full bg-indigo" />
+      <RadioGroupPrimitive.Indicator className="size-2.5 rounded-full bg-denim" />
     </RadioGroupPrimitive.Item>
   );
 }

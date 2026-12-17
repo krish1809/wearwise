@@ -40,7 +40,7 @@ export function OutfitCard({
           {outfit.is_favorite && (
             <Star
               aria-label="Favourite"
-              className="size-4 shrink-0 fill-indigo text-indigo"
+              className="size-4 shrink-0 fill-denim text-denim"
             />
           )}
         </p>

@@ -145,8 +145,7 @@ function LogForm({ reference }: { reference: Reference }) {
                   <span
                     className={cn(
                       "relative flex aspect-3/4 items-center justify-center rounded-lg bg-tile p-2 *:max-h-full *:max-w-full",
-                      on &&
-                        "ring-2 ring-indigo ring-offset-2 ring-offset-paper",
+                      on && "ring-2 ring-denim ring-offset-2 ring-offset-paper",
                     )}
                   >
                     <ItemPhoto
@@ -155,7 +154,7 @@ function LogForm({ reference }: { reference: Reference }) {
                       hex={item.color_hex ?? familyHex.get(item.color_primary)}
                     />
                     {on && (
-                      <span className="absolute top-1.5 right-1.5 grid size-6 place-content-center rounded-full bg-indigo text-on-ink">
+                      <span className="absolute top-1.5 right-1.5 grid size-6 place-content-center rounded-full bg-denim text-on-ink">
                         <CheckIcon aria-hidden className="size-4" />
                       </span>
                     )}

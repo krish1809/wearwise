@@ -173,7 +173,7 @@ function Details({
                 className={cn(
                   "size-6",
                   outfit.is_favorite
-                    ? "fill-indigo text-indigo"
+                    ? "fill-denim text-denim"
                     : "text-ink-soft",
                 )}
               />

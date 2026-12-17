@@ -115,7 +115,7 @@ export function PieceTray({
                   className={cn(
                     "flex w-24 flex-col items-center gap-1 rounded-xl border-2 border-transparent p-1 text-center",
                     canDrag && "cursor-grab active:cursor-grabbing",
-                    inOutfit && "border-indigo",
+                    inOutfit && "border-denim",
                     focusRing,
                   )}
                 >

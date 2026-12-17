@@ -9,6 +9,7 @@ import {
   Shirt,
   SlidersHorizontal,
 } from "lucide-react";
+import { type ColorName, light } from "@wearwise/tokens";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
@@ -61,56 +62,49 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+// The hex values come from the shared tokens, so this page can't drift from them.
 const COLOURS = [
-  { name: "paper", hex: "#F4F5F3", use: "Page background", swatch: "bg-paper" },
-  {
-    name: "surface",
-    hex: "#FFFFFF",
-    use: "Cards, sheets, inputs",
-    swatch: "bg-surface",
-  },
-  {
-    name: "tile",
-    hex: "#E8EAE7",
-    use: "Behind every garment photo",
-    swatch: "bg-tile",
-  },
-  {
-    name: "line",
-    hex: "#D9DCD8",
-    use: "Dividers, card edges",
-    swatch: "bg-line",
-  },
+  { name: "paper", use: "Page background", swatch: "bg-paper" },
+  { name: "surface", use: "Cards, sheets, inputs", swatch: "bg-surface" },
+  { name: "tile", use: "Behind every garment photo", swatch: "bg-tile" },
+  { name: "line", use: "Dividers, card edges", swatch: "bg-line" },
   {
     name: "line-strong",
-    hex: "#858A91",
     use: "Input and select borders",
     swatch: "bg-line-strong",
   },
+  { name: "ink", use: "Text", swatch: "bg-ink" },
+  { name: "ink-soft", use: "Secondary text", swatch: "bg-ink-soft" },
   {
-    name: "ink",
-    hex: "#1B1D20",
-    use: "Text, primary buttons",
-    swatch: "bg-ink",
+    name: "denim",
+    use: "Primary buttons, links, selection, focus, active tab",
+    swatch: "bg-denim",
   },
   {
-    name: "ink-soft",
-    hex: "#5A5F66",
-    use: "Secondary text",
-    swatch: "bg-ink-soft",
+    name: "clay",
+    use: "Highlights only: a challenge, the pause before buying",
+    swatch: "bg-clay",
   },
   {
-    name: "indigo",
-    hex: "#2C3A82",
-    use: "Links, selection, focus, active tab",
-    swatch: "bg-indigo",
+    name: "clay-tint",
+    use: "Behind a clay highlight",
+    swatch: "bg-clay-tint",
   },
-] as const;
+] as const satisfies readonly {
+  name: ColorName;
+  use: string;
+  swatch: string;
+}[];
 
 const VERDICTS = [
-  { word: "Buy", hex: "#1F7A4D", Icon: CircleCheck, text: "text-buy" },
-  { word: "Consider", hex: "#8A5A00", Icon: CircleHelp, text: "text-consider" },
-  { word: "Skip", hex: "#B3261E", Icon: CircleAlert, text: "text-skip" },
+  { word: "Buy", hex: light.buy, Icon: CircleCheck, text: "text-buy" },
+  {
+    word: "Consider",
+    hex: light.consider,
+    Icon: CircleHelp,
+    text: "text-consider",
+  },
+  { word: "Skip", hex: light.skip, Icon: CircleAlert, text: "text-skip" },
 ] as const;
 
 const STATES = [
@@ -150,8 +144,10 @@ export function Styleguide() {
               <div>
                 <p className="font-medium">{colour.name}</p>
                 <p className="text-sm text-ink-soft">
-                  <span className="tabular-nums">{colour.hex}</span> ·{" "}
-                  {colour.use}
+                  <span className="tabular-nums">
+                    {light[colour.name].toUpperCase()}
+                  </span>{" "}
+                  · {colour.use}
                 </p>
               </div>
             </div>
@@ -166,7 +162,7 @@ export function Styleguide() {
               <Icon aria-hidden className="size-5" />
               {word}
               <span className="text-sm font-normal text-ink-soft tabular-nums">
-                {hex}
+                {hex.toUpperCase()}
               </span>
             </p>
           ))}
@@ -349,7 +345,7 @@ export function Styleguide() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="details" className="text-ink-soft">
-            The selected tab is ink with an indigo underline.
+            The selected tab is ink with a denim underline.
           </TabsContent>
           <TabsContent value="wears" className="text-ink-soft">
             Worn 14 times. Last worn 3 days ago.

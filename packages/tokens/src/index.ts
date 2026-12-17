@@ -9,22 +9,26 @@
 
 /** The light theme's colours: the roles in docs/DESIGN_SYSTEM.md. */
 export const light = {
-  paper: "#f4f5f3",
+  paper: "#f7f4ef",
   surface: "#ffffff",
-  tile: "#e8eae7",
-  line: "#d9dcd8",
-  // Borders of inputs and selects: 3.5:1 on white, 3.2:1 on paper, so the box is visible.
-  "line-strong": "#858a91",
-  ink: "#1b1d20",
-  "ink-soft": "#5a5f66",
-  indigo: "#2c3a82",
+  tile: "#ece7df",
+  line: "#e2dcd3",
+  // Borders of inputs and selects: 3.6:1 on white, 3.3:1 on paper, so the box is visible.
+  "line-strong": "#8c857b",
+  ink: "#1c1e26",
+  "ink-soft": "#5e5a55",
+  // What you can tap: primary buttons, links, selected states, focus rings.
+  denim: "#2b3f8f",
+  // Highlights only (a challenge, the pause before buying): never a button, link, verdict or error.
+  clay: "#a84a28",
+  "clay-tint": "#fbede6",
   buy: "#1f7a4d",
   consider: "#8a5a00",
   skip: "#b3261e",
-  // Text and icons on ink, indigo, or verdict fills (buttons, checked boxes, tooltips).
+  // Text and icons on ink, denim, or verdict fills (buttons, checked boxes, tooltips).
   "on-ink": "#ffffff",
   // Marks drawn on a garment's own colour (a light swatch): the same in both themes.
-  "on-light": "#1b1d20",
+  "on-light": "#1c1e26",
   white: "#ffffff",
 } as const;
 
@@ -33,18 +37,20 @@ export type ColorName = keyof typeof light;
 /** The dark theme: the same roles, lightness turned around. Every role has a value. */
 export const dark: Record<ColorName, string> = {
   ...light,
-  paper: "#121417",
-  surface: "#1c1f23",
+  paper: "#14151b",
+  surface: "#1d1f27",
   tile: "#272b31",
   line: "#343941",
   "line-strong": "#7d8590",
-  ink: "#eceef1",
-  "ink-soft": "#a7aeb8",
-  indigo: "#aab7ff",
+  ink: "#f1eee9",
+  "ink-soft": "#b3ada5",
+  denim: "#9db0ff",
+  clay: "#f0a07e",
+  "clay-tint": "#33241f",
   buy: "#5fcc95",
   consider: "#e3b458",
   skip: "#ff9086",
-  "on-ink": "#121417",
+  "on-ink": "#14151b",
 };
 
 /**
@@ -62,6 +68,6 @@ export const typeScale = {
 
 /** The one shadow, for floating layers only: dialogs, menus, sheets, toasts. */
 export const shadowFloat = {
-  light: "0 12px 32px -8px rgb(27 29 32 / 0.2), 0 2px 6px rgb(27 29 32 / 0.08)",
+  light: "0 12px 32px -8px rgb(28 30 38 / 0.2), 0 2px 6px rgb(28 30 38 / 0.08)",
   dark: "0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4)",
 } as const;

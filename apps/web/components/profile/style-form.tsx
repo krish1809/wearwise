@@ -78,7 +78,7 @@ export function StyleForm({
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border bg-surface p-4 text-left transition-colors",
                   selected
-                    ? "border-indigo bg-indigo/5"
+                    ? "border-denim bg-denim/5"
                     : "border-line hover:border-ink-soft",
                   focusRing,
                 )}
@@ -86,7 +86,7 @@ export function StyleForm({
                 <span className="flex items-center justify-between gap-2 font-medium">
                   {style.name}
                   {selected && (
-                    <CheckIcon aria-hidden className="size-5 text-indigo" />
+                    <CheckIcon aria-hidden className="size-5 text-denim" />
                   )}
                 </span>
                 <span className="text-sm text-ink-soft">

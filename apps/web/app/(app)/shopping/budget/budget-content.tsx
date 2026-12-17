@@ -174,7 +174,7 @@ function Rows({
               <Link
                 href={`/shopping/${row.id}/edit`}
                 className={cn(
-                  "rounded text-sm font-medium text-indigo underline underline-offset-4",
+                  "rounded text-sm font-medium text-denim underline underline-offset-4",
                   focusRing,
                 )}
               >
