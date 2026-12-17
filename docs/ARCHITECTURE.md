@@ -2,12 +2,12 @@
 
 ## Shape
 
-One repository, two apps, one database.
+One repository, one API, one database, and three ways in: the website, and the Android and iPhone apps (from M15), which are one Expo codebase. Every feature lives in the API, so each front end only shows it (D68).
 
 ```
-Browser
-   |
-   v
+Browser                                      Phone apps (Android, iPhone; M15)
+   |                                             |
+   v                                             |  direct, token in a header
 Next.js on Vercel  ---- /api/* proxied ---->  FastAPI on Render
 (pages, components)                          |        |         |
                                              v        v         v
@@ -73,6 +73,8 @@ Not used, on purpose: vector database, message queue, Redis, GraphQL, and LangCh
   - a **refresh token**: 256 random bits, sent only to `POST /api/v1/auth/refresh`, which swaps it for a new access token and a successor refresh token. Only hashes are stored. A replaced token used again, except by two requests within 30 seconds, signs its device out and is recorded as `security.refresh_reuse` (`services/tokens.py`).
 - Every API route depends on `current_user`, which verifies the access token and loads the user by primary key: no session lookup. An expired token gets 401 `token_expired`, and the browser refreshes. Routes never accept a user ID from the client.
 - **Sign in with Google** (M13): OpenID Connect's authorization code flow with PKCE, run by the backend (`api/google_sign_in.py`, `adapters/google_oidc.py`). `GET /auth/google/start` keeps a state, a nonce, and a PKCE verifier in a signed 10-minute cookie and sends the browser to Google. Google sends it back to `/api/v1/auth/google/callback` on the frontend's domain, which forwards it here, so the cookies stay first-party. The callback checks the state, exchanges the code, checks the ID token (RS256 against Google's keys; `aud` one of our client ids; `iss`; `exp`; the nonce), and signs the person in with the same tokens as a password log-in. Which account a Google account opens is in `services/google_accounts.py`: an address that matches is linked only when Google verified it, never to a demo, and an address we never confirmed loses its password and devices (account pre-hijacking). Redirects are built from `APP_URL`, never from the request's host. `GET /auth/providers` says which ways in work; `POST /auth/dev-login` exists only with `DEV_LOGIN_ENABLED`, which production refuses.
+- **The phone apps (M14, D70)** use the same tokens without cookies. They call the API directly (not through Vercel), sign in at `/api/v1/auth/app/{login,register,demo}`, get both tokens in the response body, keep the refresh token in the phone's secure storage, and send the access token as `Authorization: Bearer` (`api/deps.py`; a header wins over a cookie). They refresh and log out at `/auth/app/refresh` and `/auth/app/logout` with the refresh token in the body. The checks and rate limits are the website's own code, in the same buckets. The apps send `X-Requested-With` too, so the CSRF rule stays one rule for every client. The bearer scheme isn't declared in the OpenAPI schema (declaring it read as a breaking change on every route), so `/docs` has no "Authorize" button.
+- **Google in the apps (M14, D71)** follows RFC 8252: the app opens `/auth/google/start?client=app&return=…&challenge=…` in the system browser. The return address must be on `APP_RETURN_URLS` (Expo Go's `exp://` addresses only outside production, and only from this machine or the local network), and the challenge is the app's own PKCE S256 value, kept in the flow cookie. The callback sets no cookies; it sends the browser to the return address with a one-time code (`app_sign_in_codes`: only its hash, 60 seconds, once), or with `error=…`. The app swaps the code and its verifier at `POST /auth/app/google/exchange` for tokens, plus `new_account` and `password_removed`.
 - Logging out signs out the device; `POST /auth/logout-all` signs out every device; `GET /auth/devices` lists them and `DELETE /auth/devices/{id}` signs one out. An access token already issued keeps working until it expires, at most 15 minutes. A deleted account is refused at once.
 
 **Cookie and domain gotcha.** The frontend (Vercel) and backend (Render) live on different domains. A cookie set by the backend's domain would be a third-party cookie, which browsers block. So the browser only ever talks to the frontend's domain, and Next.js rewrites `/api/*` to the backend. The cookie is then first-party. This also removes CORS from the picture. Set it up in M0, before auth exists.
@@ -136,7 +138,8 @@ Every request carries an id (sent by the browser, or made by the API) that appea
 - Lists are paginated with `limit` and `cursor`.
 - Errors use one shape: `{ "error": { "code": "item_not_found", "message": "...", "fields": {...} } }`.
 - Times in UTC ISO 8601; dates as `YYYY-MM-DD`; money as integer paise plus a currency code.
-- **`/api/v1` only grows (M14).** Phone apps keep an installed version for months, so add routes and fields, but never remove or rename one, or make an optional input required, while a supported app version uses it. CI compares each pull request's schema with the base branch's (`oasdiff breaking`) and fails on a breaking change. When something really has to go, raise the minimum app version first, then remove it in a pull request that says why; that pull request's red check is merged only with the owner's yes.
+- **`/api/v1` only grows (M14).** Phone apps keep an installed version for months, so add routes and fields, but never remove or rename one, or make an optional input required, while a supported app version uses it. CI compares each pull request's schema with the base branch's (`oasdiff breaking`) and fails on a breaking change. When something really has to go, raise the minimum app version first, then remove it in a pull request that says why; that pull request's red check is merged only with the owner's yes (D72).
+- **`GET /api/v1/app/config`** (public, cached 5 minutes) is what an app reads first: per platform, the minimum and latest version and the store link; whether Google, the stylist, and email are on; and an optional note. The values are Render settings (`APP_MIN_VERSION_*`, `APP_LATEST_VERSION_*`, `APP_STORE_URL_*`, `APP_MESSAGE`), so raising the minimum needs no deploy. An app below the minimum shows only "Update WearWise".
 
 ## Testing
 
@@ -161,6 +164,9 @@ wearwise/
       app/              routes
       components/       ui/ (primitives) and feature folders
       lib/              the website's api client (waking, refreshing), helpers
+    mobile/             (M15) the Android and iPhone apps: one Expo codebase builds both. Screens
+                        are shared; where a platform needs its own code, a file sits beside the
+                        shared one as name.android.tsx or name.ios.tsx, and Expo picks it per build
   packages/
     api-client/         the OpenAPI schema, the types made from it, and createClient (make api-types)
     tokens/             colours (light and dark), type scale, shadow; their contrast test. The website's
@@ -178,4 +184,4 @@ wearwise/
   pnpm-workspace.yaml
 ```
 
-`backend/` is Python and isn't part of the pnpm workspace; Render builds it from `rootDir: backend`.
+`backend/` is Python and isn't part of the pnpm workspace; Render builds it from `rootDir: backend`. It is the one back end for the website and both apps, which is why it stays at the top level rather than under `apps/`.

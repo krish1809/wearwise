@@ -36,6 +36,28 @@
         }
       }
     },
+    "/api/v1/app/config": {
+      "get": {
+        "tags": [
+          "app"
+        ],
+        "summary": "App Config",
+        "description": "What the app needs to know first: versions, features, and a note.",
+        "operationId": "app_config",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -9417,6 +9439,34 @@
         ],
         "title": "AnalysisOut"
       },
+      "AppConfigOut": {
+        "properties": {
+          "platforms": {
+            "$ref": "#/components/schemas/PlatformsOut"
+          },
+          "features": {
+            "$ref": "#/components/schemas/FeaturesOut"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platforms",
+          "features",
+          "message"
+        ],
+        "title": "AppConfigOut"
+      },
       "AppDemoRequest": {
         "properties": {
           "section": {
@@ -12413,6 +12463,29 @@
           "hex"
         ],
         "title": "FamilyOut"
+      },
+      "FeaturesOut": {
+        "properties": {
+          "google": {
+            "type": "boolean",
+            "title": "Google"
+          },
+          "stylist": {
+            "type": "boolean",
+            "title": "Stylist"
+          },
+          "email": {
+            "type": "boolean",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "google",
+          "stylist",
+          "email"
+        ],
+        "title": "FeaturesOut"
       },
       "FeedbackIn": {
         "properties": {
@@ -15633,6 +15706,66 @@
           "core"
         ],
         "title": "PlanPiece"
+      },
+      "PlatformOut": {
+        "properties": {
+          "min_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Version"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "store_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_version",
+          "latest_version",
+          "store_url"
+        ],
+        "title": "PlatformOut"
+      },
+      "PlatformsOut": {
+        "properties": {
+          "android": {
+            "$ref": "#/components/schemas/PlatformOut"
+          },
+          "ios": {
+            "$ref": "#/components/schemas/PlatformOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "android",
+          "ios"
+        ],
+        "title": "PlatformsOut"
       },
       "ProfileOut": {
         "properties": {

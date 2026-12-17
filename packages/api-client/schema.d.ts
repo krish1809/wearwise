@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/app/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Config
+         * @description What the app needs to know first: versions, features, and a note.
+         */
+        get: operations["app_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -2402,6 +2422,13 @@ export interface components {
             /** Engine Version */
             engine_version: string;
         };
+        /** AppConfigOut */
+        AppConfigOut: {
+            platforms: components["schemas"]["PlatformsOut"];
+            features: components["schemas"]["FeaturesOut"];
+            /** Message */
+            message: string | null;
+        };
         /** AppDemoRequest */
         AppDemoRequest: {
             /**
@@ -3348,6 +3375,15 @@ export interface components {
             /** Hex */
             hex: string | null;
         };
+        /** FeaturesOut */
+        FeaturesOut: {
+            /** Google */
+            google: boolean;
+            /** Stylist */
+            stylist: boolean;
+            /** Email */
+            email: boolean;
+        };
         /** FeedbackIn */
         FeedbackIn: {
             /**
@@ -4254,6 +4290,20 @@ export interface components {
             item: components["schemas"]["ItemBrief"];
             /** Core */
             core: boolean;
+        };
+        /** PlatformOut */
+        PlatformOut: {
+            /** Min Version */
+            min_version: string | null;
+            /** Latest Version */
+            latest_version: string | null;
+            /** Store Url */
+            store_url: string | null;
+        };
+        /** PlatformsOut */
+        PlatformsOut: {
+            android: components["schemas"]["PlatformOut"];
+            ios: components["schemas"]["PlatformOut"];
         };
         /** ProfileOut */
         ProfileOut: {
@@ -5316,6 +5366,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    app_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppConfigOut"];
                 };
             };
         };

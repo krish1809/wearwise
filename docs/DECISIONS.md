@@ -21,7 +21,7 @@ Format: what was decided, why, what was rejected, and when to revisit.
 
 **Why:** simple, revocable, and safe from script access. Proxying makes the cookie first-party and removes CORS.
 **Rejected:** JWT in local storage (readable by scripts, hard to revoke); a hosted auth service (less to learn, another dependency).
-**Revisit if:** a mobile app is added.
+**Revisit if:** a mobile app is added. (Revisited: D62 replaced the sessions, and D70 gives the phone apps the same tokens in a header.)
 
 ## D4. The engine is deterministic; the AI only explains and converses
 
@@ -139,7 +139,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 
 **Why:** a 256-bit random token in an httpOnly, SameSite=Lax cookie (Secure in production); the database keeps only its SHA-256, so a leaked database can't be turned back into logins, and no server secret is needed. Sessions last 30 days and slide forward at most once a day while used. Passwords use Argon2id with the library's defaults. An unknown email runs a dummy password check, so it takes as long as a wrong password, and both get the same message. State-changing requests need an `X-Requested-With` header (CSRF). Rate limits are counted in Postgres per time window (log in: 10 per email and 30 per IP every 15 minutes; register: 10 per IP an hour), so they survive restarts and deploys without Redis.
 **Rejected:** JWTs (can't be revoked without a deny list), in-memory rate limits (reset on every Render restart), a session secret (nothing for it to protect).
-**Revisit if:** the API is called directly by a mobile app, or traffic needs a dedicated rate-limit store.
+**Revisit if:** the API is called directly by a mobile app, or traffic needs a dedicated rate-limit store. (Revisited: D62 and D70.)
 
 ## D22. Logged-in pages: a cookie check at the edge, the real check in the API, the frame first
 
@@ -598,7 +598,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 ## D63. Sign in with Google: the API runs the flow, and a verified Google address takes over an unconfirmed account (M13)
 
 **Why:**
-- **The API owns the flow.** OpenID Connect's authorization code flow with PKCE, a state, and a nonce, kept in a signed 10-minute cookie. Google sends the browser back to the API's callback, through the website's `/api` forward, so the sign-in cookies stay first-party. Next.js has no auth code, which keeps the apps' path open (they'll send Google's ID token to the API, which checks it the same way).
+- **The API owns the flow.** OpenID Connect's authorization code flow with PKCE, a state, and a nonce, kept in a signed 10-minute cookie. Google sends the browser back to the API's callback, through the website's `/api` forward, so the sign-in cookies stay first-party. Next.js has no auth code, which keeps the apps' path open. (The apps use this same flow in the system browser, ending with a one-time code: D71.)
 - **Identities.** `auth_identities` links a provider's subject to a user, so Apple or another provider is one more row type, not a new column. `users.password_hash` is null for a Google-only account.
 - **The linking rule.** A Google sign-in finds the account by Google's subject first, then by email, and only if Google says the address is verified. If the account's own address was never confirmed, someone else may have registered it first, so linking removes the password and signs every device out. If the address was confirmed, linking keeps the password. A password can be added in Settings within 10 minutes of signing in, and Google can be disconnected only while a password remains.
 - **A Google-only account's password reset** sets a password: following the emailed link proves the person owns the mailbox, which is the same proof the account's email gives.
@@ -633,3 +633,49 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** the other two directions on the canvas; keeping ink buttons with a denim accent (two "primary" colours); clay as a button or link colour (too close to Skip).
 
 **Revisit if:** clay highlights start to spread beyond a few moments per screen, or a contrast check fails on a new pair.
+
+## D68. One repository for the website, both phone apps, and the API (M14)
+
+**Why:** an API change and every client that uses it land in one pull request, and the API's types are made once.
+- `apps/web` is the website, `apps/mobile` (from M15) holds both phone apps, and `packages/` holds what they share: `api-client` (the OpenAPI schema, its types, `createClient`) and `tokens` (colours, type scale, shadow, with their contrast test). One pnpm workspace and one lockfile.
+- `backend/` stays where it is: it is Python, isn't part of the workspace, and serves every client.
+- **No build tool** (Turborepo, Nx): the packages are TypeScript source compiled by each app (`transpilePackages` on the website), and a handful of packages doesn't need task caching.
+- The CI job names stay (`frontend` builds `apps/web`), because the ruleset on `main` requires them by name.
+
+**Rejected:** a separate repository per app (types copied and drifting, an API change spread over several pull requests); publishing the packages to npm (versioning work for packages with one consumer each).
+
+## D69. Expo for the Android and iPhone apps (M14)
+
+**Why:** one TypeScript codebase builds both phones, with the website's language and the shared packages. Expo's free tier covers what WearWise needs (checked 2026-12-17: 15 Android and 15 iPhone cloud builds a month, updates for up to 1,000 users, simulator builds with no Apple account), and Expo Go lets a phone run the app without a store. Screens are shared; where a platform needs its own code, a file sits beside the shared one as `name.android.tsx` or `name.ios.tsx`. Plain React Native styles read the shared tokens; NativeWind waits for its v5 release. The app starts on whichever SDK is stable when M15 begins.
+
+**Rejected:** two native codebases in Kotlin and Swift (everything written twice, and two new languages); Flutter (Dart, and nothing shared with the website); a PWA first (on iPhone it can't do push without being added to the home screen, nor widgets or sharing into the app; it stays an optional extra).
+
+**Revisit if:** something the apps need has no Expo module and a custom native module costs more than it saves.
+
+## D70. The phone apps send their token in a header, and have sign-in routes of their own (M14)
+
+**Why:** an app has no cookie jar to keep first-party, so it calls Render directly and sends `Authorization: Bearer <access token>`. Every route that takes the cookie takes the header too (`api/deps.py`; a header wins, and a bad header is refused even with a good cookie). `/api/v1/auth/app/{login,register,demo,refresh,logout,logout-all}` are thin routes over the website's own checks and `services/tokens.py`, with both tokens in the body and the same rate limits in the same buckets, so an app is no way around them. The app keeps the refresh token in the phone's secure storage and the access token in memory, and describes itself in the body (`WearWise 1.4.0 on Pixel 8 (Android)`) for the list of devices.
+- **The apps still send `X-Requested-With`.** A bearer token can't be forged by another site, so the header isn't needed against CSRF there; requiring it anyway keeps one rule for every client and every route, with no exception to get wrong.
+- **The bearer scheme isn't declared in the OpenAPI schema.** Declaring it made the breaking-change check report every protected route as newly closed to anonymous callers. The schema is unchanged, and `/docs` has no "Authorize" button.
+
+**Rejected:** cookies in the apps (a native cookie jar against Render's domain, and CSRF again); a separate token type for apps (two codes to keep secure); FastAPI's `HTTPBearer` (it declares the scheme; see above).
+
+## D71. Google in the apps: the system browser and a one-time code (M14)
+
+**Why:** RFC 8252's pattern for native apps, on the flow the website already uses (D63). The app opens `/auth/google/start?client=app&return=…&challenge=…` in the system browser, where the person may already be signed in to Google and the app can't see the password. The callback hands the app a one-time code at its return address instead of setting cookies, and the app swaps the code with its PKCE verifier for tokens.
+- **The code** is 256 random bits, works once, lasts 60 seconds, and only with the verifier whose challenge started the flow. Only its hash is stored, in `app_sign_in_codes`. "Works once" needs a record that it was used, so a signed token alone wasn't enough.
+- **Return addresses** come from `APP_RETURN_URLS` (`wearwise://auth/google`); Expo Go's `exp://` addresses work only outside production, and only from this machine or the local network.
+- **The known limit of custom schemes:** PKCE protects a flow the real app starts. If someone gets a person to open a start link carrying the attacker's own challenge, and an app the attacker installed on that phone has claimed `wearwise://`, that app could receive the code. The fix is a verified https return address (Android App Links, iOS Universal Links), which needs WearWise's own domain and is planned with M18's links that open the app. A confirmation page before handing over the code was considered and left out: new UI for a weaker fix.
+- This replaces D63's note that the apps would send Google's ID token to the API: that needs a second Google client per platform and a native sign-in library, and the system browser works on both phones with one route.
+
+**Rejected:** the app sending Google's ID token (two more Google clients, and a native library); an embedded web view (the app could read the Google password, and Google blocks it).
+
+**Revisit if:** the domain exists (move the return address to an App Link and a Universal Link), or the browser step feels slow on Android (Credential Manager).
+
+## D72. The API only grows, checked in CI, with a minimum app version as the way out (M14)
+
+**Why:** an installed app keeps calling the API it was built for, for months. So `/api/v1` adds routes and fields but never removes or renames one, or makes an optional input required, while a supported app version uses it. CI compares each pull request's OpenAPI schema with the base branch's (`oasdiff breaking`, failing on errors), so a breaking change can't merge by accident. When something has to go, `APP_MIN_VERSION_*` is raised first (`GET /app/config`; the app then shows only "Update WearWise"), and the removal follows in a pull request that says why, merged only with the owner's yes. The minimum lives in Render settings, so raising it needs no deploy.
+
+**Rejected:** `/api/v2` for each change (two APIs to keep); relying on care alone.
+
+**Revisit if:** the check's false alarms (some changes it calls breaking are safe for us) start costing more than they catch.

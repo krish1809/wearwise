@@ -14,6 +14,7 @@ from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+_VERSION = r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$"
 # Expo Go's address for the app's Google return, during development: the computer running the
 # app's bundle, on this machine or the local network, and an optional port.
 _EXPO_GO_RETURN = re.compile(r"exp://(?P<host>[A-Za-z0-9.-]+)(:[0-9]{1,5})?/--/auth/google")
@@ -138,6 +139,17 @@ class Settings(BaseSettings):
     # turns Google off for the apps, at once. Outside production, Expo Go's addresses
     # (exp://<host>:<port>/--/auth/google) are allowed too.
     app_return_urls: str = "wearwise://auth/google"
+    # What the phone apps read before anything else (GET /app/config, M14). Changing one on
+    # Render restarts the API, with no deploy. A version below the minimum must update first.
+    # Versions are like 1.4.0; store links stay empty until the apps are in the stores (M19).
+    app_min_version_android: str | None = Field(default=None, pattern=_VERSION)
+    app_min_version_ios: str | None = Field(default=None, pattern=_VERSION)
+    app_latest_version_android: str | None = Field(default=None, pattern=_VERSION)
+    app_latest_version_ios: str | None = Field(default=None, pattern=_VERSION)
+    app_store_url_android: str | None = Field(default=None, pattern=r"^https://")
+    app_store_url_ios: str | None = Field(default=None, pattern=r"^https://")
+    # A short note the apps show, such as planned downtime.
+    app_message: str | None = Field(default=None, max_length=300)
     # Development only: log in as any address with no password, for local work and the
     # end-to-end tests. Production refuses to start with it on.
     dev_login_enabled: bool = False
@@ -155,6 +167,16 @@ class Settings(BaseSettings):
         if url in self.app_returns:
             return True
         return not self.is_production and _expo_go_return(url)
+
+    @property
+    def google_for_apps(self) -> bool:
+        """Whether some address can take an app's code (Google itself must be set up too)."""
+        return bool(self.app_returns) or not self.is_production
+
+    @property
+    def email_set_up(self) -> bool:
+        """Whether email can go out. Outside production the console stands in for it."""
+        return not (self.is_production and self.email_provider == "console")
 
     @property
     def admins(self) -> frozenset[str]:
@@ -230,6 +252,23 @@ class Settings(BaseSettings):
         if self.dev_login_enabled and self.is_production:
             raise ValueError("DEV_LOGIN_ENABLED isn't allowed in production")
         return self
+
+    @field_validator(
+        "app_min_version_android",
+        "app_min_version_ios",
+        "app_latest_version_android",
+        "app_latest_version_ios",
+        "app_store_url_android",
+        "app_store_url_ios",
+        "app_message",
+        mode="before",
+    )
+    @classmethod
+    def empty_is_unset(cls, value: object) -> object:
+        # An empty variable on Render or in .env means "not set".
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("s3_endpoint_url")
     @classmethod

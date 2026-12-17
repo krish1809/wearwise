@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from app.api import (
     account,
     agents_admin,
+    app_config,
     auth,
     auth_app,
     brand_notes,
@@ -33,10 +34,11 @@ from app.api import (
 from app.api.deps import require_requested_with, write_budget
 
 api_router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_requested_with)])
-# Open to anyone: the health check, logging in and out (from the apps and with Google too, and
-# the links sent by email to confirm an address or set a new password), and the browser's error
-# reports (each with its own limits).
+# Open to anyone: the health check, what the phone apps read first, logging in and out (from the
+# apps and with Google too, and the links sent by email to confirm an address or set a new
+# password), and the browser's error reports (each with its own limits).
 api_router.include_router(health.router)
+api_router.include_router(app_config.router)
 api_router.include_router(auth.router)
 api_router.include_router(auth_app.router)
 api_router.include_router(google_sign_in.router)
