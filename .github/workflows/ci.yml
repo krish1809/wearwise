@@ -63,17 +63,17 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint
@@ -115,20 +115,20 @@ jobs:
           enable-cache: true
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: uv sync --locked
         working-directory: backend
       - run: pnpm install --frozen-lockfile
-        working-directory: frontend
+        working-directory: apps/web
       - run: make api-types
       - name: Generated files are committed
         run: |
-          git diff --exit-code -- frontend/lib/api || {
+          git diff --exit-code -- apps/web/lib/api || {
             echo "::error::The API types are out of date. Run 'make api-types' and commit the result."
             exit 1
           }
@@ -170,16 +170,16 @@ jobs:
           enable-cache: true
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: uv sync --locked
         working-directory: backend
       - run: pnpm install --frozen-lockfile
-        working-directory: frontend
+        working-directory: apps/web
       - name: Database
         working-directory: backend
         run: uv run alembic upgrade head && uv run python -m scripts.agent_setup && uv run python -m scripts.seed_reference
@@ -187,7 +187,7 @@ jobs:
         working-directory: backend
         run: uv run uvicorn app.main:app --port 8000 > api.log 2>&1 &
       - name: Build and start the website
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm build && (pnpm start > web.log 2>&1 &)
       - name: Wait for both
         run: |
@@ -197,15 +197,15 @@ jobs:
           done
           exit 1
       - run: pnpm exec playwright install --with-deps chromium
-        working-directory: frontend
+        working-directory: apps/web
       - run: pnpm e2e
-        working-directory: frontend
+        working-directory: apps/web
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: e2e-report
           path: |
-            frontend/playwright-report
+            apps/web/playwright-report
             backend/api.log
-            frontend/web.log
+            apps/web/web.log
           retention-days: 7

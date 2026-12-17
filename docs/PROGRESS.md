@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-17
 - **Current milestone:** M14, the monorepo and an API for apps: the website moves to `apps/web`, shared packages for the API types and the design tokens, the new Denim and clay colours (D67), and sign-in routes for the Android and iPhone apps (M15 to M19 follow). The plan was approved on 2026-12-17. M13 stays open for the domain and the hand checks (below); Google sign-in is live since 2026-12-17.
-- **Current slice:** the Denim and clay colours recorded in `docs/DESIGN_SYSTEM.md` and D67 (`m14-design-direction`); next, M14 slice 1, the move to `apps/web` (`m14-monorepo`). The website switches colours in M14 slice 5.
+- **Current slice:** M14 slice 1, the website moved to `apps/web` in one pnpm workspace (`m14-monorepo`); after it merges, Vercel's Root Directory changes to `apps/web`. Done before it: the Denim and clay colours in `docs/DESIGN_SYSTEM.md` and D67 (#23). The website switches colours in M14 slice 5.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.

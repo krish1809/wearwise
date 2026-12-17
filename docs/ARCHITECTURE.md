@@ -155,10 +155,12 @@ Test logic heavily and test glue lightly. Don't chase a coverage number.
 
 ```
 wearwise/
-  frontend/
-    app/                routes
-    components/         ui/ (primitives) and feature folders
-    lib/                api client, generated types, helpers
+  apps/
+    web/                the website (Next.js; Vercel's Root Directory)
+      app/              routes
+      components/       ui/ (primitives) and feature folders
+      lib/              api client, generated types, helpers
+  packages/             shared TypeScript packages (from M14)
   backend/
     app/                see module list above
     alembic/            migrations
@@ -168,4 +170,8 @@ wearwise/
   docs/
   docker-compose.yml
   .env.example
+  package.json          the pnpm workspace root (apps/*, packages/*), one lockfile
+  pnpm-workspace.yaml
 ```
+
+`backend/` is Python and isn't part of the pnpm workspace; Render builds it from `rootDir: backend`.

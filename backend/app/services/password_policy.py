@@ -1,6 +1,6 @@
 """The rules a new password must meet."""
 
-# The sign-up form checks the same number (frontend/lib/auth.ts).
+# The sign-up form checks the same number (apps/web/lib/auth.ts).
 MIN_LENGTH = 12
 
 
