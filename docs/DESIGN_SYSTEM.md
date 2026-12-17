@@ -4,51 +4,58 @@ The visual direction for WearWise. M1 turns this into tokens and components, wit
 
 ## Direction
 
-**A photo studio backdrop, not a shop window.** The clothes are the only colourful thing on the screen. Everything else is the pale grey paper a stylist lays garments on: quiet, even, slightly cool. The usability comes from shopping apps (photo grids, filter chips, sort, sticky filters); the look does not. No sale banners, no brand colours shouting, no carousels.
+**A photo studio backdrop, not a shop window.** The clothes are the most colourful thing on the screen. Everything else is warm off-white, like unbleached cotton a stylist lays garments on: quiet, even, warm. The usability comes from shopping apps (photo grids, filter chips, sort, sticky filters); the look does not. No sale banners, no brand colours shouting, no carousels.
 
 It should feel light and calm, and equally at home showing a sherwani, a hoodie, or a saree. Nothing in the chrome should read as menswear or womenswear.
+
+**Denim and clay (D67, chosen 2026-12-17).** Deep denim blue for everything you can tap, and a clay accent for the few moments that matter. The website and the phone apps use the same values, from the shared tokens. The website switches to them in M14's Denim and clay slice; until that merges, it still shows the earlier grey-and-indigo palette (D18, D48).
 
 ## Colour
 
 | Token | Hex | Use |
 |---|---|---|
-| `paper` | `#F4F5F3` | Page background |
+| `paper` | `#F7F4EF` | Page background ("cotton") |
 | `surface` | `#FFFFFF` | Cards, sheets, inputs |
-| `tile` | `#E8EAE7` | Behind every garment photo |
-| `line` | `#D9DCD8` | Dividers and card edges (decorative; never the only cue) |
-| `line-strong` | `#858A91` | Borders of inputs and selects: 3.5:1 on `surface`, 3.2:1 on `paper` |
-| `ink` | `#1B1D20` | Text, primary buttons |
-| `ink-soft` | `#5A5F66` | Secondary text |
-| `indigo` | `#2C3A82` | Links, selected states, focus ring, active tab |
+| `tile` | `#ECE7DF` | Behind every garment photo ("linen") |
+| `line` | `#E2DCD3` | Dividers and card edges (decorative; never the only cue) |
+| `line-strong` | `#8C857B` | Borders of inputs and selects: 3.7:1 on `surface`, 3.3:1 on `paper` |
+| `ink` | `#1C1E26` | Text |
+| `ink-soft` | `#5E5A55` | Secondary text |
+| `denim` | `#2B3F8F` | Primary buttons, links, selected states, focus ring, active tab |
+| `clay` | `#A84A28` | Highlights only: today's outfit, a new pick, a streak |
+| `clay-tint` | `#FBEDE6` | The background of a clay highlight |
 | `buy` | `#1F7A4D` | Buy verdict, success |
 | `consider` | `#8A5A00` | Consider verdict, warnings |
 | `skip` | `#B3261E` | Skip verdict, errors, destructive actions |
 
-Measured contrast: `ink` on `paper` 15.4:1, `ink-soft` on `paper` 5.9:1, `indigo` on `surface` 10.3:1, verdict colours on `surface` all above 5:1. All pass WCAG AA for body text.
+Measured contrast (WCAG 2.2): `ink` on `paper` 15.2:1, `ink-soft` on `paper` 6.2:1, `denim` on `paper` 8.7:1, `on-ink` on `denim` 9.5:1, `clay` on `paper` 5.2:1 and on `clay-tint` 5.0:1, verdict colours on `surface` all above 5:1. All pass AA for body text.
 
 Rules:
-- One accent. Indigo marks what is selected or clickable. It is the colour of indigo dye and denim, and it is not any retailer's brand colour.
-- Primary buttons are `ink` with `on-ink` text. Indigo is not a button fill.
+- **Denim is what you can tap.** Primary buttons are `denim` with `on-ink` text; links, selected chips, the focus ring, and the active tab are denim.
+- **Clay is for highlights only,** and rare: about 60% warm neutrals, 30% ink and surfaces, 10% denim and clay together, with clay under a fifth of that 10%. Clay text sits on `clay-tint` or a plain surface. It is never a button, a link, a verdict, or an error, so it can't be mistaken for `skip`, which is also a warm red.
+- **Why these two:** denim and clay sit opposite each other on the colour wheel, so a little clay stands out against the blue without a second loud colour. Warm neutrals flatter skin tones and fabric photos more than cold greys do. Denim is the colour of the clothes themselves, not any retailer's brand colour.
 - Verdict colours appear only on verdicts and system messages, always with an icon or word, never colour alone.
-- No gradients. No coloured section backgrounds.
+- No gradients. No coloured section backgrounds (a clay highlight card is the one tinted block).
 - Depth comes from `tile` against `surface` against `paper`, not from shadows. One soft shadow is allowed, on floating layers only (dialogs, menus, the add button).
 
-Two more tokens carry text on filled shapes: `on-ink` (`#FFFFFF`; text and icons on an `ink` fill, such as a primary button) and `on-light` (`#1B1D20`; a tick on a light swatch). Never write `white` or `black` in a component; use these.
+Two more tokens carry text on filled shapes: `on-ink` (`#FFFFFF`; text and icons on a `denim`, `ink`, or verdict fill, such as a primary button) and `on-light` (`#1C1E26`; a tick on a light swatch). Never write `white` or `black` in a component; use these.
 
-### Dark theme (M10b, D48)
+### Dark theme (M10b, D48; colours D67)
 
-The same tokens with dark values, under `:root[data-theme="dark"]`. The account menu offers Like this device, Light, and Dark; the choice is kept in the browser and applied by a small script in the page head before anything paints, so a dark page never flashes light.
+The same tokens with dark values, under `:root[data-theme="dark"]` on the website and from the phone's setting in the apps. The account menu offers Like this device, Light, and Dark; on the website the choice is kept in the browser and applied by a small script in the page head before anything paints, so a dark page never flashes light.
 
 | Token | Dark | Token | Dark |
 |---|---|---|---|
-| `paper` | `#121417` | `ink` | `#ECEEF1` |
-| `surface` | `#1C1F23` | `ink-soft` | `#A7AEB8` |
-| `tile` | `#272B31` | `indigo` | `#AAB7FF` |
-| `line` | `#343941` | `buy` | `#5FCC95` |
-| `line-strong` | `#7D8590` | `consider` | `#E3B458` |
-| `on-ink` | `#121417` | `skip` | `#FF9086` |
+| `paper` | `#14151B` | `ink` | `#F1EEE9` |
+| `surface` | `#1D1F27` | `ink-soft` | `#B3ADA5` |
+| `tile` | `#272B31` | `denim` | `#9DB0FF` |
+| `line` | `#343941` | `clay` | `#F0A07E` |
+| `line-strong` | `#7D8590` | `clay-tint` | `#33241F` |
+| `on-ink` | `#14151B` | `buy` | `#5FCC95` |
+| | | `consider` | `#E3B458` |
+| | | `skip` | `#FF9086` |
 
-Primary buttons stay `ink` with `on-ink` text, so in dark they are light with dark text. A test (`frontend/app/theme.test.ts`) measures every text pair at 4.5:1 or more and every input edge at 3:1 or more, in both themes; a colour change that breaks one fails CI.
+`tile`, `line`, and `line-strong` keep their earlier dark values, which the design canvas didn't change, and `clay-tint` was chosen to pass contrast (clay on it 7.1:1, ink 12.8:1); all four can still be adjusted in the Denim and clay slice. Primary buttons are `denim` with `on-ink` text, so in dark they are light blue with dark text (8.8:1). A test measures every text pair at 4.5:1 or more and every input edge at 3:1 or more, in both themes; a colour change that breaks one fails CI.
 
 ## Type
 
@@ -130,7 +137,7 @@ Each component needs: default, hover, focus-visible, active, disabled, loading (
 
 ## Accessibility floor
 
-- Every interactive element reachable and usable by keyboard, with a visible indigo focus ring.
+- Every interactive element reachable and usable by keyboard, with a visible denim focus ring.
 - Every image has alt text built from the item's name, colour, and category.
 - Form fields have visible labels; errors are tied to their fields.
 - Colour is never the only signal.
