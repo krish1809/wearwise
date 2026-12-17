@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.google_oidc import FakeGoogle, pkce_challenge
-from app.core.config import get_settings
+from app.core.config import ConfigError, get_settings, load_settings
 from app.core.tokens import verify_flow_token
 from app.models import AppSignInCode, User
 from app.services import app_sign_in_codes, auth
@@ -157,6 +157,50 @@ def test_expo_go_may_return_only_outside_production(app: FastAPI, browser: TestC
     assert response.json()["error"]["code"] == "app_return_invalid"
     # The app's own address still works in production.
     assert start(browser, new_verifier()).status_code == 303
+
+
+@pytest.mark.parametrize(
+    "expo_go",
+    [
+        "exp://attacker.example/--/auth/google",
+        "exp://attacker.example:8081/--/auth/google",
+        "exp://8.8.8.8:8081/--/auth/google",
+        "exp://0.0.0.0:8081/--/auth/google",
+    ],
+)
+def test_expo_go_must_load_from_this_machine_or_the_local_network(
+    browser: TestClient, expo_go: str
+) -> None:
+    """Another host would serve its own bundle in Expo Go, and that bundle would get the code."""
+    response = start(browser, new_verifier(), expo_go)
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "expo_go",
+    [
+        "exp://localhost:8081/--/auth/google",
+        "exp://127.0.0.1:8081/--/auth/google",
+        "exp://10.0.2.2:8081/--/auth/google",
+        "exp://172.20.1.5/--/auth/google",
+    ],
+)
+def test_expo_go_on_the_local_network_works(browser: TestClient, expo_go: str) -> None:
+    assert start(browser, new_verifier(), expo_go).status_code == 303
+
+
+@pytest.mark.parametrize(
+    "entry", ["wearwise://auth/google?x=1", "wearwise://auth/google#x", "auth/google"]
+)
+def test_an_allowed_address_that_cant_take_the_code_stops_the_start(
+    monkeypatch: pytest.MonkeyPatch, entry: str
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/db")
+    monkeypatch.setenv("APP_RETURN_URLS", f"wearwise://auth/google,{entry}")
+
+    with pytest.raises(ConfigError, match="APP_RETURN_URLS"):
+        load_settings(env_file=None)
 
 
 def test_an_empty_list_turns_google_off_for_the_apps(app: FastAPI, browser: TestClient) -> None:
@@ -377,6 +421,24 @@ def test_linking_that_removed_a_password_says_so(
     body = exchange(phone, signed_in_code(browser, verifier), verifier).json()
 
     assert (body["new_account"], body["password_removed"]) == (False, True)
+
+
+def test_deleting_the_account_removes_its_codes(
+    browser: TestClient, phone: TestClient, db: Session
+) -> None:
+    verifier = new_verifier()
+    signed_in = exchange(phone, signed_in_code(browser, verifier), verifier).json()
+    assert db.scalar(select(func.count()).select_from(AppSignInCode)) == 1
+
+    deleted = phone.post(
+        "/api/v1/account/delete",
+        json={"confirm_email": "sam@example.com"},
+        headers={"Authorization": f"Bearer {signed_in['access_token']}"},
+    )
+
+    assert deleted.status_code == 204
+    db.expire_all()
+    assert db.scalar(select(func.count()).select_from(AppSignInCode)) == 0
 
 
 # Tidying
