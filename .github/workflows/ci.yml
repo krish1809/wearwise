@@ -133,6 +133,25 @@ jobs:
             echo "::error::The API types are out of date. Run 'make api-types' and commit the result."
             exit 1
           }
+      # Phones keep an installed app version for months, so /api/v1 only grows: a pull request may
+      # add routes and fields, but never remove or rename one, or make an input required. The
+      # schema is compared with the base branch's. Nothing is uploaded or commented.
+      - name: Base branch's API schema
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "$GITHUB_BASE_REF"
+          # Until packages/api-client reaches main, main keeps the schema at its old path.
+          git show "origin/$GITHUB_BASE_REF:packages/api-client/openapi.json" > base-openapi.json 2>/dev/null ||
+            git show "origin/$GITHUB_BASE_REF:apps/web/lib/api/openapi.json" > base-openapi.json
+      - name: No breaking API changes
+        if: github.event_name == 'pull_request'
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
+        with:
+          base: base-openapi.json
+          revision: packages/api-client/openapi.json
+          fail-on: ERR
+          review: "false"
+          github-token: ""
 
   e2e:
     name: End-to-end (journeys, accessibility, keyboard)

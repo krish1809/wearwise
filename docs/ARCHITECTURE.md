@@ -136,6 +136,7 @@ Every request carries an id (sent by the browser, or made by the API) that appea
 - Lists are paginated with `limit` and `cursor`.
 - Errors use one shape: `{ "error": { "code": "item_not_found", "message": "...", "fields": {...} } }`.
 - Times in UTC ISO 8601; dates as `YYYY-MM-DD`; money as integer paise plus a currency code.
+- **`/api/v1` only grows (M14).** Phone apps keep an installed version for months, so add routes and fields, but never remove or rename one, or make an optional input required, while a supported app version uses it. CI compares each pull request's schema with the base branch's (`oasdiff breaking`) and fails on a breaking change. When something really has to go, raise the minimum app version first, then remove it in a pull request that says why; that pull request's red check is merged only with the owner's yes.
 
 ## Testing
 
