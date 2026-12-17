@@ -2,19 +2,21 @@
 day old, photos never saved with anything, profile photos never finished or replaced, old
 error reports, old rate-limit counts, ended sessions, expired refresh tokens and the devices
 left without one, agent checkpoints left behind by a run that died (D59), records of emails
-sent more than 90 days ago, and links sent by email that have expired.
+sent more than 90 days ago, links sent by email that have expired, and the phone apps' one-time
+sign-in codes over a day old.
 
 Run when the server starts (the free server sleeps when idle, so it starts often) and safe to
 run any time: it only removes what has expired.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, Delete, delete, exists
 from sqlalchemy.orm import Session
 
 from app.models import (
+    AppSignInCode,
     EmailEvent,
     EmailToken,
     ErrorEvent,
@@ -25,6 +27,8 @@ from app.models import (
 from app.services import checkpoints, demo, mail, ops, photos, profile_photos, rate_limit
 
 BATCH = 500
+# The phone apps' sign-in codes last a minute; a day's rows help explain a problem.
+CODES_KEPT_FOR = timedelta(days=1)
 
 
 def tidy(db: Session, now: datetime) -> tuple[dict[str, int], list[str]]:
@@ -57,6 +61,9 @@ def tidy(db: Session, now: datetime) -> tuple[dict[str, int], list[str]]:
             db, delete(EmailEvent).where(EmailEvent.created_at < now - mail.KEPT_FOR)
         ),
         "expired email links": _deleted(db, delete(EmailToken).where(EmailToken.expires_at < now)),
+        "app sign-in codes": _deleted(
+            db, delete(AppSignInCode).where(AppSignInCode.created_at < now - CODES_KEPT_FOR)
+        ),
     }
     db.flush()
     return counts, keys + unsaved + leftovers

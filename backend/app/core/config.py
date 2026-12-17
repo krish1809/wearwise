@@ -4,6 +4,7 @@ Locally they come from the `.env` file at the repository root. On Render they ar
 dashboard, and real environment variables always win over the file.
 """
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,6 +13,8 @@ from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# Expo Go's address for the app's Google return, during development: a host, an optional port.
+_EXPO_GO_RETURN = re.compile(r"exp://[A-Za-z0-9.-]+(:[0-9]{1,5})?/--/auth/google")
 
 
 class ConfigError(RuntimeError):
@@ -114,6 +117,10 @@ class Settings(BaseSettings):
     # offered only when both are set.
     google_client_id: str | None = None
     google_client_secret: str | None = None
+    # Where Google sign-in may hand a phone app its one-time code (M14), comma-separated. Empty
+    # turns Google off for the apps, at once. Outside production, Expo Go's addresses
+    # (exp://<host>:<port>/--/auth/google) are allowed too.
+    app_return_urls: str = "wearwise://auth/google"
     # Development only: log in as any address with no password, for local work and the
     # end-to-end tests. Production refuses to start with it on.
     dev_login_enabled: bool = False
@@ -121,6 +128,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    def allows_app_return(self, url: str) -> bool:
+        """Whether Google sign-in may send a phone app's code to `url`."""
+        if url in {entry.strip() for entry in self.app_return_urls.split(",") if entry.strip()}:
+            return True
+        return not self.is_production and _EXPO_GO_RETURN.fullmatch(url) is not None
 
     @property
     def admins(self) -> frozenset[str]:

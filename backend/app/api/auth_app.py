@@ -24,7 +24,7 @@ from app.api.deps import CurrentUser, SessionDep, SettingsDep, StorageDep
 from app.api.errors import ApiError, error_responses
 from app.core.config import Settings
 from app.models.user import User
-from app.services import tokens
+from app.services import app_sign_in_codes, tokens
 
 router = APIRouter(prefix="/auth/app", tags=["auth"])
 
@@ -74,6 +74,18 @@ class AppRefreshToken(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=200)
 
 
+class AppGoogleExchange(BaseModel):
+    """The one-time code the browser handed the app at the end of Google sign-in, and the PKCE
+    verifier the app made at the start."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=200)
+    # RFC 7636: 43 to 128 of these characters.
+    verifier: str = Field(pattern=r"^[A-Za-z0-9._~-]{43,128}$")
+    device: AppDevice
+
+
 class AppTokens(BaseModel):
     access_token: str
     # Send it to /auth/app/refresh when the access token has expired (401 `token_expired`).
@@ -86,6 +98,14 @@ class AppTokens(BaseModel):
 
 class AppSignIn(AppTokens):
     user: UserOut
+
+
+class AppGoogleSignIn(AppSignIn):
+    # A new account: the app goes on to onboarding.
+    new_account: bool
+    # Linking removed the account's unconfirmed password: the app says so, and the person can
+    # set a new one.
+    password_removed: bool
 
 
 def _tokens(issued: tokens.Issued, settings: Settings) -> AppTokens:
@@ -142,6 +162,26 @@ def app_start_demo(
     signed_in = _sign_in(db, user, body.device, settings)
     storage.delete(stale)
     return signed_in
+
+
+@router.post(
+    "/google/exchange", response_model=AppGoogleSignIn, responses=error_responses(401, 403, 422)
+)
+def app_google_exchange(
+    body: AppGoogleExchange, db: SessionDep, settings: SettingsDep
+) -> AppGoogleSignIn:
+    """Swap the code from the end of Google sign-in, with the verifier, for tokens. A code works
+    once and for 60 seconds; an unknown, used, expired or mismatched one gets the same answer."""
+    redeemed = app_sign_in_codes.redeem(db, body.code, body.verifier, datetime.now(UTC))
+    if redeemed is None:
+        db.commit()  # a code tried with the wrong verifier stays used up
+        raise ApiError(401, "google_code_invalid", "Sign in with Google again.")
+    signed_in = _sign_in(db, redeemed.user, body.device, settings)
+    return AppGoogleSignIn(
+        **signed_in.model_dump(),
+        new_account=redeemed.new_account,
+        password_removed=redeemed.password_removed,
+    )
 
 
 @router.post("/refresh", response_model=AppTokens, responses=error_responses(401, 403, 422))

@@ -371,6 +371,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/app/google/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * App Google Exchange
+         * @description Swap the code from the end of Google sign-in, with the verifier, for tokens. A code works
+         *     once and for 60 seconds; an unknown, used, expired or mismatched one gets the same answer.
+         */
+        post: operations["app_google_exchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/app/refresh": {
         parameters: {
             query?: never;
@@ -444,7 +465,8 @@ export interface paths {
         /**
          * Start
          * @description Go to Google to sign in: a page visit, not a fetch. `next` is where to go afterwards, a
-         *     path on this site.
+         *     path on this site. A phone app sends `client=app`, its return address, and its PKCE
+         *     challenge instead, and gets a one-time code at that address.
          */
         get: operations["start"];
         put?: never;
@@ -465,7 +487,8 @@ export interface paths {
         /**
          * Callback
          * @description Where Google sends the browser back. Signs the person in and goes on to where they were
-         *     headed, onboarding for a new account, or Settings if the link removed an old password.
+         *     headed, onboarding for a new account, or Settings if the link removed an old password. For
+         *     a phone app, goes back to the app with a one-time code instead, and sets no cookies.
          */
         get: operations["callback"];
         put?: never;
@@ -2403,6 +2426,38 @@ export interface components {
             model: string;
             /** App Version */
             app_version: string;
+        };
+        /**
+         * AppGoogleExchange
+         * @description The one-time code the browser handed the app at the end of Google sign-in, and the PKCE
+         *     verifier the app made at the start.
+         */
+        AppGoogleExchange: {
+            /** Code */
+            code: string;
+            /** Verifier */
+            verifier: string;
+            device: components["schemas"]["AppDevice"];
+        };
+        /** AppGoogleSignIn */
+        AppGoogleSignIn: {
+            /** Access Token */
+            access_token: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /** Access Expires In */
+            access_expires_in: number;
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            user: components["schemas"]["UserOut"];
+            /** New Account */
+            new_account: boolean;
+            /** Password Removed */
+            password_removed: boolean;
         };
         /** AppLoginRequest */
         AppLoginRequest: {
@@ -6056,6 +6111,57 @@ export interface operations {
             };
         };
     };
+    app_google_exchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppGoogleExchange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppGoogleSignIn"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     app_refresh: {
         parameters: {
             query?: never;
@@ -6187,6 +6293,9 @@ export interface operations {
         parameters: {
             query?: {
                 next?: string | null;
+                client?: "web" | "app";
+                return?: string | null;
+                challenge?: string | null;
             };
             header?: never;
             path?: never;
@@ -6200,6 +6309,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

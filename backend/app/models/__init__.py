@@ -2,6 +2,7 @@
 
 from app.models.agents import AgentRun
 from app.models.app_meta import AppMeta
+from app.models.app_sign_in import AppSignInCode
 from app.models.auth_identity import AuthIdentity
 from app.models.base import Base
 from app.models.chat import AIUsage, ChatAction, ChatMessage, ChatThread
@@ -35,6 +36,7 @@ __all__ = [
     "AIUsage",
     "AgentRun",
     "AppMeta",
+    "AppSignInCode",
     "Archetype",
     "AuthIdentity",
     "Base",
