@@ -80,6 +80,13 @@ jobs:
         run: pnpm -r lint
       - name: Formatting
         run: pnpm -r format:check
+      - name: The design tokens' CSS matches packages/tokens
+        run: |
+          pnpm tokens
+          git diff --exit-code -- app/tokens.css || {
+            echo "::error::app/tokens.css is out of date. Run 'pnpm --filter web tokens' and commit the result."
+            exit 1
+          }
       - name: Type check
         run: pnpm -r typecheck
       - name: Tests
