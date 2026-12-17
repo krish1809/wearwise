@@ -145,5 +145,5 @@ Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token
 2. **Service** in `backend/app/services/`, with every query filtered by the current person.
 3. **Rules** (scoring, planning, analysis) in `backend/app/engine/` as plain functions with unit tests.
 4. **Route** in `backend/app/api/`, with tests, including one where a second person gets 404.
-5. `make api-types`, then the **page** in `frontend/app/` with the typed client in `frontend/lib/api/`.
+5. `make api-types`, then the **page** in `apps/web/app/` with the typed client in `apps/web/lib/api/`.
 6. `make check` and `make e2e` before opening a pull request. CI runs them too, and `main` deploys once they pass.

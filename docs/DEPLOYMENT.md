@@ -43,7 +43,7 @@ Paste both exactly as Neon gives them (`postgresql://...`); the backend adds the
 **3. Vercel (frontend)**
 
 1. Sign in with GitHub. **Add New > Project**, then import `wearwise`.
-2. Set **Root Directory** to `frontend`. Vercel detects Next.js and pnpm.
+2. Set **Root Directory** to `apps/web`. Vercel detects Next.js, and pnpm from the lockfile at the repository root. Keep "Include files outside the root directory in the Build Step" on (the default), since the workspace packages live outside it.
 3. Under **Environment Variables**, add `BACKEND_URL` with the Render URL from step 2 (no trailing slash), for Production and Preview.
 4. Also add `NEXT_PUBLIC_BACKEND_WAKE_URL` with the same Render URL, for Production and Preview. The browser calls it once, only to wake a sleeping backend (D61).
 5. Deploy. If `BACKEND_URL` is missing, the build stops with a message naming it.

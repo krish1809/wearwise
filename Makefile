@@ -9,12 +9,12 @@ help: ## List the commands
 setup: ## Install dependencies and create .env from .env.example
 	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
 	cd backend && uv sync
-	cd frontend && pnpm install
+	pnpm install
 
 dev: migrate ## Run the API on :8000 and the web app on :3000 (Ctrl+C stops both)
 	@trap 'kill 0' EXIT; \
 	(cd backend && uv run uvicorn app.main:app --reload --port 8000) & \
-	(cd frontend && pnpm dev) & \
+	(cd apps/web && pnpm dev) & \
 	wait
 
 db-up: ## Start the local Postgres container
@@ -51,38 +51,38 @@ migration: db-up ## Create a migration from model changes: make migration m="add
 
 test: db-up ## Run the backend and frontend tests
 	cd backend && uv run pytest
-	cd frontend && pnpm test
+	cd apps/web && pnpm test
 
 lint: ## Check lint and formatting
 	cd backend && uv run ruff check . && uv run ruff format --check .
-	cd frontend && pnpm lint && pnpm format:check
+	cd apps/web && pnpm lint && pnpm format:check
 
 format: ## Fix formatting and auto-fixable lint
 	cd backend && uv run ruff format . && uv run ruff check --fix .
-	cd frontend && pnpm format
+	cd apps/web && pnpm format
 
 typecheck: ## Run the type checkers
 	cd backend && uv run mypy
-	cd frontend && pnpm typecheck
+	cd apps/web && pnpm typecheck
 
 api-types: ## Regenerate the frontend's API types after changing a route
-	cd backend && uv run python -m scripts.export_openapi ../frontend/lib/api/openapi.json
-	cd frontend && pnpm gen:api
+	cd backend && uv run python -m scripts.export_openapi ../apps/web/lib/api/openapi.json
+	cd apps/web && pnpm gen:api
 
 build: ## Production build of the web app
-	cd frontend && pnpm build
+	cd apps/web && pnpm build
 
 check: lint typecheck test build ## Everything CI runs
 
 e2e: ## End-to-end tests in a browser, against a running app (make dev first; E2E_BASE_URL for another)
-	cd frontend && pnpm e2e
+	cd apps/web && pnpm e2e
 
 housekeeping: db-up ## Remove what has expired: old demo accounts, unsaved photos, old error reports
 	cd backend && uv run python -m scripts.housekeeping
 
 audit: ## Check the packages the live app runs on for known vulnerabilities
 	cd backend && uv export --format requirements-txt --no-dev --locked --no-emit-project | uvx pip-audit --disable-pip --no-deps -r /dev/stdin
-	cd frontend && pnpm audit --prod
+	cd apps/web && pnpm audit --prod
 
 trend-scout: db-up ## Run the Trend Scout once on the local database (needs SEARCH_PROVIDER and AI_PROVIDER)
 	cd backend && uv run python -m app.jobs.trend_scout

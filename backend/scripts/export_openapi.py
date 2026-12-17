@@ -1,6 +1,6 @@
 """Write the API's OpenAPI schema to a file, so the frontend's types can be generated from it.
 
-Usage: uv run python -m scripts.export_openapi ../frontend/lib/api/openapi.json
+Usage: uv run python -m scripts.export_openapi ../apps/web/lib/api/openapi.json
 """
 
 import json
