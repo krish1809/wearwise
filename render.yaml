@@ -83,3 +83,20 @@ services:
       # only during a key rotation (docs/DEPLOYMENT.md).
       - key: JWT_SIGNING_KEY
         sync: false
+      # What the phone apps read first (GET /api/v1/app/config, M14). All optional: versions
+      # like 1.4.0, store links once the apps are in the stores, and a short note to show.
+      # Changing one restarts the API; no deploy is needed.
+      - key: APP_MIN_VERSION_ANDROID
+        sync: false
+      - key: APP_MIN_VERSION_IOS
+        sync: false
+      - key: APP_LATEST_VERSION_ANDROID
+        sync: false
+      - key: APP_LATEST_VERSION_IOS
+        sync: false
+      - key: APP_STORE_URL_ANDROID
+        sync: false
+      - key: APP_STORE_URL_IOS
+        sync: false
+      - key: APP_MESSAGE
+        sync: false

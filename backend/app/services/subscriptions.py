@@ -49,14 +49,13 @@ def state(db: Session, user: User, now: datetime) -> State:
     profile = profiles.get_or_create_profile(db, user)
     settings = get_settings()
     allowed = settings.email_allowed
-    not_set_up = settings.is_production and settings.email_provider == "console"
     return State(
         on=is_on(user, profile),
         waiting_for_confirmation=email_tokens.waiting(db, user, "confirm_email", now),
         weekday=profile.digest_weekday,
         email=user.email,
         confirmed=user.email_verified_at is not None,
-        preview_only=not_set_up or (bool(allowed) and user.email not in allowed),
+        preview_only=not settings.email_set_up or (bool(allowed) and user.email not in allowed),
     )
 
 

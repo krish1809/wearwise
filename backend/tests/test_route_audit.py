@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 # The only routes anyone may call without logging in.
 PUBLIC = {
     ("GET", "/api/v1/health"),
+    # What the phone apps read first: the same for everyone.
+    ("GET", "/api/v1/app/config"),
     ("POST", "/api/v1/auth/register"),
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/logout"),
