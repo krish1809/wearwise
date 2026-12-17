@@ -370,6 +370,21 @@ Added on 2026-10-21 at the owner's request, after M11: agents that work on a sch
 
 ---
 
+## M14 to M19. The Android and iPhone apps
+
+One Expo codebase for both phones, in `apps/mobile`, on the same API as the website (D68, D69). Native apps come now instead of after a PWA, which stays an optional extra.
+
+- **M14. Monorepo and an API for apps.** The website moves to `apps/web`; the API types and the design tokens become shared packages; CI fails on a breaking API change (D72); the website takes the Denim and clay colours (D67); the API accepts tokens in a header and has sign-in routes for apps, Google through the system browser (D70, D71), and `/app/config`.
+- **M15. The core on phones.** The app's scaffold, theme, and primitives; signing in and onboarding; Home; the wardrobe with the camera and photo picker; Settings, with account deletion; end-to-end tests on an Android emulator and an iPhone simulator in CI.
+- **M16. Outfits and planning.** The Outfit Studio, suggestions, the wear log, and My Week.
+- **M17. Shopping, insights, and the stylist.**
+- **M18. Only on phones.** Push notifications, sharing a link into "Should I buy this?", a home screen widget, app icon shortcuts, and links that open the app (these need WearWise's own domain).
+- **M19. Store release.** Sign in with Apple, the store listings and privacy forms, a closed test on Google Play, TestFlight and App Review. Paying for the store accounts is decided here (D60).
+
+**Learn:** React Native and Expo; secure storage on a phone; OAuth for native apps (RFC 8252); keeping an API compatible with installed apps; push notifications; store review.
+
+---
+
 ## After launch (stretch)
 
 Pick by interest, one at a time:
@@ -377,7 +392,6 @@ Pick by interest, one at a time:
 - Learned compatibility model trained on a public outfit dataset, compared against the rule engine.
 - Installable PWA with camera capture.
 - Background removal for item photos.
-- Native apps for Android and iOS, after the PWA, on the same API and tokens (D66).
 - Visual try-on, on a body photo the person chooses to add (D66).
 - Price-drop tracking (needs a live product source).
 - Repeat guard by social group.

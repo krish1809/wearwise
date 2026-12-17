@@ -34,6 +34,7 @@ WearWise is a personal wardrobe and styling web app. You catalogue what you own,
 ```mermaid
 flowchart LR
   B[Browser] --> W["Next.js on Vercel<br/>pages and components"]
+  M["Android and iPhone apps<br/>Expo, from M15"] -- "token in a header" --> A
   W -- "/api/* proxied (first-party cookie, no CORS)" --> A["FastAPI on Render<br/>routes → services → engine"]
   A --> P[("Postgres on Neon")]
   A --> S[("Photos in Backblaze B2<br/>private")]
@@ -127,7 +128,7 @@ Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token
 | Document | Contents |
 |---|---|
 | [Product spec](docs/PRODUCT_SPEC.md) | Features, pages, principles, definition of done |
-| [Roadmap](docs/ROADMAP.md) | Milestones M0 to M12 |
+| [Roadmap](docs/ROADMAP.md) | Milestones M0 to M19 (the phone apps are M14 to M19) |
 | [Architecture](docs/ARCHITECTURE.md) | Structure, auth, images, conventions |
 | [Data model](docs/DATA_MODEL.md) | Tables |
 | [Engine](docs/ENGINE.md) | Scoring, generation, planner |
@@ -146,4 +147,5 @@ Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token
 3. **Rules** (scoring, planning, analysis) in `backend/app/engine/` as plain functions with unit tests.
 4. **Route** in `backend/app/api/`, with tests, including one where a second person gets 404.
 5. `make api-types`, then the **page** in `apps/web/app/` with the typed client in `apps/web/lib/api/`.
+   From M15, the same feature also gets its **screen** in `apps/mobile/`, for both phones.
 6. `make check` and `make e2e` before opening a pull request. CI runs them too, and `main` deploys once they pass.
