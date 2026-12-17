@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from conftest import CSRF_HEADER
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -37,6 +38,9 @@ PUBLIC = {
 # from the mail provider's servers (RFC 8058). Its signed token guards it instead (D57).
 NO_HEADER = {("POST", "/api/v1/email/unsubscribe/one-click")}
 STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
+# The website's refresh route reads the refresh cookie, not an access token; the apps refresh
+# through their own route, with the refresh token in the body.
+COOKIE_ONLY = {("POST", "/api/v1/auth/refresh")}
 # A floor, so the checks can't pass by walking nothing.
 AT_LEAST = 90
 
@@ -84,6 +88,22 @@ def test_every_route_but_the_public_ones_needs_a_login(app: FastAPI, client: Tes
             open_routes.append(f"{method} {path}: {response.status_code}")
 
     assert open_routes == []
+
+
+def test_every_route_takes_the_access_token_in_a_header(app: FastAPI, sam: TestClient) -> None:
+    """The phone apps send `Authorization: Bearer` and no cookies (M14): no route may refuse
+    that as not logged in."""
+    token = sam.cookies["wearwise_access"]
+    refused = []
+    with TestClient(app, headers={**CSRF_HEADER, "Authorization": f"Bearer {token}"}) as app_client:
+        for method, path, operation in _routes(app):
+            if (method, path) in PUBLIC | COOKIE_ONLY:
+                continue
+            response = app_client.request(method, _filled(path, operation))
+            if response.status_code == 401:
+                refused.append(f"{method} {path}: {response.json()['error']['code']}")
+
+    assert refused == []
 
 
 def test_every_change_needs_the_csrf_header(app: FastAPI) -> None:

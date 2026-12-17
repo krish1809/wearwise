@@ -38,30 +38,57 @@ GoogleDep = Annotated[GoogleSignIn | None, Depends(get_google)]
 CheckpointerDep = Annotated[BaseCheckpointSaver[Any], Depends(get_checkpointer)]
 
 
+def _from_cookie(request: Request) -> bool:
+    """Whether the request is signed in by cookie (the website) rather than by header (the
+    apps). A request with the header is never read by its cookies."""
+    return "authorization" not in request.headers
+
+
+def _cleared(request: Request, settings: Settings) -> list[str]:
+    """Clear the cookies on a sign-in error, but only for a browser: an app holds no cookies."""
+    return auth_cookies.cleared(settings) if _from_cookie(request) else []
+
+
+def _access_token(request: Request, settings: Settings) -> str | None:
+    if _from_cookie(request):
+        return auth_cookies.access_token(request, settings)
+    scheme, _, token = request.headers["authorization"].partition(" ")
+    token = token.strip()
+    # Not FastAPI's HTTPBearer: it passes over a header it can't parse, and a broken header
+    # must be refused, not passed over for the cookie. The scheme isn't declared in the API
+    # schema either: the breaking-change check reads a new security requirement as breaking.
+    if scheme.lower() != "bearer" or not token:
+        raise ApiError(401, "token_invalid", "Log in again to continue.")
+    return token
+
+
 def get_access_claims(request: Request, settings: SettingsDep) -> AccessClaims:
-    """Who is signed in, and on which device, from the access token. No database: the
-    signature is the proof."""
-    token = auth_cookies.access_token(request, settings)
+    """Who is signed in, and on which device, from the access token: the `Authorization: Bearer`
+    header if the request has one (the apps), otherwise the cookie (the website). No database:
+    the signature is the proof."""
+    token = _access_token(request, settings)
     if not token:
         raise ApiError(401, "not_authenticated", "Log in to continue.")
     try:
         return verify_access_token(token)
     except TokenExpired as error:
-        # The browser swaps its refresh token for a new one and tries again.
+        # The client swaps its refresh token for a new one and tries again.
         raise ApiError(401, "token_expired", "Your sign-in needs renewing.") from error
     except TokenInvalid as error:
         raise ApiError(
             401,
             "token_invalid",
             "Log in again to continue.",
-            set_cookies=auth_cookies.cleared(settings),
+            set_cookies=_cleared(request, settings),
         ) from error
 
 
 CurrentClaims = Annotated[AccessClaims, Depends(get_access_claims)]
 
 
-def get_current_user(claims: CurrentClaims, db: SessionDep, settings: SettingsDep) -> User:
+def get_current_user(
+    request: Request, claims: CurrentClaims, db: SessionDep, settings: SettingsDep
+) -> User:
     """The signed-in user. Every route with user data depends on this. One read by primary key,
     so a deleted account is refused at once."""
     user = db.get(User, claims.user_id)
@@ -70,7 +97,7 @@ def get_current_user(claims: CurrentClaims, db: SessionDep, settings: SettingsDe
             401,
             "not_authenticated",
             "Log in to continue.",
-            set_cookies=auth_cookies.cleared(settings),
+            set_cookies=_cleared(request, settings),
         )
     return user
 
