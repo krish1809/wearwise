@@ -1,0 +1,43 @@
+import { Tabs } from "expo-router";
+import House from "lucide-react-native/icons/house";
+import Shirt from "lucide-react-native/icons/shirt";
+
+import { useTheme } from "../../src/theme";
+
+/**
+ * The signed-in app's tabs, as the website's phone tab bar. Outfits, My Week, Shopping and
+ * Insights join them as those screens arrive (M16, M17).
+ */
+export default function TabsLayout() {
+  const { colors, fonts } = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.denim,
+        tabBarInactiveTintColor: colors["ink-soft"],
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+        },
+        tabBarLabelStyle: { fontFamily: fonts.textMedium, fontSize: 12 },
+        sceneStyle: { backgroundColor: colors.paper },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Home",
+          tabBarIcon: ({ color, size }) => <House color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="wardrobe"
+        options={{
+          title: "Wardrobe",
+          tabBarIcon: ({ color, size }) => <Shirt color={color} size={size} />,
+        }}
+      />
+    </Tabs>
+  );
+}

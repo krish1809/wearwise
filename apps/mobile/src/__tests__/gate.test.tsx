@@ -4,7 +4,7 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
-import { useRouter } from "expo-router";
+import { Slot, useRouter } from "expo-router";
 import { Text } from "react-native";
 
 import { AuthGate } from "../auth/AuthGate";
@@ -53,7 +53,9 @@ function OnboardingStandIn() {
 // The real gate and router, with stand-in screens.
 const routes = {
   _layout: Layout,
-  index: () => <Text>Signed-in screen</Text>,
+  "(tabs)/_layout": () => <Slot />,
+  "(tabs)/index": () => <Text>Signed-in screen</Text>,
+  "item/[id]": () => <Text>Item screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
   login: () => <Text>Log-in screen</Text>,
@@ -132,4 +134,12 @@ test("someone who skipped onboarding can open it again from Home", async () => {
 
   expect(await screen.findByText("Onboarding screen")).toBeOnTheScreen();
   expect(router.getPathname()).toBe("/onboarding");
+});
+
+test("someone signed out can't open an item's page", async () => {
+  const router = await renderRouter(routes, { initialUrl: "/item/i1" });
+
+  expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/welcome");
+  expect(screen.queryByText("Item screen")).toBeNull();
 });

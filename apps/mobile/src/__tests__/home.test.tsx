@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
-import Home from "../../app/index";
+import Home from "../../app/(tabs)/index";
 import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";

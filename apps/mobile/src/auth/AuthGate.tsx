@@ -32,7 +32,7 @@ export function AuthGate() {
   const signedIn = state.status === "signed-in";
   // Until onboarding is finished or skipped, signing in picks it up again (as on the website).
   const onboarded = signedIn && state.user.onboarding_completed;
-  const start = !signedIn ? "welcome" : onboarded ? "index" : "onboarding";
+  const start = !signedIn ? "welcome" : onboarded ? "(tabs)" : "onboarding";
   return (
     <Stack
       screenOptions={{
@@ -42,7 +42,8 @@ export function AuthGate() {
     >
       {/* A blocked screen is replaced by the right start screen, in the same render. */}
       <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="item/[id]" />
       </Stack.Protected>
       {/* Open after it's done too, for Home's "Finish setup" once it was skipped. */}
       <Stack.Protected guard={signedIn} redirectTo={{ name: start }}>
