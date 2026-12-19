@@ -51,7 +51,11 @@ export function createAppFetch(
     if (response.status !== 401 || !retry) return response;
 
     const code = await errorCode(response);
-    if (code === "token_invalid") {
+    // A broken token, or an account that no longer exists (deleted on another phone).
+    if (
+      code === "token_invalid" ||
+      (code === "not_authenticated" && sentWith !== null)
+    ) {
       await endSession();
       return response;
     }
@@ -62,8 +66,9 @@ export function createAppFetch(
     if (!renewable) return response;
 
     // Another request may have renewed the sign-in while this one was on its way.
+    const now = currentAccessToken();
     const outcome =
-      currentAccessToken() !== sentWith ? "renewed" : await renew(inner);
+      now !== null && now !== sentWith ? "renewed" : await renew(inner);
     if (outcome === "renewed")
       return inner(withHeaders(retry, currentAccessToken()));
     // The renewal has told the listeners.

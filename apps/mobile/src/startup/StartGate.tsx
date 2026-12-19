@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { ActivityIndicator, Linking, View } from "react-native";
@@ -60,19 +61,24 @@ export function StartGate({
   const [phase, setPhase] = useState<Phase>({ kind: "starting" });
   const [attempt, setAttempt] = useState(0);
 
+  // Read once per run, so a new options object on each render can't restart the check.
+  const options = useRef(waitOptions);
+
   useEffect(() => {
-    let cancelled = false;
+    // Stops this run's requests and waiting when the gate goes away or "Try again" starts anew.
+    const controller = new AbortController();
+    const { signal } = controller;
     const show = (next: Phase) => {
-      if (!cancelled) setPhase(next);
+      if (!signal.aborted) setPhase(next);
     };
     (async () => {
       const slow = setTimeout(() => show({ kind: "waking" }), SLOW_MS);
-      let config = await fetchConfig(send);
+      let config = await fetchConfig(send, signal);
       clearTimeout(slow);
-      if (!config) {
+      if (!config && !signal.aborted) {
         show({ kind: "waking" });
-        if (await waitForApi(send, waitOptions))
-          config = await fetchConfig(send);
+        if (await waitForApi(send, { ...options.current, signal }))
+          config = await fetchConfig(send, signal);
       }
       if (!config) return show({ kind: "unreachable" });
       const platform = config.platforms[PLATFORM];
@@ -80,10 +86,8 @@ export function StartGate({
         return show({ kind: "update", storeUrl: platform.store_url });
       show({ kind: "ready", config });
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt, send, waitOptions]);
+    return () => controller.abort();
+  }, [attempt, send]);
 
   const tryAgain = useCallback(() => {
     setPhase({ kind: "starting" });

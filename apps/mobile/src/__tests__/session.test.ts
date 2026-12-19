@@ -1,8 +1,12 @@
+import { act, renderHook } from "@testing-library/react-native";
+import { Image } from "expo-image";
+
 import { createAppFetch } from "../api/client";
-import { photoSource } from "../api/photos";
+import { photoSource, usePhotoSource } from "../api/photos";
 import { refreshStore } from "../auth/refreshStore";
 import {
   currentAccessToken,
+  endSession,
   onSignedOut,
   REFRESH_PATH,
   resetSession,
@@ -143,4 +147,125 @@ test("a photo is fetched with the sign-in", async () => {
     headers: { Authorization: "Bearer access" },
     cacheKey: "photo-abc-thumb",
   });
+});
+
+test("a refresh that finishes after a sign-out doesn't sign the phone back in", async () => {
+  await startSession({ access_token: "old-access", refresh_token: "old" });
+  let answerRefresh: (response: Response) => void = () => {};
+  const send = createAppFetch((request) =>
+    isRefresh(request)
+      ? new Promise<Response>((resolve) => (answerRefresh = resolve))
+      : Promise.resolve(expired()),
+  );
+
+  const pending = send(new Request(`${API}/api/v1/items`));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await endSession();
+  answerRefresh(renewed());
+  const response = await pending;
+
+  expect(response.status).toBe(401);
+  expect(currentAccessToken()).toBeNull();
+  expect(await refreshStore.get()).toBeNull();
+});
+
+test("a request that finds the token expired after a refresh retries without another", async () => {
+  await startSession({ access_token: "old-access", refresh_token: "old" });
+  let answerFirst: (response: Response) => void = () => {};
+  let refreshes = 0;
+  const network = jest.fn((request: Request) => {
+    if (isRefresh(request)) {
+      refreshes += 1;
+      return Promise.resolve(renewed());
+    }
+    const auth = request.headers.get("Authorization");
+    if (auth === "Bearer new-access")
+      return Promise.resolve(json(200, { ok: true }));
+    if (request.url.endsWith("/slow"))
+      return new Promise<Response>((resolve) => (answerFirst = resolve));
+    return Promise.resolve(expired());
+  });
+  const send = createAppFetch(network);
+
+  const slow = send(new Request(`${API}/api/v1/slow`));
+  await send(new Request(`${API}/api/v1/fast`));
+  answerFirst(expired());
+
+  expect((await slow).status).toBe(200);
+  expect(refreshes).toBe(1);
+});
+
+test("a retried request still has its body", async () => {
+  await startSession({ access_token: "old-access", refresh_token: "old" });
+  const bodies: string[] = [];
+  const send = createAppFetch(async (request) => {
+    if (isRefresh(request)) return renewed();
+    bodies.push(await request.text());
+    return request.headers.get("Authorization") === "Bearer new-access"
+      ? json(200, {})
+      : expired();
+  });
+
+  await send(
+    new Request(`${API}/api/v1/items`, {
+      method: "POST",
+      body: '{"name":"Shirt"}',
+    }),
+  );
+
+  expect(bodies).toEqual(['{"name":"Shirt"}', '{"name":"Shirt"}']);
+});
+
+test("an account that no longer exists signs the phone out", async () => {
+  await startSession({ access_token: "access", refresh_token: "refresh" });
+  const signedOut = jest.fn();
+  onSignedOut(signedOut);
+  const send = createAppFetch(async () =>
+    json(401, { error: { code: "not_authenticated", message: "Log in" } }),
+  );
+
+  await send(new Request(`${API}/api/v1/items`));
+
+  expect(signedOut).toHaveBeenCalledTimes(1);
+  expect(await refreshStore.get()).toBeNull();
+});
+
+test("a locked phone that can't read its sign-in keeps it for later", async () => {
+  await startSession({ access_token: "old-access", refresh_token: "kept" });
+  const signedOut = jest.fn();
+  onSignedOut(signedOut);
+  const read = jest
+    .spyOn(refreshStore, "get")
+    .mockRejectedValueOnce(new Error("Keychain locked"));
+  const send = createAppFetch(async () => expired());
+
+  await expect(send(new Request(`${API}/api/v1/items`))).rejects.toThrow(
+    "Couldn't reach WearWise",
+  );
+  expect(signedOut).not.toHaveBeenCalled();
+  read.mockRestore();
+  expect(await refreshStore.get()).toBe("kept");
+});
+
+test("signing out clears cached photos", async () => {
+  const disk = jest.spyOn(Image, "clearDiskCache").mockResolvedValue(true);
+  const memory = jest.spyOn(Image, "clearMemoryCache").mockResolvedValue(true);
+  await startSession({ access_token: "access", refresh_token: "refresh" });
+  await endSession();
+  expect(disk).toHaveBeenCalled();
+  expect(memory).toHaveBeenCalled();
+  disk.mockRestore();
+  memory.mockRestore();
+});
+
+test("a photo on screen follows a renewed token", async () => {
+  await startSession({ access_token: "first", refresh_token: "refresh" });
+  const { result } = await renderHook(() => usePhotoSource("abc", "full"));
+  expect(result.current.headers).toEqual({ Authorization: "Bearer first" });
+
+  await act(async () => {
+    await startSession({ access_token: "second", refresh_token: "refresh" });
+  });
+
+  expect(result.current.headers).toEqual({ Authorization: "Bearer second" });
 });

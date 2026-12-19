@@ -3,7 +3,7 @@ import { Text } from "react-native";
 
 import { APP_VERSION } from "../api/config";
 import { StartGate } from "../startup/StartGate";
-import { isOlder, waitForApi } from "../startup/startup";
+import { fetchConfig, isOlder, waitForApi } from "../startup/startup";
 import { renderThemed } from "../test/render";
 
 function json(status: number, body: unknown): Response {
@@ -132,4 +132,39 @@ test("when the API stays asleep, the app says it couldn't reach WearWise", async
   expect(await screen.findByText("Couldn't reach WearWise")).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
   expect(screen.queryByText("The app")).not.toBeOnTheScreen();
+});
+
+/** A network that never answers, until the request is given up. */
+const hanging = jest.fn(
+  (request: Request) =>
+    new Promise<Response>((_, reject) =>
+      request.signal.addEventListener("abort", () =>
+        reject(new Error("Aborted")),
+      ),
+    ),
+);
+
+test("a check that never answers is given up at the deadline", async () => {
+  const started = Date.now();
+  expect(await waitForApi(hanging, { limitMs: 50 })).toBe(false);
+  expect(Date.now() - started).toBeLessThan(2_000);
+});
+
+test("reading the app's settings is given up after 15 seconds", async () => {
+  jest.useFakeTimers();
+  try {
+    const result = fetchConfig(hanging);
+    jest.advanceTimersByTime(15_000);
+    expect(await result).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("a stopped wait ends without checking again", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const send = jest.fn(async () => json(200, {}));
+  expect(await waitForApi(send, { signal: controller.signal })).toBe(false);
+  expect(send).not.toHaveBeenCalled();
 });

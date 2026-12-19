@@ -36,10 +36,43 @@ function fromTheApi(response: Response): boolean {
   return response.headers.has("x-request-id");
 }
 
-/** The app's settings from the API, or null when the API didn't answer. */
-export async function fetchConfig(send: Send): Promise<AppConfig | null> {
+// How long one request may take before the app stops waiting for it. A phone's networking has
+// no limit of its own, and a held or lost connection would otherwise never end.
+export const REQUEST_LIMIT_MS = 15_000;
+
+/** GET `path` from the API, given up after `limitMs` or when `signal` aborts. */
+async function get(
+  send: Send,
+  path: string,
+  limitMs: number,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, limitMs);
+  signal?.addEventListener("abort", stop);
   try {
-    const response = await send(new Request(`${API_URL}/api/v1/app/config`));
+    return await send(
+      new Request(`${API_URL}${path}`, { signal: controller.signal }),
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
+}
+
+/** The app's settings from the API, or null when the API didn't answer. */
+export async function fetchConfig(
+  send: Send,
+  signal?: AbortSignal,
+): Promise<AppConfig | null> {
+  try {
+    const response = await get(
+      send,
+      "/api/v1/app/config",
+      REQUEST_LIMIT_MS,
+      signal,
+    );
     if (!response.ok || !fromTheApi(response)) return null;
     return (await response.json()) as AppConfig;
   } catch {
@@ -53,11 +86,13 @@ export type WaitOptions = {
   maxDelayMs?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** Stops the wait, such as when the screen goes away. */
+  signal?: AbortSignal;
 };
 
 /**
- * Check health until the API answers, backing off from 3 to 10 seconds, for up to 90 seconds.
- * True when it's awake.
+ * Check health until the API answers, backing off from 3 to 10 seconds, for up to 90 seconds,
+ * each check given up after 15 seconds. True when it's awake.
  */
 export async function waitForApi(
   send: Send,
@@ -67,18 +102,27 @@ export async function waitForApi(
     maxDelayMs = 10_000,
     now = Date.now,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    signal,
   }: WaitOptions = {},
 ): Promise<boolean> {
   const deadline = now() + limitMs;
   let delay = firstDelayMs;
   for (;;) {
+    if (signal?.aborted) return false;
+    // No single check may run past the deadline.
+    const left = Math.max(deadline - now(), 1);
     try {
-      const response = await send(new Request(`${API_URL}/api/v1/health`));
+      const response = await get(
+        send,
+        "/api/v1/health",
+        Math.min(REQUEST_LIMIT_MS, left),
+        signal,
+      );
       if (response.ok && fromTheApi(response)) return true;
     } catch {
-      // Not reachable yet.
+      // Not reachable yet, or the check took too long.
     }
-    if (now() + delay > deadline) return false;
+    if (signal?.aborted || now() + delay > deadline) return false;
     await sleep(delay);
     delay = Math.min(delay * 1.5, maxDelayMs);
   }
