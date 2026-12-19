@@ -4,9 +4,9 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 2 on `m15-theme`: the app's theme (the shared tokens, both typefaces, light, dark or like the phone, saved) and its primitives (buttons, fields, select, chips, cards, photo tiles, sheet content, toasts, skeletons, empty and error states, and the outfit board), with a style guide screen in development builds only. Waiting for your design review. Merged: the app's scaffold and its `mobile` CI job (#31). Open: per-IP limits counted by an address callers can't choose (#30), waiting for `WEB_PROXY_SECRET` on Vercel and Render.
+- **Current slice:** M15 slice 3 on `m15-session`: the app's API client and sign-in session (the refresh token in the phone's secure storage, the access token only in memory, one shared refresh, signed out when a refresh is refused), photo addresses that carry the sign-in, and a start-up check ("Waking WearWise up" for up to 90 seconds while the free server starts; only "Update WearWise" below the minimum version). Merged today: the app's look and its style guide (#32, design approved on the owner's iPhone) and the API's own address, `api.wearwiseweb.me` (#33, D74). Open: per-IP limits counted by an address callers can't choose (#30), waiting for `WEB_PROXY_SECRET` on Vercel and Render.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
