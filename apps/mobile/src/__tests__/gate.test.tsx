@@ -1,0 +1,73 @@
+import { act, renderRouter, screen } from "expo-router/testing-library";
+import { Text } from "react-native";
+
+import { AuthGate } from "../auth/AuthGate";
+import { AuthProvider } from "../auth/AuthProvider";
+import { refreshStore } from "../auth/refreshStore";
+import { endSession, resetSession, startSession } from "../auth/session";
+import { ThemeProvider } from "../theme";
+
+const USER = {
+  id: "u1",
+  email: "sam@example.com",
+  name: "Sam Lee",
+  onboarding_completed: true,
+  is_demo: false,
+  created_at: "2026-12-19T10:00:00Z",
+  demo_ends_at: null,
+};
+
+function Layout() {
+  return (
+    <ThemeProvider initialPreference="light">
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+// The real gate and router, with stand-in screens.
+const routes = {
+  _layout: Layout,
+  index: () => <Text>Signed-in screen</Text>,
+  welcome: () => <Text>Welcome screen</Text>,
+  login: () => <Text>Log-in screen</Text>,
+  register: () => <Text>Register screen</Text>,
+  "forgot-password": () => <Text>Forgot screen</Text>,
+  "auth/google": () => null,
+  styleguide: () => <Text>Style guide</Text>,
+};
+
+beforeEach(async () => {
+  resetSession();
+  await refreshStore.clear();
+});
+
+test("someone signed out who opens the app lands on the welcome screen", async () => {
+  const router = await renderRouter(routes, { initialUrl: "/" });
+
+  expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/welcome");
+  expect(screen.queryByText("Signed-in screen")).toBeNull();
+});
+
+test("a signed-in person can't open the sign-in screens, and logging out goes back to them", async () => {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify(USER), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  ) as unknown as typeof globalThis.fetch;
+
+  const router = await renderRouter(routes, { initialUrl: "/login" });
+
+  expect(await screen.findByText("Signed-in screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/");
+
+  await act(() => endSession());
+
+  expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+});

@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 3 on `m15-session`: the app's API client and sign-in session (the refresh token in the phone's secure storage, the access token only in memory, one shared refresh, signed out when a refresh is refused), photo addresses that carry the sign-in, and a start-up check ("Waking WearWise up" for up to 90 seconds while the free server starts; only "Update WearWise" below the minimum version). Merged today: the app's look and its style guide (#32, design approved on the owner's iPhone) and the API's own address, `api.wearwiseweb.me` (#33, D74). Merged: per-IP limits counted by an address callers can't choose (#30, D73), with `WEB_PROXY_SECRET` on Vercel and Render. The stylist is switched on in production (the model provider's free tier, D60).
+- **Current slice:** M15 slice 4a on `m15-sign-in`: signing in on the phone. A welcome screen, log in, create an account, the demo (menswear or womenswear), Google through the system browser (D71, shown only when the API says Google works), forgot password, and log out. Signed-out people can open only the sign-in screens, and signed-in people can't open them. Next: 4b, the six onboarding steps. Merged today: deodorant left out of suggested outfits (#35, D75; its migration ran on Render and the smoke test passed). Merged earlier: the app's session (#34), its look (#32), the API's own address (#33, D74), and per-IP limits (#30, D73). The stylist is switched on in production.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,11 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-19, M15 slice 4a: signing in on the phone
+
+- Built: in `apps/mobile`, the screens `welcome`, `login`, `register`, `forgot-password` and a signed-in screen with Log out (Home replaces it in slice 5). `src/auth/AuthProvider.tsx` holds who is signed in. `src/auth/AuthGate.tsx` splits the screens with the router's `Stack.Protected` guards, each with a `redirectTo`. Google opens the website's `/api/v1/auth/google/start?client=app` in the system browser with a PKCE challenge (`src/auth/pkce.ts`), then exchanges the one-time code. On Android the return address also opens `app/auth/google.tsx`, which steps back. The wording and checks are the website's: 12-character passwords, the API's field errors under their fields, and the website's Google error messages. Also added: `Alert`, and a ref on `TextField` for the keyboard's Next key.
+- Checked: the app's lint, types and format are clean; 77 tests pass (57 before). They cover the PKCE challenge against Node's SHA-256, log-in, register and demo results, a dropped connection, forgot password, Google success, error and cancel, resuming a stored sign-in, a server fault at start (Try again, with the sign-in kept), log out, and the real router guard. Breaking the challenge encoding and the start-up fault check made 3 tests fail. `expo export` bundles Android and iOS; expo-doctor passes 20 of 20 checks.
 
 ### 2026-12-11, M13: fixes from reviewing the Google pull request (#20)
 

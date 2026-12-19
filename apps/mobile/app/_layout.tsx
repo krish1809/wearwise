@@ -1,8 +1,10 @@
-import { SplashScreen, Stack } from "expo-router";
+import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { AuthGate } from "../src/auth/AuthGate";
+import { AuthProvider } from "../src/auth/AuthProvider";
 import { Toaster } from "../src/components";
 import { StartGate } from "../src/startup/StartGate";
 import { ThemeProvider, useAppFonts, useTheme } from "../src/theme";
@@ -26,17 +28,14 @@ export default function RootLayout() {
 }
 
 function Screens() {
-  const { scheme, colors } = useTheme();
+  const { scheme } = useTheme();
   return (
     <>
       {/* Nothing opens until the API is awake and this version still works with it. */}
       <StartGate>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.paper },
-          }}
-        />
+        <AuthProvider>
+          <AuthGate />
+        </AuthProvider>
       </StartGate>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Toaster />
