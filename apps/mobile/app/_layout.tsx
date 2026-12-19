@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { Toaster } from "../src/components";
+import { StartGate } from "../src/startup/StartGate";
 import { ThemeProvider, useAppFonts, useTheme } from "../src/theme";
 
 // The splash screen stays up until the fonts are ready, so text never jumps between typefaces.
@@ -28,12 +29,15 @@ function Screens() {
   const { scheme, colors } = useTheme();
   return (
     <>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.paper },
-        }}
-      />
+      {/* Nothing opens until the API is awake and this version still works with it. */}
+      <StartGate>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.paper },
+          }}
+        />
+      </StartGate>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Toaster />
     </>
