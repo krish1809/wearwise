@@ -43,6 +43,12 @@ const nextConfig: NextConfig = {
   // Workspace packages are TypeScript source, compiled with this app.
   transpilePackages: ["@wearwise/api-client", "@wearwise/tokens"],
   cacheComponents: true,
+  experimental: {
+    // Requests to /api/* pass through proxy.ts, which keeps at most this much of a body. It
+    // sits above the API's own highest upload limit (MAX_UPLOAD_MB, at most 25), so the API
+    // decides what's too large and says so clearly.
+    proxyClientMaxBodySize: "26mb",
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -223,8 +223,9 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 
 - `WEB_PROXY_SECRET`: the same random value on **Vercel** (Production) and on **Render**. The website's server adds it to every request it forwards to the API (`apps/web/proxy.ts`). Only with it does the API count the visitor's address Vercel sends; every other caller is counted by Cloudflare's `CF-Connecting-IP`.
 - **Making one,** straight into a file only you can read: `mkdir -p ~/wearwise-secrets && openssl rand -base64 33 | tr -d '\n' > ~/wearwise-secrets/web-proxy-secret && chmod 600 ~/wearwise-secrets/web-proxy-secret`. Paste the file's one line into both dashboards, then delete the file.
-- **Without it** the site still works, but its visitors share the few addresses Vercel calls from, so one person's failed log-ins could make others wait. Set it on both before deploying code that relies on it; to change it, set the new value on both, then redeploy the website.
-- **Checking it,** without seeing any address: Render's request log lines show `ip_source` (`website`, `cloudflare`, or `connection`) for each rate-limited request.
+- **Without it** the site still works, but its visitors share the few addresses Vercel calls from, so one person's failed log-ins could make others wait. Set it on both before deploying code that relies on it.
+- **Changing it** without a gap: on Render, set `WEB_PROXY_SECRET` to `new,old` (both values, comma-separated); on Vercel, set the new value and redeploy; then on Render, set just the new value.
+- **Checking it,** without seeing any address: Render's request log lines show `ip_source` for each rate-limited request: `website` (the website's visitor), `cloudflare` (a direct caller), `unusable` (a Cloudflare header that wasn't a public address; these share one bucket), or `connection` (locally).
 
 ## The phone apps (M14)
 

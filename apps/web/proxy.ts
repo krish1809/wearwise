@@ -22,7 +22,8 @@ function forwardToApi(request: NextRequest) {
 // and come back afterwards. The API checks the token itself on every request; this only saves
 // loading a page that can't show anything.
 export function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith("/api/")) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
     return forwardToApi(request);
   }
   if (SIGNED_IN_COOKIES.some((name) => request.cookies.has(name))) {

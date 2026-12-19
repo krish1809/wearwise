@@ -78,4 +78,6 @@ it("removes a visitor's header while no secret is set", () => {
 it("never sends a request to the API off to log in", () => {
   expect(config.matcher).toContain("/api/:path*");
   expect(callApi().headers.get("location")).toBeNull();
+  const bare = proxy(new NextRequest("http://localhost:3000/api"));
+  expect(bare.headers.get("location")).toBeNull();
 });
