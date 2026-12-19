@@ -51,6 +51,8 @@ type Auth = {
   requestPasswordReset: (email: string) => Promise<Result>;
   logOut: () => Promise<void>;
   retry: () => void;
+  /** Onboarding was finished or skipped: the app moves on to Home. */
+  finishedOnboarding: () => void;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -277,6 +279,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const finishedOnboarding = useCallback(() => {
+    setState((current) =>
+      current.status === "signed-in"
+        ? {
+            status: "signed-in",
+            user: { ...current.user, onboarding_completed: true },
+          }
+        : current,
+    );
+  }, []);
+
   const retry = useCallback(() => {
     setState({ status: "checking" });
     setAttempt((n) => n + 1);
@@ -292,6 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestPasswordReset,
       logOut,
       retry,
+      finishedOnboarding,
     }),
     [
       state,
@@ -302,6 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestPasswordReset,
       logOut,
       retry,
+      finishedOnboarding,
     ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

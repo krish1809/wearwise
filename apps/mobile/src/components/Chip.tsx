@@ -10,6 +10,8 @@ type FilterChipProps = {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** A colour's own hex, shown as a small dot before the label (colour choices). */
+  swatch?: string | null;
 };
 
 /** A filter that toggles. Selected is denim with a tick, so colour isn't the only signal. */
@@ -18,6 +20,7 @@ export function FilterChip({
   selected,
   onPress,
   disabled = false,
+  swatch,
 }: FilterChipProps) {
   const { colors, radius, space } = useTheme();
   return (
@@ -42,6 +45,18 @@ export function FilterChip({
       ]}
     >
       {selected && <Check size={16} color={colors.denim} />}
+      {swatch && (
+        <View
+          style={{
+            width: 14,
+            height: 14,
+            borderRadius: 7,
+            backgroundColor: swatch,
+            borderWidth: 1,
+            borderColor: colors["line-strong"],
+          }}
+        />
+      )}
       <AppText variant="smallLabel" color={selected ? "denim" : "ink"}>
         {label}
       </AppText>

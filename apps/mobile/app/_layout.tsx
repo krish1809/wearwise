@@ -1,8 +1,10 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { queryClient } from "../src/api/query";
 import { AuthGate } from "../src/auth/AuthGate";
 import { AuthProvider } from "../src/auth/AuthProvider";
 import { Toaster } from "../src/components";
@@ -33,9 +35,11 @@ function Screens() {
     <>
       {/* Nothing opens until the API is awake and this version still works with it. */}
       <StartGate>
-        <AuthProvider>
-          <AuthGate />
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <AuthGate />
+          </AuthProvider>
+        </QueryClientProvider>
       </StartGate>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Toaster />

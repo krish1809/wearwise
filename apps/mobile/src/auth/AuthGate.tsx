@@ -7,7 +7,8 @@ import { useAuth } from "./AuthProvider";
 
 /**
  * The app's screens, split by whether someone is signed in. A signed-out person can only open
- * the sign-in screens; a signed-in person can't open them. When that changes (signing in,
+ * the sign-in screens; a signed-in person can't open them, and sees onboarding until it's
+ * finished or skipped. When that changes (signing in,
  * logging out, or the API ending the sign-in), the app moves to the right side at once.
  */
 export function AuthGate() {
@@ -29,6 +30,9 @@ export function AuthGate() {
     );
   }
   const signedIn = state.status === "signed-in";
+  // Until onboarding is finished or skipped, signing in picks it up again (as on the website).
+  const onboarded = signedIn && state.user.onboarding_completed;
+  const start = !signedIn ? "welcome" : onboarded ? "index" : "onboarding";
   return (
     <Stack
       screenOptions={{
@@ -36,11 +40,17 @@ export function AuthGate() {
         contentStyle: { backgroundColor: colors.paper },
       }}
     >
-      {/* A blocked screen is replaced by the start of the other side, in the same render. */}
-      <Stack.Protected guard={signedIn} redirectTo={{ name: "welcome" }}>
+      {/* A blocked screen is replaced by the right start screen, in the same render. */}
+      <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
         <Stack.Screen name="index" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn} redirectTo={{ name: "index" }}>
+      <Stack.Protected
+        guard={signedIn && !onboarded}
+        redirectTo={{ name: start }}
+      >
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn} redirectTo={{ name: start }}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />

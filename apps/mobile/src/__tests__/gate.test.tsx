@@ -1,8 +1,13 @@
-import { act, renderRouter, screen } from "expo-router/testing-library";
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+} from "expo-router/testing-library";
 import { Text } from "react-native";
 
 import { AuthGate } from "../auth/AuthGate";
-import { AuthProvider } from "../auth/AuthProvider";
+import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import { endSession, resetSession, startSession } from "../auth/session";
 import { ThemeProvider } from "../theme";
@@ -27,10 +32,20 @@ function Layout() {
   );
 }
 
+function OnboardingStandIn() {
+  const { finishedOnboarding } = useAuth();
+  return (
+    <Text accessibilityRole="button" onPress={finishedOnboarding}>
+      Onboarding screen
+    </Text>
+  );
+}
+
 // The real gate and router, with stand-in screens.
 const routes = {
   _layout: Layout,
   index: () => <Text>Signed-in screen</Text>,
+  onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
   login: () => <Text>Log-in screen</Text>,
   register: () => <Text>Register screen</Text>,
@@ -70,4 +85,26 @@ test("a signed-in person can't open the sign-in screens, and logging out goes ba
   await act(() => endSession());
 
   expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+});
+
+test("someone who hasn't finished or skipped onboarding picks it up, and can't open Home", async () => {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify({ ...USER, onboarding_completed: false }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  ) as unknown as typeof globalThis.fetch;
+
+  const router = await renderRouter(routes, { initialUrl: "/" });
+
+  expect(await screen.findByText("Onboarding screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/onboarding");
+  expect(screen.queryByText("Signed-in screen")).toBeNull();
+
+  // Finished or skipped: on to Home, and onboarding is closed.
+  await fireEvent.press(screen.getByText("Onboarding screen"));
+  expect(await screen.findByText("Signed-in screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/");
 });
