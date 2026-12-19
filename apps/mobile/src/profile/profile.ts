@@ -98,3 +98,10 @@ export function useDismissOnboardingReminder() {
     },
   });
 }
+
+/** Every field of a section set back to "not answered". */
+export function clearing(
+  fields: readonly (keyof ProfileChanges)[],
+): ProfileChanges {
+  return Object.fromEntries(fields.map((field) => [field, null]));
+}

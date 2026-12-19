@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 6b on `m15-item-form`: adding and editing items on the phone, with a photo from the camera or the gallery, shrunk on the phone and uploaded, its colour suggested, and the stylist's tagging when it's on. Next: slice 7, Settings. Merged: the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
+- **Current slice:** M15 slice 7a on `m15-settings`: Settings on the phone. The profile sections with Save and Clear answers, brand notes, the name, the theme, and Log out. Next: 7b, the account's sign-in parts (photo, sign-in methods, devices, the weekly email, deleting the account). Merged: adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,11 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 7a: Settings on the phone
+
+- Built: a Settings tab (`app/(tabs)/settings.tsx`) with the website's tabs: Profile (what you shop, sizes and fit, measurements), Style (occasions, style and colours), Budget, Brands, and Account. Each profile section is the same form as in onboarding, with Save and Clear answers; Clear has an Undo (`src/settings/SectionCard.tsx`). Brand notes are added, edited, and deleted after a confirm (`src/settings/BrandNotes.tsx`). The Account tab saves the name (blank clears it), shows the email, chooses the theme (like this device, light, or dark), and logs out; Log out left Home. Buttons can now carry a fuller spoken label, so "Edit" on a brand note reads as "Edit Uniqlo".
+- Checked: the app's lint, types and format are clean; 141 tests pass (134 before). They cover the tabs, a section saved, cleared and restored with Undo, brand notes (empty, the brand required, added, deleted only after the confirm), the name saved and cleared, Log out, the theme, and a profile that fails to load with Try again. Making Clear answers send nothing made a test fail. Both bundles build; expo-doctor passes 20 of 20 checks.
 
 ### 2026-12-20, M15 slice 6b: adding and editing items on the phone
 

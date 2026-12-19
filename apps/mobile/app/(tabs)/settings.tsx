@@ -1,0 +1,226 @@
+import { type ComponentRef, useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { type User, useAuth } from "../../src/auth/AuthProvider";
+import {
+  AppText,
+  Button,
+  Card,
+  ErrorState,
+  RadioGroup,
+  Skeleton,
+} from "../../src/components";
+import { useProfile, useReference } from "../../src/profile/profile";
+import { PROFILE_SECTIONS } from "../../src/profile/sections";
+import { BrandNotes } from "../../src/settings/BrandNotes";
+import { NameForm } from "../../src/settings/NameForm";
+import { SectionCard } from "../../src/settings/SectionCard";
+import {
+  type ThemePreference,
+  useTheme,
+  useThemePreference,
+} from "../../src/theme";
+
+// The website's settings tabs, and which profile sections each one shows.
+const TABS = [
+  {
+    value: "profile",
+    label: "Profile",
+    sections: ["about", "sizes", "measurements"],
+  },
+  { value: "style", label: "Style", sections: ["occasions", "style"] },
+  { value: "budget", label: "Budget", sections: ["budget"] },
+  { value: "brands", label: "Brands", sections: [] },
+  { value: "account", label: "Account", sections: [] },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "Like this device" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+/** Settings, as the website's: the profile sections, brand notes, and the account. */
+export default function SettingsScreen() {
+  const { colors, minTarget, space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { state } = useAuth();
+  const [tab, setTab] = useState<Tab>("profile");
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  if (state.status !== "signed-in") return null;
+  const current = TABS.find((t) => t.value === tab)!;
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          padding: space[4],
+          paddingTop: insets.top + space[3],
+          paddingBottom: space[5],
+          gap: space[4],
+          width: "100%",
+          maxWidth: 720,
+          alignSelf: "center",
+        }}
+      >
+        <AppText variant="heading" accessibilityRole="header">
+          Settings
+        </AppText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Settings sections"
+          contentContainerStyle={{ gap: space[1] }}
+        >
+          {TABS.map(({ value, label }) => {
+            const selected = value === tab;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  setTab(value);
+                  scroll.current?.scrollTo({ y: 0, animated: false });
+                }}
+                style={{
+                  minHeight: minTarget,
+                  justifyContent: "center",
+                  paddingHorizontal: space[2],
+                  borderBottomWidth: 2,
+                  borderBottomColor: selected ? colors.denim : "transparent",
+                }}
+              >
+                <AppText variant="label" color={selected ? "ink" : "ink-soft"}>
+                  {label}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {tab === "brands" ? (
+          <View style={{ gap: space[3] }}>
+            <AppText color="ink-soft">
+              Sizes differ between brands. Keep a note of what fits you at each
+              one, and how its quality and prices compare.
+            </AppText>
+            <BrandNotes />
+          </View>
+        ) : tab === "account" ? (
+          <AccountTab user={state.user} />
+        ) : (
+          <ProfileTab sectionIds={current.sections} />
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function ProfileTab({ sectionIds }: { sectionIds: readonly string[] }) {
+  const { space } = useTheme();
+  const profile = useProfile();
+  const reference = useReference();
+
+  if (profile.isError || reference.isError) {
+    return (
+      <ErrorState
+        title="Couldn't load your profile"
+        message="Check your connection and try again."
+        action={
+          <Button
+            label="Try again"
+            variant="secondary"
+            onPress={() => {
+              void profile.refetch();
+              void reference.refetch();
+            }}
+          />
+        }
+      />
+    );
+  }
+  if (!profile.data || !reference.data) {
+    return (
+      <View style={{ gap: space[3] }} accessibilityLabel="Loading">
+        <Skeleton height={192} rounded="card" />
+        <Skeleton height={192} rounded="card" />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: space[4] }}>
+      {PROFILE_SECTIONS.filter((section) =>
+        sectionIds.includes(section.id),
+      ).map((section) => (
+        <SectionCard
+          key={section.id}
+          section={section}
+          profile={profile.data}
+          reference={reference.data}
+        />
+      ))}
+    </View>
+  );
+}
+
+function AccountTab({ user }: { user: User }) {
+  const { space } = useTheme();
+  const { logOut } = useAuth();
+  const [theme, setTheme] = useThemePreference();
+  const [leaving, setLeaving] = useState(false);
+
+  return (
+    <View style={{ gap: space[4] }}>
+      <Card style={{ gap: space[3] }}>
+        <AppText variant="title" accessibilityRole="header">
+          Account
+        </AppText>
+        <NameForm user={user} />
+        <View style={{ gap: space[0] }}>
+          <AppText variant="smallLabel">Email</AppText>
+          <AppText>{user.email}</AppText>
+        </View>
+      </Card>
+
+      <Card style={{ gap: space[3] }}>
+        <AppText variant="title" accessibilityRole="header">
+          Theme
+        </AppText>
+        <RadioGroup
+          label="Theme"
+          options={THEMES}
+          value={theme}
+          onChange={(value) => setTheme(value as ThemePreference)}
+        />
+      </Card>
+
+      <View style={{ alignItems: "flex-start" }}>
+        <Button
+          label="Log out"
+          variant="secondary"
+          loading={leaving}
+          onPress={() => {
+            setLeaving(true);
+            // Signed out at once; the gate moves to Welcome.
+            logOut().catch(() => setLeaving(false));
+          }}
+        />
+      </View>
+    </View>
+  );
+}
