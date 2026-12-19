@@ -1,0 +1,34 @@
+import type { ImageSource } from "expo-image";
+import { useSyncExternalStore } from "react";
+
+import { currentAccessToken, onAccessToken } from "../auth/session";
+import { API_URL } from "./config";
+
+/**
+ * A photo of the signed-in person's, for `ItemPhoto` and `PhotoTile`. Photos are private, so the
+ * request carries the access token; anyone else's photo is a 404 (D65). The cache key leaves
+ * the token out, so a renewed token doesn't fetch the photo again.
+ */
+export function photoSource(
+  photoId: string,
+  size: "thumb" | "full",
+  token: string | null = currentAccessToken(),
+): ImageSource {
+  return {
+    uri: `${API_URL}/api/v1/photos/${encodeURIComponent(photoId)}/${size}`,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    cacheKey: `photo-${photoId}-${size}`,
+  };
+}
+
+/**
+ * `photoSource` for a screen: it renders again when the access token is renewed, so a photo
+ * that loads after 15 minutes carries the new token, not the expired one.
+ */
+export function usePhotoSource(
+  photoId: string,
+  size: "thumb" | "full",
+): ImageSource {
+  const token = useSyncExternalStore(onAccessToken, currentAccessToken);
+  return photoSource(photoId, size, token);
+}

@@ -4,9 +4,9 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-18
-- **Current milestone:** M14, the monorepo and an API for apps: the website moves to `apps/web`, shared packages for the API types and the design tokens, the new Denim and clay colours (D67), and sign-in routes for the Android and iPhone apps (M15 to M19 follow). The plan was approved on 2026-12-17. M13 stays open for the domain and the hand checks (below); Google sign-in is live since 2026-12-17.
-- **Current slice:** M14 is done. On `m14-client-ip`: per-IP rate limits count an address the caller can't choose (D73): Cloudflare's `CF-Connecting-IP` for direct callers, and the website's visitor when the website's server sends its secret (`WEB_PROXY_SECRET`, on Vercel and Render). Next: M15, the Android and iPhone apps in `apps/mobile`. Merged and live: `/app/config` and the docs for the phone apps (#29), Google sign-in for the apps (#28), sign-in routes for the apps and access tokens in an `Authorization: Bearer` header (#27), the website in the Denim and clay colours (#26), the shared API types, the breaking-change check and the shared design tokens (#25), the website in `apps/web` (#24), and the colours recorded (#23).
+- **Last updated:** 2026-12-19
+- **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
+- **Current slice:** M15 slice 3 on `m15-session`: the app's API client and sign-in session (the refresh token in the phone's secure storage, the access token only in memory, one shared refresh, signed out when a refresh is refused), photo addresses that carry the sign-in, and a start-up check ("Waking WearWise up" for up to 90 seconds while the free server starts; only "Update WearWise" below the minimum version). Merged today: the app's look and its style guide (#32, design approved on the owner's iPhone) and the API's own address, `api.wearwiseweb.me` (#33, D74). Merged: per-IP limits counted by an address callers can't choose (#30, D73), with `WEB_PROXY_SECRET` on Vercel and Render. The stylist is switched on in production (the model provider's free tier, D60).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -196,7 +196,7 @@ Live:
 | What | Where |
 |---|---|
 | Web app (Vercel) | https://wearwise-rouge.vercel.app |
-| API (Render, Singapore) | https://wearwise-api-kzj4.onrender.com (the app reaches it through `/api/*`; `/docs` shows the API) |
+| API (Render, Singapore) | https://api.wearwiseweb.me, also still at https://wearwise-api-kzj4.onrender.com (the website reaches it through `/api/*`; `/docs` shows the API; D74) |
 | Database (Neon, Singapore) | Postgres 18; connection strings live only in Render's environment settings |
 
 ## Starting a new session

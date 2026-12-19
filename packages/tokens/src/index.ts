@@ -71,3 +71,12 @@ export const shadowFloat = {
   light: "0 12px 32px -8px rgb(28 30 38 / 0.2), 0 2px 6px rgb(28 30 38 / 0.08)",
   dark: "0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4)",
 } as const;
+
+/** The spacing scale (docs/DESIGN_SYSTEM.md, "Shape and space"), in px. */
+export const space = [4, 8, 12, 16, 24, 32, 48, 64] as const;
+
+/** Corner radii by role, in px: photo tiles and cards, inputs and buttons, chips. */
+export const radius = { card: 12, control: 8, chip: 9999 } as const;
+
+/** The smallest size of anything you can tap, in px (points on a phone). */
+export const minTarget = 44;
