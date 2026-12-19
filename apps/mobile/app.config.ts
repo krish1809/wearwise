@@ -32,7 +32,19 @@ const config: ExpoConfig = {
   },
   // An over-the-air update only reaches builds whose native code it matches.
   runtimeVersion: { policy: "fingerprint" },
-  plugins: ["expo-router"],
+  plugins: [
+    "expo-router",
+    // The splash screen is the page colour of each theme, so opening the app doesn't flash.
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash-icon.png",
+        imageWidth: 160,
+        backgroundColor: "#F7F4EF",
+        dark: { backgroundColor: "#14151B" },
+      },
+    ],
+  ],
   experiments: { typedRoutes: true },
 };
 

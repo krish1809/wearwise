@@ -1,19 +1,37 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { View } from "react-native";
+
+import { AppText, Button } from "../src/components";
+import { useTheme } from "../src/theme";
 
 // The first screen while the app is being built: signing in arrives in M15's fourth slice.
 export default function Start() {
+  const { space } = useTheme();
+  const router = useRouter();
   return (
-    <View style={styles.screen}>
-      <Text accessibilityRole="header" style={styles.title}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space[1],
+        padding: space[4],
+      }}
+    >
+      <AppText variant="display" accessibilityRole="header">
         WearWise
-      </Text>
-      <Text style={styles.line}>Your wardrobe, on your phone.</Text>
+      </AppText>
+      <AppText color="ink-soft">Your wardrobe, on your phone.</AppText>
+      {/* The style guide is for checking the design; release builds don't have it. */}
+      {__DEV__ && (
+        <View style={{ marginTop: space[4] }}>
+          <Button
+            label="Open the style guide"
+            variant="secondary"
+            onPress={() => router.push("/styleguide")}
+          />
+        </View>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
-  title: { fontSize: 32, fontWeight: "600" },
-  line: { fontSize: 16 },
-});
