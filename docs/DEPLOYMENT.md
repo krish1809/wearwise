@@ -219,6 +219,14 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 - **Google Cloud console access** needs 2-Step Verification on the Google account (Google's rule since May 2025). The project is `WearWise`.
 - **`DEV_LOGIN_ENABLED`** is for local work and the end-to-end tests. Production refuses to start with it on.
 
+## The website's secret for per-IP limits (D73)
+
+- `WEB_PROXY_SECRET`: the same random value on **Vercel** (Production) and on **Render**. The website's server adds it to every request it forwards to the API (`apps/web/proxy.ts`). Only with it does the API count the visitor's address Vercel sends; every other caller is counted by Cloudflare's `CF-Connecting-IP`.
+- **Making one,** straight into a file only you can read: `mkdir -p ~/wearwise-secrets && openssl rand -base64 33 | tr -d '\n' > ~/wearwise-secrets/web-proxy-secret && chmod 600 ~/wearwise-secrets/web-proxy-secret`. Paste the file's one line into both dashboards, then delete the file.
+- **Without it** the site still works, but its visitors share the few addresses Vercel calls from, so one person's failed log-ins could make others wait. Set it on both before deploying code that relies on it.
+- **Changing it** without a gap: on Render, set `WEB_PROXY_SECRET` to `new,old` (both values, comma-separated); on Vercel, set the new value and redeploy; then on Render, set just the new value.
+- **Checking it,** without seeing any address: Render's request log lines show `ip_source` for each rate-limited request: `website` (the website's visitor), `cloudflare` (a direct caller), `unusable` (a Cloudflare header that wasn't a public address; these share one bucket), or `connection` (locally).
+
 ## The phone apps (M14)
 
 - **Calls go straight to Render**, not through Vercel: an app has no cookies to keep first-party, and sends its access token in the `Authorization` header (D70).

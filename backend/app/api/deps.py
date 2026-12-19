@@ -1,5 +1,7 @@
 """Dependencies that routes declare in their signatures."""
 
+import ipaddress
+import secrets
 from datetime import timedelta
 from typing import Annotated, Any
 
@@ -106,8 +108,55 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def client_ip(request: Request) -> str:
-    # On Render, uvicorn's --proxy-headers sets this from X-Forwarded-For.
+    """The address per-IP limits count by, which the caller mustn't be able to choose.
+
+    On Render every request comes through Cloudflare, which sets CF-Connecting-IP to the
+    address it saw and replaces any value the caller sent; the phone apps are counted by that.
+    The website's requests come from Vercel's servers, which Cloudflare sees as a few shared
+    addresses, so for those, and only when they carry the website's secret (apps/web/proxy.ts),
+    the visitor's address Vercel puts first in X-Forwarded-For counts instead. X-Forwarded-For
+    alone proves nothing: a caller can write it. Locally neither header comes, and the
+    connection's address counts. Which one counted goes in the request's log line, never the
+    address itself.
+
+    Only a public address counts, and an IPv6 address counts by its /64, since one customer
+    usually holds a whole /64. A Cloudflare header that isn't a public address can't have come
+    from Cloudflare, so all such requests share one bucket."""
+    sent = request.headers.get("x-wearwise-proxy")
+    if sent and _from_website(sent):
+        visitor = _public(request.headers.get("x-forwarded-for", "").split(",")[0])
+        if visitor:
+            request.state.ip_source = "website"
+            return visitor
+    if "cf-connecting-ip" in request.headers:
+        edge = _public(request.headers["cf-connecting-ip"])
+        request.state.ip_source = "cloudflare" if edge else "unusable"
+        return edge or "unusable"
+    request.state.ip_source = "connection"
     return request.client.host if request.client else "unknown"
+
+
+def _from_website(sent: str) -> bool:
+    """Whether `sent` is the website's secret. During a change, WEB_PROXY_SECRET holds the new
+    value and the old one, comma-separated, until the website has the new one."""
+    current = (get_settings().web_proxy_secret or "").split(",")
+    return any(
+        secret and secrets.compare_digest(sent.encode(), secret.encode())
+        for secret in (value.strip() for value in current)
+    )
+
+
+def _public(value: str) -> str | None:
+    """The bucket for a public address, IPv6 by its /64; None for anything else."""
+    try:
+        address = ipaddress.ip_address(value.strip())
+    except ValueError:
+        return None
+    if not address.is_global:
+        return None
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
 
 
 _STATE_CHANGING = {"POST", "PUT", "PATCH", "DELETE"}

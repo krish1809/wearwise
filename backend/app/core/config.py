@@ -150,6 +150,11 @@ class Settings(BaseSettings):
     app_store_url_ios: str | None = Field(default=None, pattern=r"^https://")
     # A short note the apps show, such as planned downtime.
     app_message: str | None = Field(default=None, max_length=300)
+    # The website's server sends this with every request it forwards (apps/web/proxy.ts), the
+    # same value on Vercel and Render. Only then does the API trust the visitor's address in
+    # X-Forwarded-For for per-IP limits; without it the website's visitors would share Vercel's.
+    # While changing it: the new value and the old one, comma-separated (docs/DEPLOYMENT.md).
+    web_proxy_secret: str | None = None
     # Development only: log in as any address with no password, for local work and the
     # end-to-end tests. Production refuses to start with it on.
     dev_login_enabled: bool = False

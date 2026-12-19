@@ -21,7 +21,8 @@ services:
     # needs them. The free server sleeps when idle and starts often, and a visitor waits for the
     # port to open, so the reference data and housekeeping (expired demos and the like) run in
     # the background once the server is starting. Both are safe to repeat and never stop the start.
-    # --proxy-headers: take the visitor's IP from X-Forwarded-For, for rate limits.
+    # --proxy-headers: the scheme Render's proxy saw. Per-IP limits don't use the address it sets,
+    # which a caller can write: they use Cloudflare's, or the website's visitor (D73).
     startCommand: uv run --no-sync alembic upgrade head && uv run --no-sync python -m scripts.agent_setup && { (uv run --no-sync python -m scripts.seed_reference; uv run --no-sync python -m scripts.housekeeping) & } && exec uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     # Deploy a commit on main only after its CI checks pass.
     autoDeployTrigger: checksPass
@@ -82,6 +83,10 @@ services:
       # Signs access tokens (M13); the API won't start without it. JWT_PREVIOUS_KEYS is added
       # only during a key rotation (docs/DEPLOYMENT.md).
       - key: JWT_SIGNING_KEY
+        sync: false
+      # The same value as on Vercel: proves a request came from the website's server, so its
+      # visitor's address counts for per-IP limits (D73).
+      - key: WEB_PROXY_SECRET
         sync: false
       # What the phone apps read first (GET /api/v1/app/config, M14). All optional: versions
       # like 1.4.0, store links once the apps are in the stores, and a short note to show.

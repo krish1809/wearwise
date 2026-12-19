@@ -680,6 +680,14 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 
 **Revisit if:** the check's false alarms (some changes it calls breaking are safe for us) start costing more than they catch.
 
+## D73. Per-IP limits count an address the caller can't choose (M14)
+
+**Why:** on Render, the leftmost `X-Forwarded-For` entry is whatever the caller wrote, so a script calling the API directly could get a fresh rate-limit bucket on every request (shown on 2026-12-17). Render's traffic comes through Cloudflare, which sets `CF-Connecting-IP` to the address it saw and replaces any value a caller sends, so direct callers, such as the phone apps, are counted by that. The website's requests reach the API from Vercel's servers, which Cloudflare sees as a few shared addresses; so the website's server adds a secret header (`WEB_PROXY_SECRET`, in `apps/web/proxy.ts`), and only with it does the API count the visitor's address that Vercel puts in `X-Forwarded-For` (Vercel overwrites that header, so it can't be faked through the website). Locally neither header comes, and the connection's address counts. Only a public address counts; an IPv6 address counts by its /64, since one customer usually holds a whole /64 and could otherwise rotate through it. Each rate-limited request's log line says which source counted, never the address.
+
+**Rejected:** trusting the rightmost `X-Forwarded-For` entry (it depends on how many hops Render adds, which isn't documented, and would put every website visitor in Vercel's buckets); counting everyone by Cloudflare's address (the website's visitors would share a handful of buckets); Vercel's request-header transform in `vercel.json` (`routes` mixes badly with the Next.js config, and `proxy.ts` can be tested locally).
+
+**Revisit if:** the API moves off Render or Cloudflare stops being in front of it, or the website starts calling the API from the browser directly.
+
 ## D74. The API has its own address, api.wearwiseweb.me (M15)
 
 **Decided 2026-12-19.**
