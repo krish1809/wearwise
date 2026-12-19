@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 4a on `m15-sign-in`: signing in on the phone. A welcome screen, log in, create an account, the demo (menswear or womenswear), Google through the system browser (D71, shown only when the API says Google works), forgot password, and log out. Signed-out people can open only the sign-in screens, and signed-in people can't open them. Next: 4b, the six onboarding steps. Merged today: deodorant left out of suggested outfits (#35, D75; its migration ran on Render and the smoke test passed). Merged earlier: the app's session (#34), its look (#32), the API's own address (#33, D74), and per-IP limits (#30, D73). The stylist is switched on in production.
+- **Current slice:** M15 slice 4b on `m15-onboarding`: the six onboarding steps on the phone, worded and checked as on the website (what you shop and your city, sizes, measurements in cm or inches, occasions, style and colours, budget). Continue saves a step, Skip moves on, Skip all ends onboarding, and the step reached is saved. Until onboarding is finished or skipped, signing in picks it up again. Next: slice 5, Home. Merged: signing in on the phone (#36), deodorant left out of suggested outfits (#35, D75), the app's session (#34), its look (#32), the API's own address (#33, D74), per-IP limits (#30, D73). The stylist is switched on in production.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,11 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 4b: onboarding on the phone
+
+- Built: `app/onboarding.tsx` and the six section forms in `apps/mobile/src/profile/forms/`. They port the website's `components/profile/*` (the same wording, checks, and API fields; measurements are saved in cm, and a value left alone isn't converted there and back). The city search picks from the API's matches, so the forecast gets coordinates. `@tanstack/react-query` holds the profile and the reference lists (the architecture's server-state library), and its cache is cleared on sign-out. New primitives: `Fieldset` and `RadioGroup`, plus a colour dot on `FilterChip`. The website's unit and money helpers are copied into `src/lib/`. The router sends a signed-in person who hasn't finished or skipped onboarding there, and on to Home afterwards.
+- Checked: the app's lint, types and format are clean; 95 tests pass (82 before). They cover Skip all, Continue, Skip, Back, picking up at the saved step, Finish, a refused save, a failed load with Try again, inches to cm, out-of-range and wrong-amount checks, loved or avoided colours, a sizing system without a size, the city's coordinates, and the onboarding guard with the real router. Breaking Skip all and the saved step made 3 tests fail. Both bundles build; expo-doctor passes 20 of 20 checks.
 
 ### 2026-12-19, M15 slice 4a: signing in on the phone
 

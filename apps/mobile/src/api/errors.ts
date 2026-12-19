@@ -27,3 +27,19 @@ export function readApiError(error: unknown): ApiProblem {
     fields: {},
   };
 }
+
+/** A failed request, for TanStack Query: it carries the API's problem. */
+export class ApiRequestError extends Error {
+  readonly problem: ApiProblem;
+
+  constructor(problem: ApiProblem) {
+    super(problem.message);
+    this.problem = problem;
+  }
+}
+
+/** The problem behind a failed request: the API's answer, or a network failure. */
+export function problemFrom(error: unknown): ApiProblem {
+  if (error instanceof ApiRequestError) return error.problem;
+  return { code: "network", message: NETWORK_ERROR, fields: {} };
+}

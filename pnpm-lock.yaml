@@ -16,6 +16,9 @@ importers:
       '@expo-google-fonts/instrument-sans':
         specifier: ^0.4.2
         version: 0.4.2
+      '@tanstack/react-query':
+        specifier: ^5.104.2
+        version: 5.104.2(react@19.3.0)
       '@wearwise/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
