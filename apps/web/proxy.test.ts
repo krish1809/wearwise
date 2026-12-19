@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { NextRequest } from "next/server";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { config, proxy } from "./proxy";
 
@@ -38,4 +38,44 @@ it("sends a visitor with no sign-in cookie to log in, and back afterwards", () =
   expect(location).toBe(
     "http://localhost:3000/login?next=%2Fwardrobe%3Fview%3Dgrid",
   );
+});
+
+function callApi(headers?: Record<string, string>) {
+  return proxy(
+    new NextRequest("http://localhost:3000/api/v1/auth/login", { headers }),
+  );
+}
+
+// What NextResponse.next() hands on as the request's header, on its way to the API.
+function forwarded(response: Response, name: string) {
+  return response.headers.get(`x-middleware-request-${name}`);
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it("stamps the website's secret on requests to the API, replacing a visitor's", () => {
+  vi.stubEnv("WEB_PROXY_SECRET", "the-real-secret");
+
+  const response = callApi({ "x-wearwise-proxy": "made-up" });
+
+  expect(response.headers.get("location")).toBeNull();
+  expect(forwarded(response, "x-wearwise-proxy")).toBe("the-real-secret");
+});
+
+it("removes a visitor's header while no secret is set", () => {
+  vi.stubEnv("WEB_PROXY_SECRET", "");
+
+  const response = callApi({ "x-wearwise-proxy": "made-up" });
+
+  expect(forwarded(response, "x-wearwise-proxy")).toBeNull();
+  expect(response.headers.get("x-middleware-override-headers")).not.toContain(
+    "x-wearwise-proxy",
+  );
+});
+
+it("never sends a request to the API off to log in", () => {
+  expect(config.matcher).toContain("/api/:path*");
+  expect(callApi().headers.get("location")).toBeNull();
 });

@@ -83,7 +83,7 @@ Not used, on purpose: vector database, message queue, Redis, GraphQL, and LangCh
 
 **Checks that walk every route (M11).** A test reads the API's own schema and calls every route: each needs a login except a short public list, each change needs the custom header, and an id that isn't there is a 404, never a 500. A new route can't quietly skip any of them (D49).
 
-**Limits and headers (M11).** Log-ins, sign-ups, uploads, and demos are rate-limited, and every person's changes are capped at 1,000 an hour. The web app sends a content security policy and the usual security headers; the API sends a locked-down policy and `no-store`. Uploads are decoded only as JPEG, PNG, or WebP (D49).
+**Limits and headers (M11).** Log-ins, sign-ups, uploads, and demos are rate-limited, and every person's changes are capped at 1,000 an hour. Per-IP limits count an address the caller can't choose (D73): Cloudflare's `CF-Connecting-IP` for direct callers such as the apps, and for the website's requests, which carry its secret (`WEB_PROXY_SECRET`, added by `apps/web/proxy.ts`), the visitor's address Vercel sends. The web app sends a content security policy and the usual security headers; the API sends a locked-down policy and `no-store`. Uploads are decoded only as JPEG, PNG, or WebP (D49).
 
 ## Ownership
 

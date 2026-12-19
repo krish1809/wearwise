@@ -1,5 +1,6 @@
 """Dependencies that routes declare in their signatures."""
 
+import secrets
 from datetime import timedelta
 from typing import Annotated, Any
 
@@ -106,7 +107,28 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def client_ip(request: Request) -> str:
-    # On Render, uvicorn's --proxy-headers sets this from X-Forwarded-For.
+    """The address per-IP limits count by, which the caller mustn't be able to choose.
+
+    On Render every request comes through Cloudflare, which sets CF-Connecting-IP to the
+    address it saw and replaces any value the caller sent; the phone apps are counted by that.
+    The website's requests come from Vercel's servers, which Cloudflare sees as a few shared
+    addresses, so for those, and only when they carry the website's secret (apps/web/proxy.ts),
+    the visitor's address Vercel puts first in X-Forwarded-For counts instead. X-Forwarded-For
+    alone proves nothing: a caller can write it. Locally neither header comes, and the
+    connection's address counts. Which one counted goes in the request's log line, never the
+    address itself."""
+    secret = get_settings().web_proxy_secret
+    sent = request.headers.get("x-wearwise-proxy")
+    if secret and sent and secrets.compare_digest(sent.encode(), secret.encode()):
+        visitor = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if visitor:
+            request.state.ip_source = "website"
+            return visitor
+    edge = request.headers.get("cf-connecting-ip", "").strip()
+    if edge:
+        request.state.ip_source = "cloudflare"
+        return edge
+    request.state.ip_source = "connection"
     return request.client.host if request.client else "unknown"
 
 

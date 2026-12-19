@@ -120,10 +120,17 @@ class RequestContext:
                         "path": _route(scope),
                         "status": status,
                         "ms": round((time.perf_counter() - started) * 1000),
+                        # Which address a rate limit counted by, if one did (api/deps.py).
+                        **_ip_source(scope),
                     }
                 },
             )
             request_id.reset(token)
+
+
+def _ip_source(scope: Scope) -> dict[str, str]:
+    source = scope.get("state", {}).get("ip_source")
+    return {"ip_source": source} if isinstance(source, str) else {}
 
 
 def _route(scope: Scope) -> str:
