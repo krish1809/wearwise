@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 5 on `m15-home`: Home on the phone. It shows today's weather and planned outfit with "I wore this", what was worn today, one insight, and "Finish setting up" after Skip all. With nothing planned, "Plan my week" plans the week through the API, because My Week itself comes in M16. Next: slice 6, the wardrobe. Merged: onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
+- **Current slice:** M15 slice 6a on `m15-wardrobe`: the wardrobe on the phone, to browse. A grid with search, filters, chips, sort and more on scroll, and each item's page with its details, status, archive with Undo, and delete. Home and Wardrobe are tabs. Next: 6b, adding and editing items with photos. Merged: Home (#38), onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,11 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 6a: the wardrobe on the phone
+
+- Built: a tab bar with Home and Wardrobe (`app/(tabs)/`). `app/(tabs)/wardrobe.tsx` ports the website's wardrobe: a two-column FlashList grid (`@shopify/flash-list`, the list the plan picks) that loads 24 at a time and more on scroll, search that waits 300 ms after typing, a filter sheet (`src/wardrobe/FilterPanel.tsx`: type, colour, season, occasion, style, status, archived) with removable chips and Clear all, sort, and empty, error and loading states. `app/item/[id].tsx` is the item page: the photo, details, what it's worn, status, archive and restore with Undo, and delete after a confirm. Adding and editing come in 6b (uploads, so reviewed on their own); the empty wardrobe says items added on the website show here. The router keeps both screens for signed-in people who have finished or skipped onboarding.
+- Checked: the app's lint, types and format are clean; 112 tests pass (103 before). They cover the grid and opening an item, search waiting for a pause, filters to chips and Clear all, the next page on scroll, the item's facts, archive with Undo, delete only after the confirm, a missing item, and the router keeping a signed-out person off an item page. Breaking paging made a test fail. Both bundles build; expo-doctor passes 20 of 20 checks. The app's Jest limit per test went from 5 s to 20 s: under `make check` a suite's first test also compiles its screen.
 
 ### 2026-12-20, M15 slice 5: Home on the phone
 

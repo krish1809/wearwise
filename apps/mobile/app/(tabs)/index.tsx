@@ -4,10 +4,10 @@ import { useState, useSyncExternalStore } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { problemFrom } from "../src/api/errors";
-import { photoSource } from "../src/api/photos";
-import { useAuth, useUser } from "../src/auth/AuthProvider";
-import { currentAccessToken, onAccessToken } from "../src/auth/session";
+import { problemFrom } from "../../src/api/errors";
+import { photoSource } from "../../src/api/photos";
+import { useAuth, useUser } from "../../src/auth/AuthProvider";
+import { currentAccessToken, onAccessToken } from "../../src/auth/session";
 import {
   Alert,
   AppText,
@@ -16,25 +16,25 @@ import {
   OutfitBoard,
   Skeleton,
   toast,
-} from "../src/components";
+} from "../../src/components";
 import {
   useInsights,
   usePlanWeek,
   useWearDay,
   useWearLogsOn,
   useWeek,
-} from "../src/home/today";
-import { todayIso } from "../src/lib/dates";
-import { formatRupees } from "../src/lib/money";
-import { listed, lowerFirst, piecesName } from "../src/lib/text";
-import { weatherLine } from "../src/lib/weather";
+} from "../../src/home/today";
+import { todayIso } from "../../src/lib/dates";
+import { formatRupees } from "../../src/lib/money";
+import { listed, lowerFirst, piecesName } from "../../src/lib/text";
+import { weatherLine } from "../../src/lib/weather";
 import {
   type Reference,
   useDismissOnboardingReminder,
   useProfile,
   useReference,
-} from "../src/profile/profile";
-import { useTheme } from "../src/theme";
+} from "../../src/profile/profile";
+import { useTheme } from "../../src/theme";
 
 /** Home, as on the website: today's outfit and weather, one insight, and reminders. */
 export default function Home() {
