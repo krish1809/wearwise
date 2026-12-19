@@ -35,3 +35,29 @@ jest.mock("expo-secure-store", () => {
     }),
   };
 });
+
+// Hashing and random bytes come from the phone; tests use Node's.
+jest.mock("expo-crypto", () => {
+  const { createHash, randomBytes } = jest.requireActual("crypto");
+  return {
+    CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+    CryptoEncoding: { BASE64: "base64" },
+    getRandomBytes: (count: number) => new Uint8Array(randomBytes(count)),
+    digestStringAsync: async (_algorithm: string, text: string) =>
+      createHash("sha256").update(text).digest("base64"),
+  };
+});
+
+// The phone's model name, as the API lists signed-in devices.
+jest.mock("expo-device", () => ({ modelName: "Pixel 9" }));
+
+// The system browser opens for Google sign-in; each test says how it comes back.
+jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
+
+// The app's own address scheme comes from its manifest, which Jest doesn't have.
+jest.mock("expo-linking", () => ({
+  createURL: (path: string) => `wearwise://${path}`,
+  parse: (url: string) => ({
+    queryParams: Object.fromEntries(new URLSearchParams(url.split("?")[1])),
+  }),
+}));

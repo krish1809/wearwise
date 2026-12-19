@@ -1,7 +1,11 @@
+import type { ComponentRef, Ref } from "react";
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 
 import { useTheme } from "../theme";
 import { AppText } from "./AppText";
+
+/** What a ref to a TextField holds: the text box, for `focus()`. */
+export type TextFieldHandle = ComponentRef<typeof TextInput>;
 
 type Props = Omit<TextInputProps, "style" | "placeholderTextColor"> & {
   /** Always shown above the box; screen readers read it as the field's name. */
@@ -10,6 +14,8 @@ type Props = Omit<TextInputProps, "style" | "placeholderTextColor"> & {
   hint?: string;
   /** Says what's wrong and what to do; replaces the hint and turns the edge red. */
   error?: string;
+  /** For moving to the next field from the keyboard's Next key. */
+  ref?: Ref<TextFieldHandle>;
 };
 
 export function TextField({
@@ -17,6 +23,7 @@ export function TextField({
   hint,
   error,
   editable = true,
+  ref,
   ...props
 }: Props) {
   const { colors, radius, minTarget, space, fonts } = useTheme();
@@ -25,6 +32,7 @@ export function TextField({
     <View style={{ gap: space[0] }}>
       <AppText variant="smallLabel">{label}</AppText>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityHint={note}
         accessibilityState={{ disabled: !editable }}

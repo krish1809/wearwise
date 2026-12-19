@@ -32,6 +32,9 @@ type Phase =
 
 const ConfigContext = createContext<AppConfig | null>(null);
 
+/** For tests of screens below the gate: gives them the API's settings directly. */
+export const AppConfigProvider = ConfigContext.Provider;
+
 /** The API's settings for this app: which features are on. Only inside StartGate. */
 export function useAppConfig(): AppConfig {
   const config = useContext(ConfigContext);
@@ -136,7 +139,7 @@ export function StartGate({
   }
 }
 
-function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children }: { children: ReactNode }) {
   const { colors, space } = useTheme();
   return (
     <View
@@ -153,7 +156,7 @@ function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-function Waiting({ children }: { children?: ReactNode }) {
+export function Waiting({ children }: { children?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <Screen>

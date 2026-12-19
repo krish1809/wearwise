@@ -1,3 +1,4 @@
+export { Alert } from "./Alert";
 export { AppText, type TextVariant } from "./AppText";
 export { Button, type ButtonVariant } from "./Button";
 export { Card } from "./Card";
@@ -15,5 +16,5 @@ export { PhotoTile } from "./PhotoTile";
 export { Select, type SelectOption } from "./Select";
 export { SheetContent } from "./SheetContent";
 export { Skeleton } from "./Skeleton";
-export { TextField } from "./TextField";
+export { TextField, type TextFieldHandle } from "./TextField";
 export { toast, Toaster } from "./Toaster";
