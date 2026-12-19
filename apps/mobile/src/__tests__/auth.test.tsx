@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import type { ReactElement } from "react";
 import { Text } from "react-native";
@@ -462,5 +463,115 @@ test("log out signs this phone out on the API and forgets the sign-in", async ()
   await waitFor(() => expect(status()).toHaveTextContent("signed-out"));
   const logout = sent.find((s) => s.path === "/api/v1/auth/app/logout");
   expect(logout?.body).toEqual({ refresh_token: "refresh-0" });
+  expect(await refreshStore.get()).toBeNull();
+});
+
+test("pressing Go twice on the keyboard logs in once", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  const { fetch } = network({});
+  fetch.mockImplementation(
+    () => new Promise<Response>((resolve) => (answer = resolve)),
+  );
+  await renderSignedOut(<LogIn />);
+
+  await fireEvent.changeText(screen.getByLabelText("Email"), "sam@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "a password");
+  await fireEvent(screen.getByLabelText("Password"), "submitEditing");
+  await fireEvent(screen.getByLabelText("Password"), "submitEditing");
+  answer(signedInAnswer());
+
+  await waitFor(() => expect(status()).toHaveTextContent("signed-in"));
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test("Google waits while the email log-in is on its way, instead of replacing it", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  const { fetch } = network({});
+  fetch.mockImplementation(
+    () => new Promise<Response>((resolve) => (answer = resolve)),
+  );
+  await renderSignedOut(<LogIn />);
+
+  await fireEvent.changeText(screen.getByLabelText("Email"), "sam@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "a password");
+  await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Continue with Google" }),
+  );
+
+  expect(
+    await screen.findByText("Already signing in. Wait a moment."),
+  ).toBeOnTheScreen();
+  expect(openBrowser).not.toHaveBeenCalled();
+  answer(signedInAnswer());
+  await waitFor(() => expect(status()).toHaveTextContent("signed-in"));
+});
+
+test("a Google code the API refuses is explained", async () => {
+  const message = "That sign-in link has expired. Try again.";
+  openBrowser.mockImplementation(async (_url: string, returnUrl) => ({
+    type: "success",
+    url: `${returnUrl}?code=used-code`,
+  }));
+  network({
+    "/api/v1/auth/app/google/exchange": () =>
+      json(401, { error: { code: "google_code_invalid", message } }),
+  });
+  await renderSignedOut(<LogIn />);
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Continue with Google" }),
+  );
+
+  expect(await screen.findByText(message)).toBeOnTheScreen();
+  expect(status()).toHaveTextContent("signed-out");
+});
+
+test("if the phone can't keep the sign-in, it says so and signs that session out on the API", async () => {
+  jest
+    .mocked(SecureStore.setItemAsync)
+    .mockRejectedValueOnce(new Error("Keychain locked"));
+  const { sent } = network({
+    "/api/v1/auth/app/login": () => signedInAnswer(),
+    "/api/v1/auth/app/logout": () => new Response(null, { status: 204 }),
+  });
+  await renderSignedOut(<LogIn />);
+
+  await fireEvent.changeText(screen.getByLabelText("Email"), "sam@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Password"), "a password");
+  await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+
+  expect(
+    await screen.findByText(
+      "Your phone couldn't keep you signed in. Unlock it, then try again.",
+    ),
+  ).toBeOnTheScreen();
+  expect(status()).toHaveTextContent("signed-out");
+  await waitFor(() =>
+    expect(
+      sent.find((s) => s.path === "/api/v1/auth/app/logout")?.body,
+    ).toEqual({ refresh_token: "refresh-1" }),
+  );
+});
+
+test("log out without a connection still forgets the sign-in, at once", async () => {
+  const { fetch } = network({
+    "/api/v1/auth/app/refresh": () =>
+      json(200, {
+        access_token: "access-2",
+        refresh_token: "refresh-2",
+        access_expires_in: 900,
+        token_type: "bearer",
+      }),
+    "/api/v1/auth/me": () => json(200, USER),
+  });
+  await renderStored();
+  expect(await screen.findByText("Hello, Sam Lee")).toBeOnTheScreen();
+  // From here the network never answers.
+  fetch.mockImplementation(() => new Promise<Response>(() => undefined));
+
+  await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
+
+  await waitFor(() => expect(status()).toHaveTextContent("signed-out"));
   expect(await refreshStore.get()).toBeNull();
 });

@@ -35,7 +35,8 @@ export default function SignedIn() {
         loading={leaving}
         onPress={() => {
           setLeaving(true);
-          void logOut();
+          // The phone forgets the sign-in even if this fails; the button comes back to retry.
+          logOut().catch(() => setLeaving(false));
         }}
       />
     </View>

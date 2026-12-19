@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AuthScreen } from "../src/auth/AuthScreen";
 import { useAuth } from "../src/auth/AuthProvider";
@@ -16,15 +16,20 @@ export default function ForgotPassword() {
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The keyboard's Send key isn't stopped by the button's spinner; one email per request.
+  const sending = useRef(false);
 
   async function send() {
+    if (sending.current) return;
     if (!email.trim()) {
       setProblem("Enter your email address.");
       return;
     }
+    sending.current = true;
     setBusy(true);
     setProblem(null);
     const result = await requestPasswordReset(email);
+    sending.current = false;
     if (result.ok) setSent(true);
     else setProblem(result.problem.message);
     setBusy(false);

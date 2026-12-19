@@ -40,16 +40,29 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [problems, setProblems] = useState<Problems>({});
   const [busy, setBusy] = useState(false);
+  const nameField = useRef<TextFieldHandle>(null);
   const emailField = useRef<TextFieldHandle>(null);
   const passwordField = useRef<TextFieldHandle>(null);
+  // The keyboard's Go key isn't stopped by the button's spinner, so a second press waits here.
+  const sending = useRef(false);
+
+  /** Focus the first field with a problem, so a screen reader reads its message. */
+  function focusFirst(problems: Problems) {
+    if (problems.name) nameField.current?.focus();
+    else if (problems.email) emailField.current?.focus();
+    else if (problems.password) passwordField.current?.focus();
+  }
 
   async function submit() {
+    if (sending.current) return;
     const found = check(name, email, password);
     setProblems(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) return focusFirst(found);
 
+    sending.current = true;
     setBusy(true);
     const result = await register(name, email, password);
+    sending.current = false;
     if (result.ok) return; // The app moves to the signed-in screens.
     const { fields, message } = result.problem;
     const onFields: Problems = {};
@@ -58,6 +71,7 @@ export default function Register() {
     setProblems(
       Object.keys(onFields).length > 0 ? onFields : { form: message },
     );
+    focusFirst(onFields);
     setBusy(false);
   }
 
@@ -70,6 +84,7 @@ export default function Register() {
       <GoogleButton />
       {problems.form && <Alert tone="error">{problems.form}</Alert>}
       <TextField
+        ref={nameField}
         label="Name (optional)"
         value={name}
         onChangeText={setName}

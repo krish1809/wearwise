@@ -13,6 +13,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -69,6 +70,13 @@ export function useUser(): User {
 }
 
 const failed = (problem: ApiProblem): Result => ({ ok: false, problem });
+const BUSY: ApiProblem = {
+  code: "busy",
+  message: "Already signing in. Wait a moment.",
+  fields: {},
+};
+const STORAGE_ERROR =
+  "Your phone couldn't keep you signed in. Unlock it, then try again.";
 const offline = (): Result =>
   failed({ code: "network", message: NETWORK_ERROR, fields: {} });
 
@@ -109,100 +117,135 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       access_token: string;
       refresh_token: string;
       user: User;
-    }) => {
-      await startSession(tokens);
+    }): Promise<Result> => {
+      try {
+        await startSession(tokens);
+      } catch {
+        // The phone couldn't keep the sign-in (its secure storage refused). Forget it, and sign
+        // this new session out on the API too, so it doesn't linger in the devices list.
+        await endSession().catch(() => undefined);
+        void api
+          .POST("/api/v1/auth/app/logout", {
+            body: { refresh_token: tokens.refresh_token },
+          })
+          .catch(() => undefined);
+        return failed({ code: "storage", message: STORAGE_ERROR, fields: {} });
+      }
       setState({ status: "signed-in", user: tokens.user });
+      return { ok: true };
+    },
+    [],
+  );
+
+  // One sign-in at a time: a second (a double tap, or Google while the form is sending) would
+  // replace the first and leave its session behind on the API.
+  const signingIn = useRef(false);
+  const exclusive = useCallback(
+    async <T,>(work: () => Promise<T>): Promise<T | Result> => {
+      if (signingIn.current) return failed(BUSY);
+      signingIn.current = true;
+      try {
+        return await work();
+      } finally {
+        signingIn.current = false;
+      }
     },
     [],
   );
 
   const logIn = useCallback(
-    async (email: string, password: string): Promise<Result> => {
-      try {
-        const { data, error } = await api.POST("/api/v1/auth/app/login", {
-          body: { email: email.trim(), password, device: thisDevice() },
-        });
-        if (!data) return failed(readApiError(error));
-        await signedIn(data);
-        return { ok: true };
-      } catch {
-        return offline();
-      }
-    },
-    [signedIn],
+    (email: string, password: string): Promise<Result> =>
+      exclusive(async () => {
+        try {
+          const { data, error } = await api.POST("/api/v1/auth/app/login", {
+            body: { email: email.trim(), password, device: thisDevice() },
+          });
+          if (!data) return failed(readApiError(error));
+          return await signedIn(data);
+        } catch {
+          return offline();
+        }
+      }),
+    [exclusive, signedIn],
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string): Promise<Result> => {
-      try {
-        const { data, error } = await api.POST("/api/v1/auth/app/register", {
-          body: {
-            name: name.trim() || null,
-            email: email.trim(),
-            password,
-            device: thisDevice(),
-          },
-        });
-        if (!data) return failed(readApiError(error));
-        await signedIn(data);
-        return { ok: true };
-      } catch {
-        return offline();
-      }
-    },
-    [signedIn],
+    (name: string, email: string, password: string): Promise<Result> =>
+      exclusive(async () => {
+        try {
+          const { data, error } = await api.POST("/api/v1/auth/app/register", {
+            body: {
+              name: name.trim() || null,
+              email: email.trim(),
+              password,
+              device: thisDevice(),
+            },
+          });
+          if (!data) return failed(readApiError(error));
+          return await signedIn(data);
+        } catch {
+          return offline();
+        }
+      }),
+    [exclusive, signedIn],
   );
 
   const startDemo = useCallback(
-    async (section: "menswear" | "womenswear"): Promise<Result> => {
-      try {
-        const { data, error } = await api.POST("/api/v1/auth/app/demo", {
-          body: { section, device: thisDevice() },
-        });
-        if (!data) return failed(readApiError(error));
-        await signedIn(data);
-        return { ok: true };
-      } catch {
-        return offline();
-      }
-    },
-    [signedIn],
+    (section: "menswear" | "womenswear"): Promise<Result> =>
+      exclusive(async () => {
+        try {
+          const { data, error } = await api.POST("/api/v1/auth/app/demo", {
+            body: { section, device: thisDevice() },
+          });
+          if (!data) return failed(readApiError(error));
+          return await signedIn(data);
+        } catch {
+          return offline();
+        }
+      }),
+    [exclusive, signedIn],
   );
 
-  const signInWithGoogle = useCallback(async (): Promise<Result | null> => {
-    const verifier = makeVerifier();
-    const challenge = await challengeFor(verifier);
-    const query = new URLSearchParams({
-      client: "app",
-      return: GOOGLE_RETURN,
-      challenge,
-    });
-    // Through the website, like its own Google button: Google comes back to the website's
-    // address, and the sign-in's short cookie has to be on that same address.
-    const start = `${WEB_URL}/api/v1/auth/google/start?${query.toString()}`;
-    const outcome = await WebBrowser.openAuthSessionAsync(start, GOOGLE_RETURN);
-    if (outcome.type !== "success") return null;
-    const params = Linking.parse(outcome.url).queryParams ?? {};
-    const code = typeof params.code === "string" ? params.code : null;
-    if (!code) {
-      return failed({
-        code: typeof params.error === "string" ? params.error : "google",
-        message: "Google sign-in didn't finish. Try again.",
-        fields: {},
-      });
-    }
-    try {
-      const { data, error } = await api.POST(
-        "/api/v1/auth/app/google/exchange",
-        { body: { code, verifier, device: thisDevice() } },
-      );
-      if (!data) return failed(readApiError(error));
-      await signedIn(data);
-      return { ok: true };
-    } catch {
-      return offline();
-    }
-  }, [signedIn]);
+  const signInWithGoogle = useCallback(
+    (): Promise<Result | null> =>
+      exclusive(async () => {
+        const verifier = makeVerifier();
+        const challenge = await challengeFor(verifier);
+        const query = new URLSearchParams({
+          client: "app",
+          return: GOOGLE_RETURN,
+          challenge,
+        });
+        // Through the website, like its own Google button: Google comes back to the website's
+        // address, and the sign-in's short cookie has to be on that same address.
+        const start = `${WEB_URL}/api/v1/auth/google/start?${query.toString()}`;
+        const outcome = await WebBrowser.openAuthSessionAsync(
+          start,
+          GOOGLE_RETURN,
+        );
+        if (outcome.type !== "success") return null;
+        const params = Linking.parse(outcome.url).queryParams ?? {};
+        const code = typeof params.code === "string" ? params.code : null;
+        if (!code) {
+          return failed({
+            code: typeof params.error === "string" ? params.error : "google",
+            message: "Google sign-in didn't finish. Try again.",
+            fields: {},
+          });
+        }
+        try {
+          const { data, error } = await api.POST(
+            "/api/v1/auth/app/google/exchange",
+            { body: { code, verifier, device: thisDevice() } },
+          );
+          if (!data) return failed(readApiError(error));
+          return await signedIn(data);
+        } catch {
+          return offline();
+        }
+      }),
+    [exclusive, signedIn],
+  );
 
   const requestPasswordReset = useCallback(
     async (email: string): Promise<Result> => {
@@ -221,13 +264,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logOut = useCallback(async () => {
     const token = await refreshStore.get().catch(() => null);
-    if (token) {
-      // Signs this phone out on the API too; the phone forgets it either way.
-      await api
-        .POST("/api/v1/auth/app/logout", { body: { refresh_token: token } })
-        .catch(() => undefined);
+    try {
+      // The phone forgets the sign-in first, so a dead connection can't hold Log out up.
+      await endSession();
+    } finally {
+      // Then it signs this phone out on the API, which needs only the refresh token.
+      if (token) {
+        void api
+          .POST("/api/v1/auth/app/logout", { body: { refresh_token: token } })
+          .catch(() => undefined);
+      }
     }
-    await endSession();
   }, []);
 
   const retry = useCallback(() => {

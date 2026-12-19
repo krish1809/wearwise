@@ -24,18 +24,26 @@ export default function LogIn() {
   const [password, setPassword] = useState("");
   const [problems, setProblems] = useState<Problems>({});
   const [busy, setBusy] = useState(false);
+  const emailField = useRef<TextFieldHandle>(null);
   const passwordField = useRef<TextFieldHandle>(null);
+  // The keyboard's Go key isn't stopped by the button's spinner, so a second press waits here.
+  const sending = useRef(false);
 
   async function submit() {
+    if (sending.current) return;
     // The website's checks, before anything is sent.
     const missing: Problems = {};
     if (!email.trim()) missing.email = "Enter your email address.";
     if (!password) missing.password = "Enter your password.";
     setProblems(missing);
-    if (missing.email || missing.password) return;
+    // Focus moves to the first field to fix, so a screen reader reads its message.
+    if (missing.email) return emailField.current?.focus();
+    if (missing.password) return passwordField.current?.focus();
 
+    sending.current = true;
     setBusy(true);
     const result = await logIn(email, password);
+    sending.current = false;
     // Signed in: the app moves to the signed-in screens.
     if (!result.ok) {
       setProblems({ form: result.problem.message });
@@ -48,6 +56,7 @@ export default function LogIn() {
       <GoogleButton />
       {problems.form && <Alert tone="error">{problems.form}</Alert>}
       <TextField
+        ref={emailField}
         label="Email"
         value={email}
         onChangeText={setEmail}
