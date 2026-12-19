@@ -1,5 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
+import { shadowFloat } from "@wearwise/tokens";
 import { useRouter } from "expo-router";
+import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import Shirt from "lucide-react-native/icons/shirt";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
@@ -8,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
+  Pressable,
   TextInput,
   View,
 } from "react-native";
@@ -83,7 +86,7 @@ function Grid({
   reference: Reference;
   categories: Category[];
 }) {
-  const { colors, fonts, minTarget, radius, space } = useTheme();
+  const { colors, fonts, minTarget, radius, scheme, space } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [filters, setFilters] = useState<WardrobeFilters>(NO_FILTERS);
@@ -281,7 +284,13 @@ function Grid({
     <EmptyState
       icon={<Shirt size={32} color={colors["ink-soft"]} />}
       title="Your wardrobe is empty"
-      message="Items you add on the website show here. Adding from the phone comes next."
+      message="Add your first item. A photo and a colour are enough."
+      action={
+        <Button
+          label="Add your first item"
+          onPress={() => router.push("/item/new")}
+        />
+      }
     />
   );
 
@@ -295,7 +304,8 @@ function Grid({
         contentContainerStyle={{
           paddingHorizontal: space[3],
           paddingTop: space[4],
-          paddingBottom: space[5],
+          // Room for the add button, so it never covers the last tiles.
+          paddingBottom: 56 + space[3] * 2,
         }}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
@@ -357,6 +367,27 @@ function Grid({
           />
         </SheetContent>
       </Modal>
+      {/* Above the tab bar, as the design system places it. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add item"
+        onPress={() => router.push("/item/new")}
+        style={({ pressed }) => ({
+          position: "absolute",
+          right: space[3],
+          bottom: space[3],
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.denim,
+          opacity: pressed ? 0.85 : 1,
+          boxShadow: shadowFloat[scheme],
+        })}
+      >
+        <Plus size={24} color={colors["on-ink"]} />
+      </Pressable>
     </View>
   );
 }

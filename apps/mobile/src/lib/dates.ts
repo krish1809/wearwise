@@ -31,3 +31,16 @@ export function dayPhrase(iso: string, now: Date = new Date()): string {
     ? label.toLowerCase()
     : `on ${label}`;
 }
+
+/** Whether `text` is a real day written "2026-03-14", and not after today. */
+export function isPastOrToday(text: string, now: Date = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  // 2026-02-30 rolls over to March, so it isn't a real day.
+  const real =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+  return real && text <= todayIso(now);
+}

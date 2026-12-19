@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import { Alert as Confirm, Pressable, ScrollView, View } from "react-native";
+import Pencil from "lucide-react-native/icons/pencil";
+import { Alert as Confirm, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApiRequestError, problemFrom } from "../../src/api/errors";
@@ -8,6 +8,7 @@ import { usePhotoSource } from "../../src/api/photos";
 import {
   Alert,
   AppText,
+  BackLink,
   Button,
   Card,
   EmptyState,
@@ -33,7 +34,7 @@ import {
   useUpdateItem,
 } from "../../src/wardrobe/wardrobe";
 
-/** One item, as the website's item page: photo, facts, status, archive and delete. */
+/** One item, as the website's item page: photo, facts, status, edit, archive and delete. */
 export default function ItemPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -106,8 +107,9 @@ function Details({
   categories: Category[];
   onBack: () => void;
 }) {
-  const { colors, minTarget, radius, space } = useTheme();
+  const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const update = useUpdateItem(item.id);
   const archive = useArchiveItem(item.id);
   const remove = useDeleteItem(item.id);
@@ -244,23 +246,11 @@ function Details({
         alignSelf: "center",
       }}
     >
-      <Pressable
-        accessibilityRole="button"
+      <BackLink
+        label="Wardrobe"
         accessibilityLabel="Back to your wardrobe"
         onPress={onBack}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          alignSelf: "flex-start",
-          minHeight: minTarget,
-          marginLeft: -space[1],
-        }}
-      >
-        <ChevronLeft size={24} color={colors["ink-soft"]} />
-        <AppText variant="label" color="ink-soft">
-          Wardrobe
-        </AppText>
-      </Pressable>
+      />
       <View
         style={{
           aspectRatio: 3 / 4,
@@ -307,6 +297,16 @@ function Details({
         }))}
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        <Button
+          label="Edit"
+          icon={<Pencil size={20} color={colors["on-ink"]} aria-hidden />}
+          onPress={() =>
+            router.push({
+              pathname: "/item/edit/[id]",
+              params: { id: item.id },
+            })
+          }
+        />
         <Button
           label={item.archived ? "Restore" : "Archive"}
           variant="secondary"

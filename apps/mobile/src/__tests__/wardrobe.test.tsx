@@ -315,3 +315,26 @@ test("an item that's gone says so", async () => {
   );
   expect(mockRouter.replace).toHaveBeenCalledWith("/wardrobe");
 });
+
+test("an empty wardrobe offers to add the first item, and Add item is always there", async () => {
+  api();
+  await renderSignedIn(<Wardrobe />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Add your first item" }),
+  );
+  expect(mockRouter.push).toHaveBeenLastCalledWith("/item/new");
+  await fireEvent.press(screen.getByRole("button", { name: "Add item" }));
+  expect(mockRouter.push).toHaveBeenCalledTimes(2);
+});
+
+test("the item page's Edit opens the form", async () => {
+  api();
+  await renderSignedIn(<ItemPage />);
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Edit" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: "/item/edit/[id]",
+    params: { id: "i1" },
+  });
+});

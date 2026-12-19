@@ -1,5 +1,6 @@
 export { Alert } from "./Alert";
 export { AppText, type TextVariant } from "./AppText";
+export { BackLink } from "./BackLink";
 export { Button, type ButtonVariant } from "./Button";
 export { Card } from "./Card";
 export { FilterChip, RemovableChip } from "./Chip";
