@@ -53,6 +53,8 @@ type Auth = {
   retry: () => void;
   /** Onboarding was finished or skipped: the app moves on to Home. */
   finishedOnboarding: () => void;
+  /** The account as the API now has it, after a change in Settings such as the name. */
+  accountChanged: (user: User) => void;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -290,6 +292,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const accountChanged = useCallback((user: User) => {
+    setState((current) =>
+      current.status === "signed-in" ? { status: "signed-in", user } : current,
+    );
+  }, []);
+
   const retry = useCallback(() => {
     setState({ status: "checking" });
     setAttempt((n) => n + 1);
@@ -306,6 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logOut,
       retry,
       finishedOnboarding,
+      accountChanged,
     }),
     [
       state,
@@ -317,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logOut,
       retry,
       finishedOnboarding,
+      accountChanged,
     ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

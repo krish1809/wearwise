@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import House from "lucide-react-native/icons/house";
+import Settings from "lucide-react-native/icons/settings";
 import Shirt from "lucide-react-native/icons/shirt";
 
 import { useTheme } from "../../src/theme";
@@ -36,6 +37,15 @@ export default function TabsLayout() {
         options={{
           title: "Wardrobe",
           tabBarIcon: ({ color, size }) => <Shirt color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Settings",
+          tabBarIcon: ({ color, size }) => (
+            <Settings color={color} size={size} />
+          ),
         }}
       />
     </Tabs>

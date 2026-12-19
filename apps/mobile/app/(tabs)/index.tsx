@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../../src/api/errors";
 import { photoSource } from "../../src/api/photos";
-import { useAuth, useUser } from "../../src/auth/AuthProvider";
+import { useUser } from "../../src/auth/AuthProvider";
 import { currentAccessToken, onAccessToken } from "../../src/auth/session";
 import {
   Alert,
@@ -41,8 +41,6 @@ export default function Home() {
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
   const user = useUser();
-  const { logOut } = useAuth();
-  const [leaving, setLeaving] = useState(false);
   const firstName = user.name?.split(/\s+/)[0];
 
   return (
@@ -70,19 +68,6 @@ export default function Home() {
       <Today />
       <OneInsight />
       <FinishSetup />
-      {/* Settings, with signing out, arrives in slice 7; until then it lives here. */}
-      <View style={{ alignSelf: "flex-start" }}>
-        <Button
-          label="Log out"
-          variant="quiet"
-          loading={leaving}
-          onPress={() => {
-            setLeaving(true);
-            // The phone forgets the sign-in even if this fails; the button comes back to retry.
-            logOut().catch(() => setLeaving(false));
-          }}
-        />
-      </View>
     </ScrollView>
   );
 }

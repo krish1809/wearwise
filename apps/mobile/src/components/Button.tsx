@@ -16,6 +16,8 @@ type Props = {
   disabled?: boolean;
   /** A Lucide icon, drawn before the label. */
   icon?: ReactNode;
+  /** Read out instead of the label when the label alone is ambiguous: "Edit Uniqlo". */
+  accessibilityLabel?: string;
   testID?: string;
 };
 
@@ -27,6 +29,7 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  accessibilityLabel,
   testID,
 }: Props) {
   const { colors, radius, minTarget, space } = useTheme();
@@ -52,7 +55,7 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [
         styles.base,
