@@ -12,7 +12,7 @@ permissions:
 
 env:
   SITE_URL: https://wearwise-rouge.vercel.app
-  API_URL: https://wearwise-api-kzj4.onrender.com
+  API_URL: https://api.wearwiseweb.me
 
 jobs:
   smoke:

@@ -679,3 +679,19 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** `/api/v2` for each change (two APIs to keep); relying on care alone.
 
 **Revisit if:** the check's false alarms (some changes it calls breaking are safe for us) start costing more than they catch.
+
+## D74. The API has its own address, api.wearwiseweb.me (M15)
+
+**Decided 2026-12-19.**
+
+- **Why.** Twice, on 18 and 19 December, Cloudflare in front of Render's shared `onrender.com` addresses started answering the API with a "prove you're human" challenge (429, `cf-mitigated: challenge`). A browser can pass that check; the website's server, the phone apps, and the scheduled jobs can't, so nobody could sign in until it lifted. The second time came without any burst of requests from us.
+- **What.** A CNAME `api` → `wearwise-api-kzj4.onrender.com` at Namecheap, the address added to the Render service (its certificate is Render's own), and the website's `BACKEND_URL` and `NEXT_PUBLIC_BACKEND_WAKE_URL` on Vercel set to `https://api.wearwiseweb.me`. The production smoke test and end-to-end run use it too. The phone apps will use it from their first build that talks to the API.
+- **Nothing else moves.** Google sign-in returns to the website's address (`APP_URL`), not the API's, so its settings don't change. The `onrender.com` address stays switched on as a fallback.
+- **Free.** Render's free plan includes custom domains, and the domain was already ours (D60 unchanged).
+
+**Rejected**
+- **Another host for the API:** a migration, and every free host with a sleeping server has its own edge in front of it.
+- **Waiting it out each time:** the site is down while it lasts, with no warning.
+
+**Revisit if** the challenge appears on the new address too: then ask Render's support, with the request IDs from the run that failed.
+

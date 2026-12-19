@@ -98,7 +98,7 @@ See `.env.example` for the full list. Principles:
 ```
 browser -> https://<app>.vercel.app/api/v1/...
         -> Next.js rewrite
-        -> https://<api>.onrender.com/api/v1/...
+        -> https://api.wearwiseweb.me/api/v1/...   (Render, through its own address: D74)
 ```
 
 Every API call goes through Vercel, so the sign-in cookies are first-party and no CORS setup is needed. `BACKEND_URL` is a server-side variable on Vercel. The one exception is a wake-up call: the browser calls `NEXT_PUBLIC_BACKEND_WAKE_URL/api/v1/health` with `no-cors`, sends no cookies, and never reads the answer (D61).
