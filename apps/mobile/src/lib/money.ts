@@ -1,4 +1,4 @@
-// The website's apps/web/lib/money.ts, without formatRupees (no screen shows amounts yet).
+// The website's apps/web/lib/money.ts, unchanged.
 // The API stores money as whole paise (1 rupee = 100 paise), so no amount is ever a fraction.
 
 // Matches the backend's limit (backend/app/api/fields.py).
@@ -16,6 +16,16 @@ export function rupeesToPaise(text: string): number | null {
 export function paiseToRupeesText(paise: number | null | undefined): string {
   if (paise === null || paise === undefined) return "";
   return String(paise / 100);
+}
+/** Paise for reading: "₹1,500". */
+export function formatRupees(paise: number): string {
+  const digits = paise % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(paise / 100);
 }
 
 export const AMOUNT_ERROR = `Enter an amount in rupees, up to ₹${MAX_RUPEES.toLocaleString("en-IN")}.`;

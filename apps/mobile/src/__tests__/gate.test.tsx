@@ -4,6 +4,7 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
+import { useRouter } from "expo-router";
 import { Text } from "react-native";
 
 import { AuthGate } from "../auth/AuthGate";
@@ -34,8 +35,16 @@ function Layout() {
 
 function OnboardingStandIn() {
   const { finishedOnboarding } = useAuth();
+  const router = useRouter();
   return (
-    <Text accessibilityRole="button" onPress={finishedOnboarding}>
+    <Text
+      accessibilityRole="button"
+      onPress={() => {
+        // As the real screen does when onboarding is over.
+        finishedOnboarding();
+        router.replace("/");
+      }}
+    >
       Onboarding screen
     </Text>
   );
@@ -107,4 +116,20 @@ test("someone who hasn't finished or skipped onboarding picks it up, and can't o
   await fireEvent.press(screen.getByText("Onboarding screen"));
   expect(await screen.findByText("Signed-in screen")).toBeOnTheScreen();
   expect(router.getPathname()).toBe("/");
+});
+
+test("someone who skipped onboarding can open it again from Home", async () => {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify(USER), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  ) as unknown as typeof globalThis.fetch;
+
+  const router = await renderRouter(routes, { initialUrl: "/onboarding" });
+
+  expect(await screen.findByText("Onboarding screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/onboarding");
 });

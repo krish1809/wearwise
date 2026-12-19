@@ -80,3 +80,21 @@ export function toggle(values: readonly string[], value: string): string[] {
     ? values.filter((existing) => existing !== value)
     : [...values, value];
 }
+
+/** "Not now" on Home's reminder to finish setting up. */
+export function useDismissOnboardingReminder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error, response } = await api.POST(
+        "/api/v1/onboarding/reminder/dismiss",
+      );
+      if (!response.ok) throw new ApiRequestError(readApiError(error));
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<Profile>(profileQueryKey, (profile) =>
+        profile ? { ...profile, show_onboarding_reminder: false } : profile,
+      );
+    },
+  });
+}
