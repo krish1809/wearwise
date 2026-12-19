@@ -1479,7 +1479,7 @@
       "id": "deodorant",
       "name": "Deodorant / body spray",
       "group": "finishing",
-      "slot": "fragrance",
+      "slot": "grooming",
       "sections": [
         "menswear",
         "womenswear"
