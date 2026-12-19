@@ -382,3 +382,11 @@ test("the style guide shows every section and switches theme", async () => {
     screen.getByRole("togglebutton", { name: "Dark" }).props.accessibilityState,
   ).toMatchObject({ checked: true });
 });
+
+test("a sample button in the style guide says it is a sample", async () => {
+  await renderThemed(<StyleGuide />);
+  await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
+  expect(sonnerToast).toHaveBeenCalledWith(
+    "“Edit” is a sample: it does nothing here",
+  );
+});

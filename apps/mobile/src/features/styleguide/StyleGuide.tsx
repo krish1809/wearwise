@@ -77,6 +77,11 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
+/** Sample controls say so when pressed, so none of them feels broken. */
+function sample(what: string) {
+  return () => toast(`“${what}” is a sample: it does nothing here`);
+}
+
 export function StyleGuide() {
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -149,17 +154,25 @@ export function StyleGuide() {
         <Button
           label="Add item"
           icon={<Plus size={20} color={colors["on-ink"]} />}
-          onPress={() => {}}
+          onPress={sample("Add item")}
         />
-        <Button label="Edit" variant="secondary" onPress={() => {}} />
-        <Button label="Skip for now" variant="quiet" onPress={() => {}} />
+        <Button label="Edit" variant="secondary" onPress={sample("Edit")} />
+        <Button
+          label="Skip for now"
+          variant="quiet"
+          onPress={sample("Skip for now")}
+        />
         <Button
           label="Delete account"
           variant="destructive"
-          onPress={() => {}}
+          onPress={sample("Delete account")}
         />
-        <Button label="Saving" loading onPress={() => {}} />
-        <Button label="Can't press this" disabled onPress={() => {}} />
+        <Button label="Saving" loading onPress={sample("Saving")} />
+        <Button
+          label="Can't press this"
+          disabled
+          onPress={sample("Can't press this")}
+        />
       </Section>
 
       <Section title="Fields">
@@ -207,9 +220,9 @@ export function StyleGuide() {
             label="Off"
             selected={false}
             disabled
-            onPress={() => {}}
+            onPress={sample("Off")}
           />
-          <RemovableChip label="Blue" onRemove={() => {}} />
+          <RemovableChip label="Blue" onRemove={sample("Remove Blue")} />
         </View>
       </Section>
 
@@ -231,7 +244,7 @@ export function StyleGuide() {
             <PhotoTile
               name="Sample shirt"
               detail="Navy · Shirt"
-              onPress={() => {}}
+              onPress={sample("Sample shirt")}
             >
               <ItemPhoto
                 photo={null}
@@ -283,7 +296,7 @@ export function StyleGuide() {
           icon={<Shirt size={32} color={colors["ink-soft"]} />}
           title="Your wardrobe is empty"
           message="Add your first item. A photo and a colour are enough."
-          action={<Button label="Add item" onPress={() => {}} />}
+          action={<Button label="Add item" onPress={sample("Add item")} />}
         />
         <EmptyState
           icon={<Inbox size={32} color={colors["ink-soft"]} />}
@@ -294,7 +307,11 @@ export function StyleGuide() {
           title="Couldn't load your wardrobe"
           message="Check your connection, then try again."
           action={
-            <Button label="Try again" variant="secondary" onPress={() => {}} />
+            <Button
+              label="Try again"
+              variant="secondary"
+              onPress={sample("Try again")}
+            />
           }
         />
       </Section>
