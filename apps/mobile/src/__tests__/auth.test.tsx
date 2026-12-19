@@ -7,9 +7,13 @@ import { Text } from "react-native";
 import ForgotPassword from "../../app/forgot-password";
 import LogIn from "../../app/login";
 import Register from "../../app/register";
-import SignedIn from "../../app/index";
 import Welcome from "../../app/welcome";
-import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
+import {
+  AuthProvider,
+  type User,
+  useAuth,
+  useUser,
+} from "../auth/AuthProvider";
 import { challengeFor, makeVerifier } from "../auth/pkce";
 import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";
@@ -377,6 +381,21 @@ test("closing the Google browser leaves things as they were, quietly", async () 
   expect(status()).toHaveTextContent("signed-out");
 });
 
+/** Who is signed in, with Log out: what these tests need from Home. */
+function SignedIn() {
+  const user = useUser();
+  const { logOut } = useAuth();
+  return (
+    <>
+      <Text>Hello, {user.name}</Text>
+      <Text>Signed in as {user.email}</Text>
+      <Text accessibilityRole="button" onPress={() => void logOut()}>
+        Log out
+      </Text>
+    </>
+  );
+}
+
 async function renderStored(ui: ReactElement = <SignedIn />) {
   await startSession({ access_token: "access-0", refresh_token: "refresh-0" });
   // The app starts afresh: the token in memory is gone, the stored one stays.
@@ -452,11 +471,7 @@ test("log out signs this phone out on the API and forgets the sign-in", async ()
     "/api/v1/auth/app/logout": () => new Response(null, { status: 204 }),
   });
   await renderStored();
-  expect(
-    await screen.findByText(
-      "Demo account: a sample wardrobe, yours for a day.",
-    ),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText("Hello, Sam Lee")).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
 

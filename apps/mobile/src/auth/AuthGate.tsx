@@ -8,7 +8,7 @@ import { useAuth } from "./AuthProvider";
 /**
  * The app's screens, split by whether someone is signed in. A signed-out person can only open
  * the sign-in screens; a signed-in person can't open them, and sees onboarding until it's
- * finished or skipped. When that changes (signing in,
+ * finished or skipped (and can come back to it from Home). When that changes (signing in,
  * logging out, or the API ending the sign-in), the app moves to the right side at once.
  */
 export function AuthGate() {
@@ -44,10 +44,8 @@ export function AuthGate() {
       <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
         <Stack.Screen name="index" />
       </Stack.Protected>
-      <Stack.Protected
-        guard={signedIn && !onboarded}
-        redirectTo={{ name: start }}
-      >
+      {/* Open after it's done too, for Home's "Finish setup" once it was skipped. */}
+      <Stack.Protected guard={signedIn} redirectTo={{ name: start }}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo={{ name: start }}>

@@ -19,7 +19,10 @@ jest.mock("expo-sqlite/kv-store", () => {
 });
 
 // Toasts draw with gestures that need the native runtime; tests check that a toast was asked for.
-jest.mock("sonner-native", () => ({ toast: jest.fn(), Toaster: () => null }));
+jest.mock("sonner-native", () => ({
+  toast: Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn() }),
+  Toaster: () => null,
+}));
 
 // The refresh token lives in the phone's secure storage; tests keep it in memory.
 jest.mock("expo-secure-store", () => {

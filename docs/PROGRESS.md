@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 4b on `m15-onboarding`: the six onboarding steps on the phone, worded and checked as on the website (what you shop and your city, sizes, measurements in cm or inches, occasions, style and colours, budget). Continue saves a step, Skip moves on, Skip all ends onboarding, and the step reached is saved. Until onboarding is finished or skipped, signing in picks it up again. Next: slice 5, Home. Merged: signing in on the phone (#36), deodorant left out of suggested outfits (#35, D75), the app's session (#34), its look (#32), the API's own address (#33, D74), per-IP limits (#30, D73). The stylist is switched on in production.
+- **Current slice:** M15 slice 5 on `m15-home`: Home on the phone. It shows today's weather and planned outfit with "I wore this", what was worn today, one insight, and "Finish setting up" after Skip all. With nothing planned, "Plan my week" plans the week through the API, because My Week itself comes in M16. Next: slice 6, the wardrobe. Merged: onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,16 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 5: Home on the phone
+
+- Built: `app/index.tsx` is now Home, ported from the website's `home-content.tsx`:
+  - a greeting, with the demo's own line;
+  - the Today card: the weather, today's planned outfit on the outfit board with "I wore this", or what was worn today;
+  - one insight a day, and "Finish setting up WearWise" (Finish setup or Not now) after Skip all.
+
+  Quick actions for screens the app doesn't have yet (Suggest an outfit, My Week, the wear log, Insights) are left out. With nothing planned, Home offers "Plan my week" (`POST /plan/generate`), so the phone can give an outfit before My Week arrives. A day the wardrobe can't fill shows the API's reasons. Onboarding can be opened again from Home, and finishing it returns there. Log out stays on Home until Settings (slice 7).
+- Checked: the app's lint, types and format are clean; 103 tests pass (95 before). They cover a planned outfit marked as worn, what was worn today, Plan my week, missing pieces, a failed load with Try again, an insight, and the reminder's two buttons. The router tests check that onboarding opens again from Home. Breaking the "worn" toast made a test fail. Both bundles build; expo-doctor passes 20 of 20 checks.
 
 ### 2026-12-20, M15 slice 4b: onboarding on the phone
 

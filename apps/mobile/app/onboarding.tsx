@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -69,6 +70,7 @@ function Steps({
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
   const { finishedOnboarding } = useAuth();
+  const router = useRouter();
   const saveProfile = useSaveProfile();
   const finish = useFinishOnboarding();
   // Start where the person left off; someone who finished before starts again at the top.
@@ -108,10 +110,16 @@ function Steps({
     }
   }
 
+  /** Onboarding is over: on to Home (back to it, for someone who came from "Finish setup"). */
+  function done() {
+    finishedOnboarding();
+    router.replace("/");
+  }
+
   async function advance(from: number) {
     if (from === ONBOARDING_STEPS - 1) {
       await finish.mutateAsync(false);
-      finishedOnboarding();
+      done();
       return;
     }
     setStep(from + 1);
@@ -121,7 +129,7 @@ function Steps({
   const skipAll = () =>
     run("all", async () => {
       await finish.mutateAsync(true);
-      finishedOnboarding();
+      done();
     });
 
   // Only the step reached is saved; the answers on this screen stay as they were.
