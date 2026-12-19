@@ -369,3 +369,16 @@ def test_swapping_a_piece_clears_the_saved_reasons(sam: TestClient) -> None:
     assert swapped["reasons"] == []
     assert swapped["score"] is None
     assert swapped["source"] == "engine"
+
+
+def test_deodorant_stays_in_the_wardrobe_but_out_of_suggested_outfits(sam: TestClient) -> None:
+    # D75: deodorant is grooming, which outfits never take; a perfume can still finish one.
+    wardrobe(sam)
+    deodorant = add_item(sam, "deodorant", "white")
+    assert deodorant["slot"] == "grooming"
+
+    result = ask(sam)
+
+    assert result["suggestions"]
+    for suggestion in result["suggestions"]:
+        assert deodorant["id"] not in {piece["item"]["id"] for piece in suggestion["pieces"]}

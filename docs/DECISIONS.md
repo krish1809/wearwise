@@ -703,3 +703,13 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 
 **Revisit if** the challenge appears on the new address too: then ask Render's support, with the request IDs from the run that failed.
 
+
+## D75. Deodorant is grooming, not a fragrance, so suggested outfits leave it out (M15)
+
+**Decided 2026-12-19, at the owner's request.**
+
+- **Why.** Deodorant sat in the fragrance slot, and the engine finishes every suggested outfit with a fragrance when the wardrobe has one. So every suggestion, and the stylist's answers built on them, listed "Everyday deodorant" as part of the look. How someone smells after deodorant is personal, not something to pick per outfit.
+- **What.** In `seed/taxonomy.json` the `deodorant` category moves to the `grooming` slot, which no outfit template uses. A deodorant stays in the wardrobe and in shopping checks (grooming is judged by duplication, like fragrance), but it's never added to an outfit. Perfume stays a fragrance and can still finish an outfit.
+- **Existing data.** Items copy their category's slot, so migration `32b7a92702e2` moves existing deodorants to grooming and takes them off saved outfits. Fragrance was an optional slot, so those outfits stay complete. Wear logs keep the slot they were logged with.
+
+**Revisit if** people want to choose a deodorant per outfit after all: move it back to `fragrance` with a migration.
