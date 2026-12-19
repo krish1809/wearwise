@@ -56,6 +56,8 @@ const routes = {
   "(tabs)/_layout": () => <Slot />,
   "(tabs)/index": () => <Text>Signed-in screen</Text>,
   "item/[id]": () => <Text>Item screen</Text>,
+  "item/new": () => <Text>Add item screen</Text>,
+  "item/edit/[id]": () => <Text>Edit item screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
   login: () => <Text>Log-in screen</Text>,
@@ -142,4 +144,31 @@ test("someone signed out can't open an item's page", async () => {
   expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
   expect(router.getPathname()).toBe("/welcome");
   expect(screen.queryByText("Item screen")).toBeNull();
+});
+
+test.each(["/item/new", "/item/edit/i1"])(
+  "someone signed out can't open %s",
+  async (url) => {
+    const router = await renderRouter(routes, { initialUrl: url });
+
+    expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/welcome");
+  },
+);
+
+test("someone who hasn't finished onboarding can't add an item yet", async () => {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify({ ...USER, onboarding_completed: false }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  ) as unknown as typeof globalThis.fetch;
+
+  const router = await renderRouter(routes, { initialUrl: "/item/new" });
+
+  expect(await screen.findByText("Onboarding screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/onboarding");
+  expect(screen.queryByText("Add item screen")).toBeNull();
 });

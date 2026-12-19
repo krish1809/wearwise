@@ -103,6 +103,7 @@ upload -> validate (type by content, size limit) -> strip metadata -> resize
 - Render's free instances have no permanent disk, so local storage would lose every photo on redeploy. Production must use object storage from M3.
 - Photos are private. The API streams each image after an ownership check, with a one-year private browser cache, since a stored file never changes. Do not make the bucket public.
 - Strip EXIF data on upload; phone photos carry location.
+- Clients shrink a photo before sending it: the longest side to 2000 px, as a JPEG drawn again, so its metadata stays on the device (D26). The website draws it on a canvas; the apps use `expo-image-manipulator` after the system photo picker or the camera (`expo-image-picker`). The API checks and converts it again whatever sends it.
 
 ## Caching the engine's work
 

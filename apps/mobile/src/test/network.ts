@@ -18,7 +18,11 @@ export function network(answers: Record<string, Answer>) {
     const path = request.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
     const route = `${request.method} ${path}`;
     const text = await request.text();
-    const body: unknown = text ? JSON.parse(text) : null;
+    const body: unknown = !text
+      ? null
+      : request.headers.get("content-type")?.startsWith("application/json")
+        ? JSON.parse(text)
+        : text;
     sent.push({ route, body });
     const answer = answers[route];
     if (!answer) throw new Error(`No answer for ${route}`);

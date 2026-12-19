@@ -44,6 +44,8 @@ export function AuthGate() {
       <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="item/[id]" />
+        <Stack.Screen name="item/new" />
+        <Stack.Screen name="item/edit/[id]" />
       </Stack.Protected>
       {/* Open after it's done too, for Home's "Finish setup" once it was skipped. */}
       <Stack.Protected guard={signedIn} redirectTo={{ name: start }}>

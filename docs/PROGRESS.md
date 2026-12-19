@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 6a on `m15-wardrobe`: the wardrobe on the phone, to browse. A grid with search, filters, chips, sort and more on scroll, and each item's page with its details, status, archive with Undo, and delete. Home and Wardrobe are tabs. Next: 6b, adding and editing items with photos. Merged: Home (#38), onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
+- **Current slice:** M15 slice 6b on `m15-item-form`: adding and editing items on the phone, with a photo from the camera or the gallery, shrunk on the phone and uploaded, its colour suggested, and the stylist's tagging when it's on. Next: slice 7, Settings. Merged: the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), deodorant out of outfits (#35, D75), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,11 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 6b: adding and editing items on the phone
+
+- Built: `app/item/new.tsx` and `app/item/edit/[id].tsx` around `src/wardrobe/ItemForm.tsx`, a port of the website's `item-form.tsx` with the same fields, wording, and checks. A photo, a colour, and a category are enough; the rest sits under More details and starts from the category's defaults. `src/wardrobe/PhotoPicker.tsx` takes a photo or opens the system photo picker (`expo-image-picker`); `src/wardrobe/photos.ts` shrinks it to 2000 px as a JPEG drawn again (`expo-image-manipulator`), so the location a phone records stays on it, then uploads it. The upload suggests the colour, and "Fill in from the photo" shows while tagging is on. The wardrobe has a round Add button above the tab bar and "Add your first item" when it's empty; the item page has Edit. The camera asks with WearWise's own wording; the microphone permission is removed. "Bought on" takes year-month-day as text. "New category" stays on the website for now.
+- Checked: the app's lint, types and format are clean; 134 tests pass (112 before). They cover the required colour and category, a photo shrunk and uploaded with its colour suggested (only the shrunk copy is sent, and sent again if the sign-in renews), a colour picked during the upload kept, a small photo left as it is, a photo over 25 MB, the API refusing a photo, the camera not allowed, a cancelled picker, Add and start another, a date that isn't real, the API's field errors (More details opens to show them), photo tagging, editing (an unchanged photo isn't sent again), removing a photo, and the router keeping a signed-out person off both screens and someone mid-onboarding off the add screen. Skipping the resize and sending an unchanged photo again each made a test fail. Both bundles build (4.8 MB); expo-doctor passes 20 of 20 checks. Fixed while porting: the filled-field count for photo tagging (the website's copy is in the plan's "Found, not fixed"), and an API field error hidden under a closed More details.
 
 ### 2026-12-20, M15 slice 6a: the wardrobe on the phone
 

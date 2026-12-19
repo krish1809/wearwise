@@ -12,6 +12,7 @@ import { ApiRequestError, readApiError } from "../api/errors";
 
 export type Item = components["schemas"]["ItemDetailOut"];
 export type ItemSummary = components["schemas"]["ItemOut"];
+export type NewItem = components["schemas"]["ItemCreate"];
 export type ItemChanges = components["schemas"]["ItemUpdate"];
 export type Category = components["schemas"]["CategoryOut"];
 
@@ -119,6 +120,14 @@ function useItemSaved() {
     queryClient.setQueryData(itemQueryKey(item.id), item);
     await queryClient.invalidateQueries({ queryKey: itemsQueryKey });
   };
+}
+
+export function useCreateItem() {
+  const saved = useItemSaved();
+  return useMutation({
+    mutationFn: (body: NewItem) => ok(api.POST("/api/v1/items", { body })),
+    onSuccess: saved,
+  });
 }
 
 export function useUpdateItem(id: string) {

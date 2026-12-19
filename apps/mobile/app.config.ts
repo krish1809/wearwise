@@ -44,6 +44,17 @@ const config: ExpoConfig = {
         dark: { backgroundColor: "#14151B" },
       },
     ],
+    // What the phone shows when WearWise first asks. Photos are of clothes, never video.
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "WearWise opens your photos so you can add a picture of an item to your wardrobe.",
+        cameraPermission:
+          "WearWise uses the camera so you can photograph an item for your wardrobe.",
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 };
