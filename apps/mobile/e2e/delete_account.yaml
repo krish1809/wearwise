@@ -21,11 +21,9 @@ env:
 - tapOn:
     id: "delete-confirm"
 - inputText: ${EMAIL}
-- hideKeyboard
 - takeScreenshot: delete-account-confirm
-- tapOn:
-    text: "Delete account"
-    index: 1
+# Return in the field confirms, as the button below the keyboard does.
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Know what to wear\\."
     timeout: 20000

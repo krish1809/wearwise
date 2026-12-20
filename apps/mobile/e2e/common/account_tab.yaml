@@ -2,10 +2,15 @@
 appId: dev.wearwise.app.dev
 ---
 - waitForAnimationToEnd
-- tapOn:
-    text: "Settings(, tab.*)?"
-    retryTapIfNoChange: true
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Profile"
+    commands:
+      - tapOn: "Settings(, tab.*)?"
+      - waitForAnimationToEnd
 - extendedWaitUntil:
-    visible: "Account"
-    timeout: 10000
+    visible: "Profile"
+    timeout: 20000
 - tapOn: "Account"

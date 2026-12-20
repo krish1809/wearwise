@@ -57,7 +57,8 @@ export function PhotoPicker({ photo, alt, onUploaded, onRemove }: Props) {
         from === "camera"
           ? await ImagePicker.launchCameraAsync(OPTIONS)
           : await ImagePicker.launchImageLibraryAsync(OPTIONS);
-    } catch {
+    } catch (error) {
+      console.warn("Photo picker failed", error);
       setError(from === "camera" ? NO_CAMERA : UPLOAD_FAILED);
       return;
     }

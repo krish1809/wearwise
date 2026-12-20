@@ -130,9 +130,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb shell settings put global hide_error_dialogs 1
+            adb logcat -G 16M
             adb shell input keyevent KEYCODE_HOME && sleep 20
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-            mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir . || (adb logcat -d > logcat.txt; exit 1)
+            mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir . || (adb logcat -d -s ReactNativeJS:V ReactNative:V AndroidRuntime:E > logcat.txt; exit 1)
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -212,6 +213,22 @@ jobs:
         run: |
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # Password AutoFill takes over the password fields, so typed text never lands there:
+          # turned off in the simulator's settings, then a restart to apply it.
+          data="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data"
+          for f in \
+            "$data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist" \
+            "$data/Library/UserConfigurationProfiles/EffectiveUserSettings.plist" \
+            "$data/Library/UserConfigurationProfiles/PublicInfo/PublicEffectiveUserSettings.plist"; do
+            if [ -f "$f" ]; then
+              plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f"
+            else
+              echo "Not there: $f"
+            fi
+          done
+          xcrun simctl shutdown "$udid"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app

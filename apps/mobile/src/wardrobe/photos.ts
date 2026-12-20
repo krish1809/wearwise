@@ -85,7 +85,9 @@ export function useUploadPhoto() {
           body: form as unknown as { file: string },
           bodySerializer: (body) => body as unknown as FormData,
         });
-      } catch {
+      } catch (error) {
+        // The screen says only that it failed; the cause goes to the device log.
+        console.warn("Photo upload failed", error);
         throw new PhotoProblem(UPLOAD_FAILED);
       }
       if (result.data) return result.data;

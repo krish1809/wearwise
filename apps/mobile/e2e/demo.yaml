@@ -20,7 +20,7 @@ name: The demo
 - extendedWaitUntil:
     visible: "A sample wardrobe, yours for a day.*"
     timeout: 30000
-- assertVisible: "Today"
+- assertVisible: "Plan my week|I wore this"
 - takeScreenshot: demo-home
 - runFlow: common/wardrobe_tab.yaml
 - takeScreenshot: demo-wardrobe

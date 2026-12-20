@@ -30,15 +30,20 @@ env:
     timeout: 20000
 - takeScreenshot: wardrobe-item
 - waitForAnimationToEnd
-- tapOn:
-    text: "Edit"
-    retryTapIfNoChange: true
+- repeat:
+    times: 5
+    while:
+      notVisible: "Choose a photo"
+    commands:
+      - tapOn: "Edit"
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Choose a photo"
     timeout: 10000
+# An item with details opens the form with them shown.
 - scrollUntilVisible:
-    element: "More details"
-- tapOn: "More details"
+    element:
+      id: "item-brand"
 - tapOn:
     id: "item-brand"
 - inputText: Plain Co
