@@ -598,7 +598,7 @@ exports[`in dark the primitives look as they did 1`] = `
         {
           "busy": undefined,
           "checked": undefined,
-          "disabled": undefined,
+          "disabled": false,
           "expanded": undefined,
           "selected": undefined,
         }
@@ -636,6 +636,7 @@ exports[`in dark the primitives look as they did 1`] = `
             "borderRadius": 8,
             "borderWidth": 1,
             "minHeight": 44,
+            "opacity": 1,
             "paddingHorizontal": 12,
           },
         ]
@@ -2444,7 +2445,7 @@ exports[`in light the primitives look as they did 1`] = `
         {
           "busy": undefined,
           "checked": undefined,
-          "disabled": undefined,
+          "disabled": false,
           "expanded": undefined,
           "selected": undefined,
         }
@@ -2482,6 +2483,7 @@ exports[`in light the primitives look as they did 1`] = `
             "borderRadius": 8,
             "borderWidth": 1,
             "minHeight": 44,
+            "opacity": 1,
             "paddingHorizontal": 12,
           },
         ]

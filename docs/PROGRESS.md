@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-19
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 7a on `m15-settings`: Settings on the phone. The profile sections with Save and Clear answers, brand notes, the name, the theme, and Log out. Next: 7b, the account's sign-in parts (photo, sign-in methods, devices, the weekly email, deleting the account). Merged: adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
+- **Current slice:** M15 slice 7b on `m15-account`: the account's sign-in parts in the phone's Settings. The profile photo, sign-in methods, where you're logged in, the weekly email, and deleting the account. Next: slice 8, the end-to-end checks in CI. Merged: Settings (#42), adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
@@ -285,6 +285,12 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-20, M15 slice 7b: the account's sign-in parts on the phone
+
+- Built: in Settings, the profile photo (the phone's picker crops a square, drawn again at 512 px and saved with `PUT /profile/photo`; removed after a confirm, with the initials in its place), sign-in methods (disconnect Google after a confirm; add a password soon after signing in), where you're logged in (log out one device, this one, or everywhere after a confirm), the weekly email (on with a confirmation link, off, or another day), and deleting the account with the email typed out. Logging out this phone, everywhere, or deleting the account makes the phone forget its sign-in at once. Private images from the API, such as the profile photo, carry the sign-in only to the API's own paths (`useApiImage`). A demo sees no sign-in methods and can't turn on the email or add a photo.
+- Checked: the app's lint, types and format are clean; 154 tests pass (141 before). They cover deleting (the email must match; a refusal keeps the account), devices (another one logged out, this one and everywhere signing the phone out), Google disconnected only after the confirm, adding a password with the API's checks, the demo, the weekly email on and its day changed, the profile photo saved as a 512 px square and removed after a confirm, and the token kept to the API's paths. Breaking two of these (deleting without forgetting the sign-in; the token sent to any image) made tests fail. Both bundles build; expo-doctor passes 20 of 20 checks.
+- Review before merging: nothing had to change; fixed anyway: the day picker is locked while a day saves and goes back to the saved day if saving fails; a failed sign-out can't leave an unhandled error; a photo that isn't square is centre-cropped before it's drawn at 512 px, so it can't stretch; and "not found" on logging out this phone counts as already signed out. Tests were added for each, and for the deleted account's data leaving the phone's cache. 159 tests pass; `make check` exit 0 (923 backend, 159 app, 244 website).
 
 ### 2026-12-20, M15 slice 7a: Settings on the phone
 

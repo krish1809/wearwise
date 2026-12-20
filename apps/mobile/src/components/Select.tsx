@@ -17,6 +17,8 @@ type Props = {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string;
+  /** While a change is being saved. */
+  disabled?: boolean;
 };
 
 /** A labelled box that opens the choices in the system's sheet; one tap picks and closes it. */
@@ -27,6 +29,7 @@ export function Select({
   onChange,
   placeholder = "Choose",
   error,
+  disabled = false,
 }: Props) {
   const { colors, radius, minTarget, space } = useTheme();
   const [open, setOpen] = useState(false);
@@ -36,7 +39,9 @@ export function Select({
       <AppText variant="smallLabel">{label}</AppText>
       <Pressable
         onPress={() => setOpen(true)}
+        disabled={disabled}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
         accessibilityLabel={`${label}: ${chosen?.label ?? "not chosen"}`}
         accessibilityHint={error}
         style={({ pressed }) => [
@@ -48,6 +53,7 @@ export function Select({
             borderColor: error ? colors.skip : colors["line-strong"],
             borderWidth: error ? 2 : 1,
             backgroundColor: pressed ? colors.tile : colors.surface,
+            opacity: disabled ? 0.6 : 1,
           },
         ]}
       >

@@ -32,3 +32,20 @@ export function usePhotoSource(
   const token = useSyncExternalStore(onAccessToken, currentAccessToken);
   return photoSource(photoId, size, token);
 }
+
+/**
+ * A private image the API gives as a path, such as the profile photo's
+ * "/api/v1/profile/photo/…/512". The token goes only to WearWise's own API: anything that
+ * isn't one of its paths gets no source at all.
+ */
+export function useApiImage(
+  path: string | null | undefined,
+): ImageSource | null {
+  const token = useSyncExternalStore(onAccessToken, currentAccessToken);
+  if (!path || !path.startsWith("/api/v1/")) return null;
+  return {
+    uri: `${API_URL}${path}`,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    cacheKey: path,
+  };
+}

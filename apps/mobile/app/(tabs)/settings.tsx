@@ -21,7 +21,12 @@ import { useProfile, useReference } from "../../src/profile/profile";
 import { PROFILE_SECTIONS } from "../../src/profile/sections";
 import { BrandNotes } from "../../src/settings/BrandNotes";
 import { NameForm } from "../../src/settings/NameForm";
+import { DeleteAccount } from "../../src/settings/DeleteAccount";
+import { ProfilePhoto } from "../../src/settings/ProfilePhoto";
 import { SectionCard } from "../../src/settings/SectionCard";
+import { SignedInDevices } from "../../src/settings/SignedInDevices";
+import { SignInMethods } from "../../src/settings/SignInMethods";
+import { WeeklyEmail } from "../../src/settings/WeeklyEmail";
 import {
   type ThemePreference,
   useTheme,
@@ -48,7 +53,7 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** Settings, as the website's: the profile sections, brand notes, and the account. */
+/** Settings, as the website's: the profile sections and photo, brand notes, and the account. */
 export default function SettingsScreen() {
   const { colors, minTarget, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -124,7 +129,10 @@ export default function SettingsScreen() {
         ) : tab === "account" ? (
           <AccountTab user={state.user} />
         ) : (
-          <ProfileTab sectionIds={current.sections} />
+          <View style={{ gap: space[4] }}>
+            {tab === "profile" && <ProfilePhoto user={state.user} />}
+            <ProfileTab sectionIds={current.sections} />
+          </View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -197,6 +205,10 @@ function AccountTab({ user }: { user: User }) {
         </View>
       </Card>
 
+      <WeeklyEmail isDemo={user.is_demo} />
+      {!user.is_demo && <SignInMethods />}
+      <SignedInDevices />
+
       <Card style={{ gap: space[3] }}>
         <AppText variant="title" accessibilityRole="header">
           Theme
@@ -221,6 +233,8 @@ function AccountTab({ user }: { user: User }) {
           }}
         />
       </View>
+
+      <DeleteAccount email={user.email} />
     </View>
   );
 }
