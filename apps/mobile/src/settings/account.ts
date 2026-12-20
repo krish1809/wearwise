@@ -156,6 +156,14 @@ export async function prepareProfilePhoto(
   if (large) throw new PhotoProblem(large);
   try {
     const context = ImageManipulator.manipulate(asset.uri);
+    // The centre square first: a picker's crop can be a pixel off, or ignore the shape.
+    const side = Math.min(asset.width, asset.height);
+    context.crop({
+      originX: Math.floor((asset.width - side) / 2),
+      originY: Math.floor((asset.height - side) / 2),
+      width: side,
+      height: side,
+    });
     context.resize({ width: SENT_SIDE, height: SENT_SIDE });
     const image = await context.renderAsync();
     const saved = await image.saveAsync({

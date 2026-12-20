@@ -13,6 +13,7 @@ import { Alert as NativeAlert } from "react-native";
 
 import Settings from "../../app/(tabs)/settings";
 import { useApiImage } from "../api/photos";
+import { forgetOnSignOut, queryClient } from "../api/query";
 import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import {
@@ -30,10 +31,12 @@ jest.mock("expo-image-picker", () => ({
 }));
 
 const mockResize = jest.fn();
+const mockCrop = jest.fn();
 jest.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   ImageManipulator: {
     manipulate: jest.fn(() => ({
+      crop: mockCrop,
       resize: mockResize,
       renderAsync: async () => ({
         saveAsync: async () => ({
@@ -109,14 +112,15 @@ function SignedInOnly({ children }: { children: ReactElement }) {
   return state.status === "signed-in" ? children : null;
 }
 
-async function renderSignedIn() {
-  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
-  const client = new QueryClient({
+async function renderSignedIn(
+  client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
       mutations: { gcTime: Infinity },
     },
-  });
+  }),
+) {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
   await renderThemed(
     <QueryClientProvider client={client}>
       <AuthProvider>
@@ -163,8 +167,20 @@ describe("deleting the account", () => {
     const { bodies } = api({
       "POST /api/v1/account/delete": () => new Response(null, { status: 204 }),
     });
-    await renderSignedIn();
+    // The app's own cache, emptied when the sign-in ends. resetSession() dropped the
+    // listener the app attaches at start, so attach it again.
+    forgetOnSignOut();
+    // No clean-up timers, as in the other tests' clients: clearing the cache leaves a
+    // mutation's timer running, which would keep Jest from exiting.
+    const defaults = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({
+      queries: { ...defaults.queries, gcTime: Infinity },
+      mutations: { ...defaults.mutations, gcTime: Infinity },
+    });
+    await renderSignedIn(queryClient);
     await openAccount();
+    await screen.findByText("WearWise on Pixel 9 · This device");
+    expect(queryClient.getQueryData(["devices"])).toBeDefined();
 
     await fireEvent.press(
       screen.getByRole("button", { name: "Delete account" }),
@@ -185,6 +201,9 @@ describe("deleting the account", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Your account has been deleted.",
     );
+    // Nothing of the deleted account stays in the phone's cache.
+    expect(queryClient.getQueryData(["devices"])).toBeUndefined();
+    expect(queryClient.getQueryData(["profile"])).toBeUndefined();
   });
 
   test("a refusal keeps the account and says why", async () => {
@@ -280,6 +299,58 @@ describe("where you're logged in", () => {
   });
 });
 
+describe("when logging out fails", () => {
+  const refused = () =>
+    json(500, { error: { code: "internal_error", message: "Try again." } });
+
+  async function expectStillSignedIn() {
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Try again."));
+    expect(screen.getByRole("header", { name: "Settings" })).toBeOnTheScreen();
+    expect(currentAccessToken()).toBe("access-1");
+    expect(await refreshStore.get()).toBe("refresh-1");
+  }
+
+  test("a refused log out of this device keeps the phone signed in", async () => {
+    api({ "DELETE /api/v1/auth/devices/d1": refused });
+    await renderSignedIn();
+    await openAccount();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Log out this device" }),
+    );
+    await expectStillSignedIn();
+  });
+
+  test("a refused log out everywhere keeps the phone signed in", async () => {
+    api({ "POST /api/v1/auth/app/logout-all": refused });
+    await renderSignedIn();
+    await openAccount();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Log out everywhere" }),
+    );
+    await confirmWith("Log out everywhere");
+    await expectStillSignedIn();
+  });
+
+  test("this device already logged out elsewhere just signs the phone out", async () => {
+    api({
+      "DELETE /api/v1/auth/devices/d1": () =>
+        json(404, {
+          error: {
+            code: "not_found",
+            message: "That device isn't signed in to this account.",
+          },
+        }),
+    });
+    await renderSignedIn();
+    await openAccount();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Log out this device" }),
+    );
+    await expectSignedOut();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
 describe("sign-in methods", () => {
   test("Google is disconnected only after the confirm", async () => {
     const { bodies } = api({
@@ -363,6 +434,27 @@ describe("sign-in methods", () => {
 });
 
 describe("the weekly email", () => {
+  test("a day change that fails goes back to the saved day", async () => {
+    api({
+      "GET /api/v1/digest-settings": () =>
+        json(200, { ...DIGEST_OFF, on: true, confirmed: true }),
+      "PATCH /api/v1/digest-settings": () =>
+        json(500, { error: { code: "internal_error", message: "Try again." } }),
+    });
+    await renderSignedIn();
+    await openAccount();
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Day: Sunday" }),
+    );
+    await fireEvent.press(screen.getByRole("radio", { name: "Tuesday" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Try again."));
+    expect(
+      screen.getByRole("button", { name: "Day: Sunday" }),
+    ).toBeOnTheScreen();
+  });
+
   test("turning it on sends the confirmation link for the chosen day", async () => {
     const { bodies } = api({
       "POST /api/v1/digest-settings/on": () =>
@@ -470,6 +562,40 @@ describe("the profile photo", () => {
     append.mockRestore();
   });
 
+  test("a photo the API refuses says why, and keeps the old one", async () => {
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: "file:///c.jpg", width: 800, height: 801, fileSize: 1e5 },
+      ],
+    } as unknown as ImagePicker.ImagePickerResult);
+    api({
+      "PUT /api/v1/profile/photo": () =>
+        json(413, {
+          error: {
+            code: "too_large",
+            message: "Check the highlighted fields.",
+            fields: { file: "Photos can be up to 8 MB." },
+          },
+        }),
+    });
+    await renderSignedIn();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Add photo" }));
+
+    expect(
+      await screen.findByText("Photos can be up to 8 MB."),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("No profile photo yet")).toBeOnTheScreen();
+    // A crop a pixel off square is cut to its centre square before resizing.
+    expect(mockCrop).toHaveBeenCalledWith({
+      originX: 0,
+      originY: 0,
+      width: 800,
+      height: 800,
+    });
+  });
+
   test("removing it asks first, then shows the initials", async () => {
     const { bodies } = api(
       {
@@ -506,4 +632,9 @@ describe("the profile photo", () => {
     );
     expect(other.result.current).toBeNull();
   });
+});
+
+afterEach(() => {
+  // The app's shared cache, used by one test, starts empty for the next.
+  queryClient.clear();
 });

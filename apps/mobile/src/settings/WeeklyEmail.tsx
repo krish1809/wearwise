@@ -57,7 +57,11 @@ function Controls({ found }: { found: DigestSettings }) {
     if (change.isPending) return;
     change.mutate(next, {
       onSuccess: (after) => toast.success(done(after)),
-      onError: (error) => toast.error(problemFrom(error).message),
+      onError: (error) => {
+        // Back to the day that's saved, so the picker never shows one that isn't.
+        setWeekday(found.weekday);
+        toast.error(problemFrom(error).message);
+      },
     });
   }
 
@@ -76,6 +80,7 @@ function Controls({ found }: { found: DigestSettings }) {
       label="Day"
       options={WEEKDAYS.map((name, n) => ({ value: String(n), label: name }))}
       value={String(weekday)}
+      disabled={change.isPending}
       onChange={(value) => {
         const day = Number(value);
         setWeekday(day);

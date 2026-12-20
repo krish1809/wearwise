@@ -25,7 +25,7 @@ export function DeleteAccount({ email }: { email: string }) {
     remove.mutate(typed, {
       onSuccess: () => {
         // Gone on the API, so the phone forgets the sign-in; the gate moves to Welcome.
-        void endSession();
+        void endSession().catch(() => undefined);
         toast.success("Your account has been deleted.");
       },
       onError: (failure) => {

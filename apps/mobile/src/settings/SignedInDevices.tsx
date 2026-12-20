@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert as Confirm, View } from "react-native";
 
-import { problemFrom } from "../api/errors";
+import { ApiRequestError, problemFrom } from "../api/errors";
 import { endSession } from "../auth/session";
 import { AppText, Button, Card, Skeleton, toast } from "../components";
 import { dayPhrase, todayIso } from "../lib/dates";
@@ -61,14 +61,26 @@ function DeviceRow({ device }: { device: Device }) {
       onSuccess: () => {
         if (device.current) {
           // This phone is logged out too, as with Log out; the gate moves to Welcome.
-          void endSession();
+          void endSession().catch(() => undefined);
           toast("You're logged out.");
           return;
         }
         void queryClient.invalidateQueries({ queryKey: devicesQueryKey });
         toast.success(`${device.label} is logged out.`);
       },
-      onError: (error) => toast.error(problemFrom(error).message),
+      onError: (error) => {
+        // This phone was already logged out elsewhere: what was asked for.
+        if (
+          device.current &&
+          error instanceof ApiRequestError &&
+          error.problem.code === "not_found"
+        ) {
+          void endSession().catch(() => undefined);
+          toast("You're logged out.");
+          return;
+        }
+        toast.error(problemFrom(error).message);
+      },
     });
   }
 
@@ -114,7 +126,7 @@ function LogOutEverywhere() {
           onPress: () =>
             logOut.mutate(undefined, {
               onSuccess: () => {
-                void endSession();
+                void endSession().catch(() => undefined);
                 toast("You're logged out everywhere.");
               },
               onError: (error) => toast.error(problemFrom(error).message),
