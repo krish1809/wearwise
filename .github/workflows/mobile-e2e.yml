@@ -123,9 +123,14 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          # The runner has 4 cores and 16 GB; a starved emulator shows "isn't responding" dialogs.
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell input keyevent KEYCODE_HOME && sleep 20
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir .
       - uses: actions/upload-artifact@v7
@@ -212,6 +217,9 @@ jobs:
           xcrun simctl install "$udid" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Journeys
+        env:
+          # The first start of Maestro's driver on a fresh simulator can take minutes.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
         run: |
           mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
           maestro --device "${{ steps.sim.outputs.udid }}" test "$GITHUB_WORKSPACE/apps/mobile/e2e" \
