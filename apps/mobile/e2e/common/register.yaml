@@ -22,8 +22,8 @@ appId: dev.wearwise.app.dev
 - tapOn:
     id: "register-password"
 - inputText: ${PASSWORD}
-- hideKeyboard
-- tapOn: "Create account"
+# Return in the password field sends the form (no keyboard-hiding tap, which iOS mishandles).
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Skip all"
     timeout: 20000

@@ -4,6 +4,7 @@ appId: dev.wearwise.app.dev
 - extendedWaitUntil:
     visible: "Today"
     timeout: 20000
+- waitForAnimationToEnd
 - tapOn:
     text: "Wardrobe(, tab.*)?"
     retryTapIfNoChange: true

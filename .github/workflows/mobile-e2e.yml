@@ -132,7 +132,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb shell input keyevent KEYCODE_HOME && sleep 20
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-            mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir .
+            mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir . || (adb logcat -d > logcat.txt; exit 1)
       - uses: actions/upload-artifact@v7
         if: always()
         with:

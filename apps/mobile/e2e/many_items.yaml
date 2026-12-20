@@ -28,7 +28,6 @@ env:
 - scrollUntilVisible:
     element: "Test item 1(, .*)?"
     direction: DOWN
-    speed: 100
     timeout: 540000
 - takeScreenshot: many-items-end
 - stopRecording

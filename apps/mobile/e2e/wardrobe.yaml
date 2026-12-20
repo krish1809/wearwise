@@ -29,7 +29,13 @@ env:
     visible: "Edit"
     timeout: 20000
 - takeScreenshot: wardrobe-item
-- tapOn: "Edit"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Edit"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Choose a photo"
+    timeout: 10000
 - scrollUntilVisible:
     element: "More details"
 - tapOn: "More details"
