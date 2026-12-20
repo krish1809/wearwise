@@ -78,7 +78,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
+      # The Gradle files only exist after prebuild, so the cache is keyed on the lockfile.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Database and API
         working-directory: backend
         run: |
@@ -102,6 +109,8 @@ jobs:
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: The API answers
         run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/api/v1/health
+      - name: An account with 300 items, for the scroll check
+        run: python3 apps/mobile/e2e/many_items.py http://localhost:8000
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -171,6 +180,8 @@ jobs:
           uv run python -m scripts.seed_reference
           uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
       - run: pnpm install --frozen-lockfile
+      # Signed to run locally (no Apple account): an unsigned app has no Keychain, so the
+      # app can't keep its sign-in and rightly undoes it.
       - name: Release build for the simulator
         working-directory: apps/mobile
         run: |
@@ -178,7 +189,8 @@ jobs:
           xcodebuild -workspace ios/WearWise.xcworkspace -scheme WearWise \
             -configuration Release -sdk iphonesimulator \
             -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO -quiet
+            -derivedDataPath ios/build -quiet \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
@@ -188,6 +200,8 @@ jobs:
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: The API answers
         run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/api/v1/health
+      - name: An account with 300 items, for the scroll check
+        run: python3 apps/mobile/e2e/many_items.py http://localhost:8000
       - name: Start a simulator and install the app
         id: sim
         run: |
