@@ -2,6 +2,12 @@
 appId: dev.wearwise.app.dev
 name: The demo
 ---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - startRecording: demo
@@ -16,11 +22,7 @@ name: The demo
     timeout: 30000
 - assertVisible: "Today"
 - takeScreenshot: demo-home
-- tapOn: "Wardrobe"
-- extendedWaitUntil:
-    visible:
-      id: "wardrobe-list"
-    timeout: 20000
+- runFlow: common/wardrobe_tab.yaml
 - takeScreenshot: demo-wardrobe
 - tapOn: "Filters"
 - tapOn: "Black"

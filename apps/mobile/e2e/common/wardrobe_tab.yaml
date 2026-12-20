@@ -1,0 +1,12 @@
+# Opens the Wardrobe tab once Home has settled (a tap during its first render can be lost).
+appId: dev.wearwise.app.dev
+---
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 20000
+- tapOn:
+    text: "Wardrobe(, tab.*)?"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Search your wardrobe"
+    timeout: 20000

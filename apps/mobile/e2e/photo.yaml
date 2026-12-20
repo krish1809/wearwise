@@ -11,7 +11,7 @@ env:
 - addMedia:
     - assets/tshirt.jpg
 - runFlow: common/register.yaml
-- tapOn: "Wardrobe"
+- runFlow: common/wardrobe_tab.yaml
 - tapOn: "Add your first item"
 - tapOn: "Choose a photo"
 # The system's photo picker: pick the newest photo, the one just added.
@@ -40,7 +40,9 @@ env:
     timeout: 30000
 - takeScreenshot: photo-chosen
 - tapOn: "Black"
-- tapOn: "Category: .*"
+- scrollUntilVisible:
+    element: "Choose a category"
+- tapOn: "Choose a category"
 - scrollUntilVisible:
     element: "T-shirt"
 - tapOn: "T-shirt"

@@ -1,6 +1,12 @@
 # Signs up as ${NAME} <${EMAIL}> from a fresh install, then skips onboarding to Home.
 appId: dev.wearwise.app.dev
 ---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - extendedWaitUntil:

@@ -5,6 +5,12 @@ env:
   EMAIL: many@example.com
   PASSWORD: e2e passphrase long
 ---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
 - launchApp:
     clearState: true
 - startRecording: many-items
@@ -15,13 +21,14 @@ env:
 - extendedWaitUntil:
     visible: "Hello, Mo"
     timeout: 20000
-- tapOn: "Wardrobe"
+- runFlow: common/wardrobe_tab.yaml
 - extendedWaitUntil:
     visible: "Test item 300(, .*)?"
     timeout: 20000
 - scrollUntilVisible:
     element: "Test item 1(, .*)?"
     direction: DOWN
-    timeout: 240000
+    speed: 100
+    timeout: 540000
 - takeScreenshot: many-items-end
 - stopRecording
