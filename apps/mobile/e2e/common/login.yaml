@@ -1,0 +1,14 @@
+# Logs in as ${EMAIL} from Welcome.
+appId: dev.wearwise.app.dev
+---
+- tapOn: "Log in"
+- tapOn:
+    id: "login-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Log in"
+    index: 1

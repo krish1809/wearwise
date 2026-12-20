@@ -1,0 +1,27 @@
+# Signs up as ${NAME} <${EMAIL}> from a fresh install, then skips onboarding to Home.
+appId: dev.wearwise.app.dev
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 30000
+- tapOn: "Create an account"
+- tapOn:
+    id: "register-name"
+- inputText: ${NAME}
+- tapOn:
+    id: "register-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "register-password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Create account"
+- extendedWaitUntil:
+    visible: "Skip all"
+    timeout: 20000
+- tapOn: "Skip all"
+- extendedWaitUntil:
+    visible: "Hello, ${FIRST_NAME}"
+    timeout: 20000

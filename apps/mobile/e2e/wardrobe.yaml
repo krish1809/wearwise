@@ -1,0 +1,50 @@
+# Add an item, open it, edit it, and find it with a filter.
+appId: dev.wearwise.app.dev
+name: The wardrobe
+env:
+  NAME: Kai Rao
+  FIRST_NAME: Kai
+  EMAIL: kai@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: wardrobe
+- runFlow: common/register.yaml
+- tapOn: "Wardrobe"
+- tapOn: "Add your first item"
+- extendedWaitUntil:
+    visible: "Add an item"
+    timeout: 10000
+- tapOn: "Black"
+- tapOn: "Category: .*"
+- scrollUntilVisible:
+    element: "T-shirt"
+- tapOn: "T-shirt"
+- takeScreenshot: wardrobe-form
+- scrollUntilVisible:
+    element: "Add item"
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 20000
+- takeScreenshot: wardrobe-item
+- tapOn: "Edit"
+- scrollUntilVisible:
+    element: "More details"
+- tapOn: "More details"
+- tapOn:
+    id: "item-brand"
+- inputText: Plain Co
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Plain Co"
+    timeout: 20000
+- tapOn: "Back to your wardrobe"
+- tapOn: "Filters"
+- tapOn: "Black"
+- tapOn: "Show 1 item"
+- assertVisible: "Filters \\(1\\)"
+- takeScreenshot: wardrobe-filtered
+- stopRecording

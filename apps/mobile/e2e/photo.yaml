@@ -1,0 +1,54 @@
+# Add an item with a photo chosen from the phone's gallery.
+appId: dev.wearwise.app.dev
+name: A photo from the gallery
+env:
+  NAME: Ana Paul
+  FIRST_NAME: Ana
+  EMAIL: ana@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: photo
+- addMedia:
+    - assets/tshirt.jpg
+- runFlow: common/register.yaml
+- tapOn: "Wardrobe"
+- tapOn: "Add your first item"
+- tapOn: "Choose a photo"
+# The system's photo picker: pick the newest photo, the one just added.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Photo taken on.*"
+          timeout: 20000
+      - tapOn:
+          text: "Photo taken on.*"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Photo, .*"
+          timeout: 20000
+      - tapOn:
+          text: "Photo, .*"
+          index: 0
+- extendedWaitUntil:
+    visible: "Choose another"
+    timeout: 30000
+- takeScreenshot: photo-chosen
+- tapOn: "Black"
+- tapOn: "Category: .*"
+- scrollUntilVisible:
+    element: "T-shirt"
+- tapOn: "T-shirt"
+- scrollUntilVisible:
+    element: "Add item"
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 30000
+- takeScreenshot: photo-item
+- stopRecording

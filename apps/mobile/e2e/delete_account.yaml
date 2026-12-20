@@ -1,0 +1,37 @@
+# Delete a fresh account from the app, with the email typed out.
+appId: dev.wearwise.app.dev
+name: Deleting an account
+env:
+  NAME: Lee Park
+  FIRST_NAME: Lee
+  EMAIL: lee@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: delete-account
+- runFlow: common/register.yaml
+- runFlow: common/account_tab.yaml
+# The card's heading is also "Delete account": the button is the second match.
+- scrollUntilVisible:
+    element:
+      text: "Delete account"
+      index: 1
+- tapOn:
+    text: "Delete account"
+    index: 1
+- tapOn:
+    id: "delete-confirm"
+- inputText: ${EMAIL}
+- hideKeyboard
+- takeScreenshot: delete-account-confirm
+- tapOn:
+    text: "Delete account"
+    index: 1
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 20000
+# The account is gone: logging in with it again is refused.
+- runFlow: common/login.yaml
+- extendedWaitUntil:
+    visible: "That email and password don't match an account.*"
+    timeout: 10000
+- stopRecording

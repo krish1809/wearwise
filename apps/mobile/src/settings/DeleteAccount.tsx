@@ -50,6 +50,7 @@ export function DeleteAccount({ email }: { email: string }) {
         <View style={{ gap: space[3] }}>
           <TextField
             label={`Type ${email} to confirm`}
+            testID="delete-confirm"
             error={error ?? undefined}
             value={typed}
             onChangeText={setTyped}

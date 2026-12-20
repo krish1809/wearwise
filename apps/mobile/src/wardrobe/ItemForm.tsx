@@ -486,6 +486,7 @@ export function ItemForm({
             />
             <TextField
               label="Brand (optional)"
+              testID="item-brand"
               error={fieldError("brand")}
               value={draft.brand}
               onChangeText={(text) => set("brand", text)}

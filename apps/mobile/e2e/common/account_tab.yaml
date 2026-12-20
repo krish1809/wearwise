@@ -1,0 +1,8 @@
+# Opens Settings on its Account tab.
+appId: dev.wearwise.app.dev
+---
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Account"
+    timeout: 10000
+- tapOn: "Account"
