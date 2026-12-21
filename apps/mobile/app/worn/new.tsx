@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import { useEffect, useState } from "react";
 import {
@@ -94,6 +94,7 @@ function LogForm({
   onDone: () => void;
 }) {
   const { space } = useTheme();
+  const navigation = useNavigation();
   const log = useLogWear();
   const [picked, setPicked] = useState<string[]>([]);
   const [details, setDetails] = useState<WearDetails>(() => ({
@@ -127,7 +128,8 @@ function LogForm({
     toast.success(
       `Logged ${picked.length} ${picked.length === 1 ? "piece" : "pieces"} ${dayPhrase(body.worn_on)}`,
     );
-    onDone();
+    // They may have gone elsewhere while it saved.
+    if (navigation.isFocused()) onDone();
   }
 
   return (
