@@ -159,7 +159,8 @@ export default function Outfits() {
             !outfits.isFetchingNextPage &&
             !outfits.isFetchNextPageError
           )
-            void outfits.fetchNextPage();
+            // The list can ask twice before it's drawn again: the second joins the first.
+            void outfits.fetchNextPage({ cancelRefetch: false });
         }}
         onEndReachedThreshold={0.5}
         renderItem={({ item, index }) => (
