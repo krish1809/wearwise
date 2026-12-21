@@ -17,14 +17,8 @@ env:
 - inputText: Samira Lee
 # Return in the field saves, as the button does.
 - pressKey: Enter
-- extendedWaitUntil:
-    visible: "Name saved"
-    timeout: 20000
-- takeScreenshot: new-account-settings
-# The message sits over the tabs until it goes.
-- extendedWaitUntil:
-    notVisible: "Name saved"
-    timeout: 15000
+# "Name saved" sits over the tabs.
+- runFlow: common/message_gone.yaml
 # Saved: Home greets the new name.
 - tapOn: "Home(, tab.*)?"
 - extendedWaitUntil:
