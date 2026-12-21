@@ -291,6 +291,11 @@ Add an entry per slice, newest first.
 - Built: "Suggest outfits" from Home, and "What goes with this?" on an item's page (`app/suggest.tsx`, `src/outfits/`). It works as on the website: occasion, season and style, six outfits with their reasons, what's missing when nothing fits, Save outfit, "I wore this today", and Like or Dislike with an optional reason. Swiping an outfit right likes it and left dislikes it, with an Undo and a light tap of vibration when letting go would count; the buttons do the same. With reduced motion the outfit doesn't follow the finger. A saved outfit says "Saved"; its page comes with the outfits list.
 - Checked: 174 app tests pass (160 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds (5 MB). The tests drive real swipes and check they send exactly what the buttons send. Swapping the directions, or letting a mostly vertical move count, made tests fail. A new phone journey rates, undoes, saves and wears a demo outfit.
 
+### 2026-12-21, M15: the phone app's messages at the top
+
+- Changed: short messages such as "Black t-shirt added" show at the top of the screen, not the bottom, where they covered the tab bar and buttons such as Edit for four seconds and took their taps. They now sit over the way back for that time instead, which is used less right after saving; swiping a message up clears it.
+- Checked: the wardrobe and new account journeys now tap Edit and Home straight after a message; before, such a tap could be lost.
+
 ### 2026-12-21, M15 slice 8: the phone app's journeys in CI
 
 - Built: "Phone end-to-end" (`.github/workflows/mobile-e2e.yml`) runs a release build of the app on an Android emulator and an iPhone simulator, each against its own API and database on the runner. Six Maestro journeys (`apps/mobile/e2e/`): the demo, a new account, the wardrobe (add, edit, filter), a photo from the gallery, deleting an account, and scrolling through 300 items. Screenshots and videos are kept for 14 days. It runs only when the app, a shared package or the lockfile changes, and isn't a required check.
