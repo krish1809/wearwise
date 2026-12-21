@@ -26,7 +26,8 @@ export function MarkWorn({
       toast.success(`Marked as worn ${dayPhrase(day)}`);
       return null;
     } catch (error) {
-      return problemFrom(error).message;
+      const { fields, message } = problemFrom(error);
+      return fields.worn_on ?? message;
     }
   }
 
