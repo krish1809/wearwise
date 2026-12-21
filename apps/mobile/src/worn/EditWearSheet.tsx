@@ -3,6 +3,7 @@ import { Modal, Platform } from "react-native";
 
 import { type ApiProblem, problemFrom } from "../api/errors";
 import { Alert, AppText, Button, SheetContent, toast } from "../components";
+import { useStillOpen } from "../lib/useStillOpen";
 import { useUpdateWearLog, type WearLog } from "../outfits/outfits";
 import type { Reference } from "../profile/profile";
 import { dayProblem, wearBody, WearFields } from "./WearFields";
@@ -12,6 +13,7 @@ type Props = { log: WearLog; reference: Reference; onClose: () => void };
 /** Change when something was worn, what for, and the note. Mounted only while it's open. */
 export function EditWearSheet({ log, reference, onClose }: Props) {
   const update = useUpdateWearLog(log.id);
+  const stillOpen = useStillOpen();
   const [details, setDetails] = useState({
     day: log.worn_on,
     occasion: log.occasion_id ?? "",
@@ -37,7 +39,7 @@ export function EditWearSheet({ log, reference, onClose }: Props) {
       setProblem(problemFrom(error));
       return;
     }
-    onClose();
+    if (stillOpen()) onClose();
     toast.success("Wear log saved");
   }
 
