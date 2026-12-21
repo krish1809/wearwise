@@ -17,6 +17,16 @@ appId: dev.wearwise.app.dev
 - tapOn:
     id: "register-name"
 - inputText: ${NAME}
+# The first typing on a busy simulator can lose letters; then again.
+- repeat:
+    times: 3
+    while:
+      notVisible: "${NAME}"
+    commands:
+      - tapOn:
+          id: "register-name"
+      - eraseText
+      - inputText: ${NAME}
 - tapOn:
     id: "register-email"
 - inputText: ${EMAIL}

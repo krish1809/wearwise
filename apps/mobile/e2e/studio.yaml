@@ -92,10 +92,11 @@ name: Outfit studio and remix
 - scrollUntilVisible:
     element: "Back"
     direction: UP
-- tapOn: "Back"
-- extendedWaitUntil:
-    visible: "Remix"
-    timeout: 20000
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back"
+      THERE: "Remix"
 - tapOn: "Remix"
 - extendedWaitUntil:
     visible: "Add: .*"
