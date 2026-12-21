@@ -338,3 +338,24 @@ test("the item page's Edit opens the form", async () => {
     params: { id: "i1" },
   });
 });
+
+test("an item opens the outfits it goes with, unless it's archived", async () => {
+  let archived = false;
+  api({ "GET /api/v1/items/i1": () => json(200, detail({ archived })) });
+  await renderSignedIn(<ItemPage />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "What goes with this?" }),
+  );
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: "/suggest",
+    params: { with: "i1" },
+  });
+  await screen.unmount();
+
+  archived = true;
+  await renderSignedIn(<ItemPage />);
+  await screen.findByRole("button", { name: "Restore" });
+  expect(
+    screen.queryByRole("button", { name: "What goes with this?" }),
+  ).toBeNull();
+});

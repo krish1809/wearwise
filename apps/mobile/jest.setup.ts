@@ -1,3 +1,4 @@
+import "react-native-gesture-handler/jestSetup";
 import { setUpTests } from "react-native-reanimated";
 
 // Native modules that don't exist under Jest are replaced by their libraries' own test setup.
@@ -50,6 +51,15 @@ jest.mock("expo-crypto", () => {
       createHash("sha256").update(text).digest("base64"),
   };
 });
+
+// Gestures reach for the native animation runtime as they load; Jest has none.
+jest.mock(
+  "react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings",
+  () => ({ installUIRuntimeBindings: () => undefined }),
+);
+
+// The phone's vibration; tests check that it was asked for.
+jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(async () => {}) }));
 
 // The phone's model name, as the API lists signed-in devices.
 jest.mock("expo-device", () => ({ modelName: "Pixel 9" }));

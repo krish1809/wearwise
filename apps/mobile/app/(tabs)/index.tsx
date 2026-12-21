@@ -1,13 +1,11 @@
 import { useRouter } from "expo-router";
 import CloudSun from "lucide-react-native/icons/cloud-sun";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../../src/api/errors";
-import { photoSource } from "../../src/api/photos";
 import { useUser } from "../../src/auth/AuthProvider";
-import { currentAccessToken, onAccessToken } from "../../src/auth/session";
 import {
   Alert,
   AppText,
@@ -28,6 +26,7 @@ import { todayIso } from "../../src/lib/dates";
 import { formatRupees } from "../../src/lib/money";
 import { listed, lowerFirst, piecesName } from "../../src/lib/text";
 import { weatherLine } from "../../src/lib/weather";
+import { boardReference, useBoardPieces } from "../../src/outfits/board";
 import {
   type Reference,
   useDismissOnboardingReminder,
@@ -40,6 +39,7 @@ import { useTheme } from "../../src/theme";
 export default function Home() {
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const user = useUser();
   const firstName = user.name?.split(/\s+/)[0];
 
@@ -66,6 +66,11 @@ export default function Home() {
         </AppText>
       </View>
       <Today />
+      <Button
+        label="Suggest outfits"
+        variant="secondary"
+        onPress={() => router.push("/suggest")}
+      />
       <OneInsight />
       <FinishSetup />
     </ScrollView>
@@ -186,48 +191,19 @@ function Weather() {
   return <CloudSun size={16} color={colors["ink-soft"]} />;
 }
 
-/** The planned outfit as a flat lay; photos carry the current sign-in. */
+/** The planned outfit as a flat lay. */
 function PlannedBoard({
   pieces,
   reference,
 }: {
-  pieces: {
-    slot: string;
-    item: {
-      display_name: string;
-      color_primary: string;
-      color_hex: string | null;
-      photo: { id: string } | null;
-    };
-  }[];
+  pieces: Parameters<typeof useBoardPieces>[0];
   reference: Reference;
 }) {
-  // Renders again when the sign-in is renewed, so the photos ask with the new token.
-  const token = useSyncExternalStore(onAccessToken, currentAccessToken);
   return (
     <OutfitBoard
       size="small"
-      pieces={pieces.map((piece) => ({
-        slot: piece.slot,
-        name: piece.item.display_name,
-        removed: false,
-        item: {
-          color_primary: piece.item.color_primary,
-          color_hex: piece.item.color_hex,
-          // expo-image's source, with its cache key; the board only reads uri and headers.
-          photo: piece.item.photo
-            ? (photoSource(piece.item.photo.id, "thumb", token) as {
-                uri: string;
-                headers?: Record<string, string>;
-              })
-            : null,
-        },
-      }))}
-      slots={reference.slots.map((slot, position) => ({
-        ...slot,
-        position,
-      }))}
-      familyHex={new Map(reference.color_families.map((c) => [c.id, c.hex]))}
+      pieces={useBoardPieces(pieces)}
+      {...boardReference(reference)}
     />
   );
 }
