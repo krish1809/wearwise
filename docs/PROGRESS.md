@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M15: the phone app's messages at the top
+
+- Changed: short messages such as "Black t-shirt added" show at the top of the screen, not the bottom, where they covered the tab bar and buttons such as Edit for four seconds and took their taps. They now sit over the way back for that time instead, which is used less right after saving; swiping a message up clears it.
+- Checked: the wardrobe and new account journeys now tap Edit and Home straight after a message; before, such a tap could be lost.
+
 ### 2026-12-21, M15 slice 8: the phone app's journeys in CI
 
 - Built: "Phone end-to-end" (`.github/workflows/mobile-e2e.yml`) runs a release build of the app on an Android emulator and an iPhone simulator, each against its own API and database on the runner. Six Maestro journeys (`apps/mobile/e2e/`): the demo, a new account, the wardrobe (add, edit, filter), a photo from the gallery, deleting an account, and scrolling through 300 items. Screenshots and videos are kept for 14 days. It runs only when the app, a shared package or the lockfile changes, and isn't a required check.

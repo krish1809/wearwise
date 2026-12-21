@@ -30,8 +30,6 @@ env:
     visible: "Edit"
     timeout: 20000
 - takeScreenshot: wardrobe-item
-# The "added" message sits over Edit.
-- runFlow: common/message_gone.yaml
 - tapOn: "Edit"
 - extendedWaitUntil:
     visible: "Choose a photo"
@@ -53,6 +51,8 @@ env:
 - extendedWaitUntil:
     visible: "Plain Co"
     timeout: 20000
+# "Changes saved" sits over the way back.
+- runFlow: common/message_gone.yaml
 - tapOn: "Back to your wardrobe"
 - tapOn: "Filters"
 - waitForAnimationToEnd
