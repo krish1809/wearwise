@@ -21,11 +21,7 @@ name: Trips
 - extendedWaitUntil:
     visible: "Suggest outfits"
     timeout: 30000
-- waitForAnimationToEnd
-- tapOn: "My Week(, tab.*)?"
-- extendedWaitUntil:
-    visible: "Your usual week"
-    timeout: 30000
+- runFlow: common/week_tab.yaml
 - tapOn: "Trips"
 - extendedWaitUntil:
     visible: "No trips yet"
