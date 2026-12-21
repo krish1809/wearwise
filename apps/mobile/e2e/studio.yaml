@@ -61,9 +61,7 @@ name: Outfit studio and remix
 - extendedWaitUntil:
     visible: "Favourite"
     timeout: 20000
-- extendedWaitUntil:
-    notVisible: "Outfit saved"
-    timeout: 15000
+- runFlow: common/message_gone.yaml
 - scrollUntilVisible:
     element: "Edit"
     timeout: 60000
@@ -84,12 +82,7 @@ name: Outfit studio and remix
     element: "Save changes"
     timeout: 90000
 - tapOn: "Save changes"
-- extendedWaitUntil:
-    visible: "Changes saved"
-    timeout: 20000
-- extendedWaitUntil:
-    notVisible: "Changes saved"
-    timeout: 15000
+- runFlow: common/message_gone.yaml
 - scrollUntilVisible:
     element: "Studio test"
     direction: UP
