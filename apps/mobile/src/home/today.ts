@@ -13,7 +13,7 @@ async function ok<T>(
   throw new ApiRequestError(readApiError(error));
 }
 
-const weekKey = (start: string) => ["plan", start] as const;
+export const weekKey = (start: string) => ["plan", start] as const;
 
 /** The seven days from `start`, with whatever is planned for each. */
 export function useWeek(start: string) {
@@ -52,11 +52,17 @@ export function useWearDay(start: string) {
         api.POST("/api/v1/plan/days/{day}/wear", { params: { path: { day } } }),
       ),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: weekKey(start) }),
-        queryClient.invalidateQueries({ queryKey: ["wear-logs"] }),
-        queryClient.invalidateQueries({ queryKey: ["insights"] }),
-      ]);
+      await Promise.all(
+        [
+          weekKey(start),
+          ["wear-logs"],
+          ["insights"],
+          ["items"],
+          ["item"],
+          ["outfits"],
+          ["outfit"],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
   });
 }

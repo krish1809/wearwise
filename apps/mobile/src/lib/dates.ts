@@ -9,12 +9,15 @@ function isoDay(date: Date): string {
   return todayIso(date);
 }
 
-/** "Today", "Yesterday", or "Mon 12 Oct" (with the year when it isn't this year). */
+/** "Today", "Yesterday", "Tomorrow", or "Mon 12 Oct" (with the year when it isn't this year). */
 export function dayLabel(iso: string, now: Date = new Date()): string {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
   if (iso === todayIso(now)) return "Today";
   if (iso === isoDay(yesterday)) return "Yesterday";
+  if (iso === isoDay(tomorrow)) return "Tomorrow";
   const date = new Date(`${iso}T00:00:00`);
   return date.toLocaleDateString("en-IN", {
     weekday: "short",
@@ -24,23 +27,33 @@ export function dayLabel(iso: string, now: Date = new Date()): string {
   });
 }
 
-/** For the middle of a sentence: "today", "yesterday", or "on Mon, 12 Oct". */
+/** For the middle of a sentence: "today", "yesterday", "tomorrow", or "on Mon, 12 Oct". */
 export function dayPhrase(iso: string, now: Date = new Date()): string {
   const label = dayLabel(iso, now);
-  return label === "Today" || label === "Yesterday"
+  return ["Today", "Yesterday", "Tomorrow"].includes(label)
     ? label.toLowerCase()
     : `on ${label}`;
 }
 
-/** Whether `text` is a real day written "2026-03-14", and not after today. */
-export function isPastOrToday(text: string, now: Date = new Date()): boolean {
+/** Whether `text` is a real day written "2026-03-14". */
+function isDay(text: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const [year, month, day] = text.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   // 2026-02-30 rolls over to March, so it isn't a real day.
-  const real =
+  return (
     date.getFullYear() === year &&
     date.getMonth() === month - 1 &&
-    date.getDate() === day;
-  return real && text <= todayIso(now);
+    date.getDate() === day
+  );
+}
+
+/** A real day that isn't after today. */
+export function isPastOrToday(text: string, now: Date = new Date()): boolean {
+  return isDay(text) && text <= todayIso(now);
+}
+
+/** A real day that isn't before today. */
+export function isTodayOrLater(text: string, now: Date = new Date()): boolean {
+  return isDay(text) && text >= todayIso(now);
 }

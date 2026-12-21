@@ -79,7 +79,7 @@ export default function Home() {
 
 /**
  * Today's weather and what was worn: or the outfit planned for today, with "I wore this"; or,
- * with nothing planned, "Plan my week" (My Week itself arrives in M16).
+ * with nothing planned, "Plan my week".
  */
 function Today() {
   const { space } = useTheme();

@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M16: My Week on the phone
+
+- Built: a My Week tab (`app/(tabs)/week.tsx`, `src/week/`) that works as on the website: seven days with the weather, the occasion and the planned outfit with its reasons; Plan my week and Plan again; lock a day; choose its occasion; swap its outfit from the API's other choices; "I wore this" for today; the usual week and laundry day; and events, added and deleted. The week starts from today each time the tab is opened. Laundry and trips get their buttons when those screens arrive.
+- Checked: 229 app tests pass (13 new for this screen); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds (5.1 MB). Letting a future day be worn, sending an empty occasion, ignoring the API's changed day, not refreshing the plan after the usual week changes, and allowing past events each made tests fail. A new phone journey plans, locks, swaps and wears a day in the demo.
+
 ### 2026-12-21, M16: the outfit studio and remix on the phone
 
 - Built: "New outfit" and "Remix" in the Outfits tab, and Edit on an outfit's page (`app/outfit/new.tsx`, `app/outfit/edit/[id].tsx`, `app/remix.tsx`, `src/outfits/OutfitStudio.tsx`). They work as on the website: pick pieces slot by slot, see what's still needed and then the live score with its reasons, let WearWise complete the outfit, add finishing touches, and save with a name, an occasion and a favourite. Pressing a piece adds it; holding it and dragging it onto the board does the same. The row of pieces is above the board, not under it as on the website, because a full board is taller than a phone screen and a dragged piece needs somewhere to land. Remix takes up to ten pieces and shows the good outfits they make for each occasion.
