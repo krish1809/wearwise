@@ -58,6 +58,7 @@ const routes = {
   "item/[id]": () => <Text>Item screen</Text>,
   "item/new": () => <Text>Add item screen</Text>,
   "item/edit/[id]": () => <Text>Edit item screen</Text>,
+  "outfit/[id]": () => <Text>Outfit screen</Text>,
   suggest: () => <Text>Suggest screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
@@ -147,18 +148,22 @@ test("someone signed out can't open an item's page", async () => {
   expect(screen.queryByText("Item screen")).toBeNull();
 });
 
-test.each(["/item/new", "/item/edit/i1", "/suggest", "/suggest?with=i1"])(
-  "someone signed out can't open %s",
-  async (url) => {
-    const router = await renderRouter(routes, { initialUrl: url });
+test.each([
+  "/item/new",
+  "/item/edit/i1",
+  "/suggest",
+  "/outfit/o1",
+  "/suggest?with=i1",
+])("someone signed out can't open %s", async (url) => {
+  const router = await renderRouter(routes, { initialUrl: url });
 
-    expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
-    expect(router.getPathname()).toBe("/welcome");
-  },
-);
+  expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+  expect(router.getPathname()).toBe("/welcome");
+});
 
 test.each([
   ["/item/new", "Add item screen"],
+  ["/outfit/o1", "Outfit screen"],
   ["/suggest", "Suggest screen"],
 ])(
   "someone who hasn't finished onboarding can't open %s yet",
