@@ -61,7 +61,11 @@ env:
     timeout: 60000
 # "Changes saved" sits over the way back.
 - runFlow: common/message_gone.yaml
-- tapOn: "Back to your wardrobe"
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to your wardrobe"
+      THERE: "Search your wardrobe"
 - tapOn: "Filters"
 - waitForAnimationToEnd
 # A colour this wardrobe doesn't have finds nothing, so the filter really filters.
