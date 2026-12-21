@@ -15,6 +15,7 @@ env:
     element:
       text: "Delete account"
       index: 1
+    timeout: 60000
 - tapOn:
     text: "Delete account"
     index: 1

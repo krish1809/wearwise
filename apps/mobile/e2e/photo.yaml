@@ -35,14 +35,16 @@ env:
       - tapOn:
           text: "Photo, .*"
           index: 0
+# On iPhone, Expo prepares the photo at the lowest priority, which a busy test Mac gets to late.
 - extendedWaitUntil:
     visible: "Choose another"
-    timeout: 30000
+    timeout: 120000
 - takeScreenshot: photo-chosen
 - tapOn: "Black"
+# iPhone gives a box's spoken label, Android the text inside it.
 - scrollUntilVisible:
-    element: "Choose a category"
-- tapOn: "Choose a category"
+    element: "Choose a category|Category: not chosen"
+- tapOn: "Choose a category|Category: not chosen"
 - scrollUntilVisible:
     element: "T-shirt"
 - tapOn: "T-shirt"

@@ -15,11 +15,16 @@ env:
     id: "settings-name"
 - eraseText: 20
 - inputText: Samira Lee
-- hideKeyboard
-- tapOn:
-    text: "Save name"
-    retryTapIfNoChange: true
+# Return in the field saves, as the button does.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Name saved"
+    timeout: 20000
 - takeScreenshot: new-account-settings
+# The message sits over the tabs until it goes.
+- extendedWaitUntil:
+    notVisible: "Name saved"
+    timeout: 15000
 # Saved: Home greets the new name.
 - tapOn: "Home(, tab.*)?"
 - extendedWaitUntil:
