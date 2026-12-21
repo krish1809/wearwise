@@ -19,22 +19,13 @@ appId: dev.wearwise.app.dev
 - tapOn:
     id: "register-email"
 - inputText: ${EMAIL}
-- tapOn:
-    id: "register-password"
-# iOS offers a strong password in place of the keyboard, and typing doesn't reach the field
-# until that sheet is closed (the X at its top right).
+- runFlow: new_password.yaml
+# On a slow simulator the sheet can come up later still and swallow the typing; then once more.
 - runFlow:
     when:
       platform: iOS
-    commands:
-      - waitForAnimationToEnd
-      - tapOn:
-          point: "91%,58%"
-      - tapOn:
-          id: "register-password"
-- inputText: ${PASSWORD}
-# Return in the password field sends the form (no keyboard-hiding tap, which iOS mishandles).
-- pressKey: Enter
+      visible: "Use at least 12 characters\\."
+    file: new_password.yaml
 - runFlow: save_password.yaml
 - extendedWaitUntil:
     visible: "Skip all"

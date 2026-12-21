@@ -30,10 +30,8 @@ env:
     visible: "Edit"
     timeout: 20000
 - takeScreenshot: wardrobe-item
-# The "added" message sits over Edit until it goes.
-- extendedWaitUntil:
-    notVisible: ".* added"
-    timeout: 15000
+# The "added" message sits over Edit.
+- runFlow: common/message_gone.yaml
 - tapOn: "Edit"
 - extendedWaitUntil:
     visible: "Choose a photo"

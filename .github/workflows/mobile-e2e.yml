@@ -230,6 +230,9 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
         run: |
           mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          # What keeps the machine busy, once a minute: a slow simulator loses taps and typing.
+          while sleep 60; do date; top -l 2 -n 8 -o cpu -stats pid,command,cpu | tail -9; done > load.txt &
+          trap "kill $!" EXIT
           maestro --device "${{ steps.sim.outputs.udid }}" test "$GITHUB_WORKSPACE/apps/mobile/e2e" \
             --format junit --output report.xml --test-output-dir .
       - uses: actions/upload-artifact@v7
