@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-21
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
-- **Current slice:** M15 slice 8 on `m15-e2e` (PR #44): the phone app's journeys on an Android emulator and an iPhone simulator in CI. Next: slice 9. Merged: the account's sign-in parts (#43), Settings (#42), adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
+- **Current slice:** the phone app's messages at the top, on `m15-messages-top`. Next: slice 9, the day on the phone, with M16 alongside. Merged: the phone app's journeys on an Android emulator and an iPhone simulator in CI (#44), the account's sign-in parts (#43), Settings (#42), adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.
