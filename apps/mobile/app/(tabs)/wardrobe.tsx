@@ -316,10 +316,24 @@ function Grid({
               accessibilityLabel="Loading more items"
               style={{ marginVertical: space[3] }}
             />
+          ) : items.isFetchNextPageError ? (
+            <View style={{ gap: space[1], alignItems: "center" }}>
+              <AppText color="ink-soft">Couldn&apos;t load more items.</AppText>
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => void items.fetchNextPage()}
+              />
+            </View>
           ) : null
         }
         onEndReached={() => {
-          if (items.hasNextPage && !items.isFetchingNextPage)
+          // After a failure the list asks again on every render, so the person asks instead.
+          if (
+            items.hasNextPage &&
+            !items.isFetchingNextPage &&
+            !items.isFetchNextPageError
+          )
             void items.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
