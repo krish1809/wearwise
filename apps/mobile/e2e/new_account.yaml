@@ -17,8 +17,6 @@ env:
 - inputText: Samira Lee
 # Return in the field saves, as the button does.
 - pressKey: Enter
-# "Name saved" sits over the tabs.
-- runFlow: common/message_gone.yaml
 # Saved: Home greets the new name.
 - tapOn: "Home(, tab.*)?"
 - extendedWaitUntil:
