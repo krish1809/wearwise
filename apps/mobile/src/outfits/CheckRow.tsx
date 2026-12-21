@@ -50,7 +50,7 @@ export function CheckRow({
           alignItems: "center",
           gap: space[2],
           padding: space[2],
-          opacity: pressed ? 0.8 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
         })}
       >
         <View

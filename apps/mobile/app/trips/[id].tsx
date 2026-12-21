@@ -12,6 +12,7 @@ import {
   toast,
 } from "../../src/components";
 import { dayLabel } from "../../src/lib/dates";
+import { listed } from "../../src/lib/text";
 import { boardReference } from "../../src/outfits/board";
 import { CheckRow } from "../../src/outfits/CheckRow";
 import { ReferenceData } from "../../src/outfits/ReferenceData";
@@ -103,7 +104,19 @@ function Details({
   const setPacked = (ids: string[], value: boolean) =>
     packed.mutate(
       { item_ids: ids, packed: value },
-      { onError: (error) => toast.error(problemFrom(error).message) },
+      {
+        onSuccess: (saved) => {
+          // The API packs only what's available, and leaves the rest as it was.
+          const left = saved.items.filter(
+            (row) => value && !row.packed && ids.includes(row.item.id),
+          );
+          if (left.length > 0)
+            toast.error(
+              `Not available to pack: ${listed(left.map((row) => row.item.display_name))}.`,
+            );
+        },
+        onError: (error) => toast.error(problemFrom(error).message),
+      },
     );
 
   function confirmDelete() {

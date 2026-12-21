@@ -290,6 +290,7 @@ Add an entry per slice, newest first.
 
 - Built: Trips (`app/trips/`, `src/trips/`), opened from My Week: the list; "Plan a trip" with a place found by name, up to fourteen days, an occasion, and any day that's different; and a trip's page with the packing list to tick off, all at once or one by one, socks and underwear to count, an outfit and the weather for each day, Plan it again, and Delete after a confirm. My Week and trips share how they draw a day's outfit (`src/week/DayParts.tsx`), and the laundry and packing lists share their rows (`src/outfits/CheckRow.tsx`). This is the last of M16's screens.
 - Checked: 282 app tests pass (259 before); types, lint and format are clean; the Android bundle builds (5.4 MB). Keeping a day's occasion after the trip gets shorter, allowing a fifteenth day, not telling the plan about packing, never unpacking, dropping the last day, and leaving the page open to someone signed out each made tests fail. A new phone journey plans a trip in the demo, packs it and unpacks it.
+- After a review: the packing list unlocks as soon as a tick is saved, instead of waiting for the other screens; a piece that isn't available to pack is named; and a place that's being changed must be chosen before the trip is made, so a trip can't go to the old one. Undoing each made a test fail (311 app tests pass).
 
 ### 2026-12-21, M16: the laundry on the phone
 

@@ -59,6 +59,7 @@ function TripForm({ reference }: { reference: Reference }) {
   const navigation = useNavigation();
   const create = useCreateTrip();
   const [place, setPlace] = useState<ChosenPlace | null>(null);
+  const [changingPlace, setChangingPlace] = useState(false);
   const [from, setFrom] = useState(() => todayIso());
   const [until, setUntil] = useState(() => todayIso());
   const [occasion, setOccasion] = useState<string | null>(null);
@@ -77,6 +78,8 @@ function TripForm({ reference }: { reference: Reference }) {
     if (create.isPending) return;
     const fields: Record<string, string> = {};
     if (!place) fields.destination = "Find the place you're going to.";
+    else if (changingPlace)
+      fields.destination = "Find the new place and choose it, or press Cancel.";
     if (!isTodayOrLater(start))
       fields.start_date = "Write a day from today on, as year-month-day.";
     if (!isDay(end)) fields.end_date = "Write a day, as year-month-day.";
@@ -132,6 +135,7 @@ function TripForm({ reference }: { reference: Reference }) {
         hint="For the forecast there. Without one, the trip goes by your weather setting."
         value={place}
         onChange={setPlace}
+        onEditing={setChangingPlace}
         error={problem?.fields.destination}
       />
       <TextField

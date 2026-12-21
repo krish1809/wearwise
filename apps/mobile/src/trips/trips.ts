@@ -70,9 +70,10 @@ export function useMarkPacked(id: string) {
           body,
         }),
       ),
-    onSuccess: async (trip) => {
+    onSuccess: (trip) => {
       queryClient.setQueryData(tripKey(id), trip);
-      await refresh();
+      // Not waited for: the list stays locked until this ends, and there's more to tick.
+      void refresh();
     },
   });
 }
