@@ -192,6 +192,29 @@ export function useDeleteItem(id: string) {
   });
 }
 
+/** Pair the item with another one, or take it out of its matching set. */
+export function useSetLink(id: string) {
+  const queryClient = useQueryClient();
+  const saved = useItemSaved();
+  const params = { path: { item_id: id } };
+  return useMutation({
+    mutationFn: (otherId: string | null) =>
+      ok(
+        otherId
+          ? api.POST("/api/v1/items/{item_id}/set", {
+              params,
+              body: { item_id: otherId },
+            })
+          : api.DELETE("/api/v1/items/{item_id}/set", { params }),
+      ),
+    onSuccess: async (item) => {
+      await saved(item);
+      // The other pieces' own pages list this one too.
+      await queryClient.invalidateQueries({ queryKey: ["item"] });
+    },
+  });
+}
+
 /** "Navy · T-shirt": the line under an item's name. */
 export function itemDetail(
   item: Pick<ItemSummary, "color_primary" | "category_id">,

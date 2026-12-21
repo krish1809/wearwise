@@ -77,6 +77,8 @@ function detail(overrides = {}) {
     wear_count: 4,
     last_worn_on: "2026-12-01",
     notes: null,
+    set_id: null,
+    set_members: [],
     ...overrides,
   };
 }
@@ -94,6 +96,7 @@ function api(overrides: Parameters<typeof network>[0] = {}) {
     "GET /api/v1/categories": () => json(200, CATEGORIES),
     "GET /api/v1/items": () => page([]),
     "GET /api/v1/items/i1": () => json(200, detail()),
+    "GET /api/v1/outfits": () => json(200, { outfits: [], next_cursor: null }),
     ...overrides,
   });
 }
@@ -393,4 +396,115 @@ test("an item opens the outfits it goes with, unless it's archived", async () =>
   expect(
     screen.queryByRole("button", { name: "What goes with this?" }),
   ).toBeNull();
+});
+
+test("the item page lists the outfits that use it, a page at a time", async () => {
+  const outfit = (id: string, name: string) => ({ id, display_name: name });
+  const { fetch } = api({
+    "GET /api/v1/outfits": (_, url) =>
+      url.includes("cursor=next-page")
+        ? json(200, { outfits: [outfit("o2", "Diwali")], next_cursor: null })
+        : json(200, {
+            outfits: [outfit("o1", "College Monday")],
+            next_cursor: "next-page",
+          }),
+  });
+  await renderSignedIn(<ItemPage />);
+
+  await fireEvent.press(
+    await screen.findByRole("link", { name: "College Monday" }),
+  );
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: "/outfit/[id]",
+    params: { id: "o1" },
+  });
+  await fireEvent.press(screen.getByRole("button", { name: "Show more" }));
+  expect(await screen.findByRole("link", { name: "Diwali" })).toBeOnTheScreen();
+
+  const asked = fetch.mock.calls
+    .map(([request]) => (request as Request).url)
+    .filter((url) => url.includes("/api/v1/outfits"));
+  expect(asked).toHaveLength(2);
+  expect(asked.every((url) => url.includes("item_id=i1"))).toBe(true);
+});
+
+test("an item in no outfits has no outfits section", async () => {
+  api();
+  await renderSignedIn(<ItemPage />);
+
+  expect(
+    await screen.findByRole("header", { name: "Matching set" }),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText("In your outfits")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Take out of the set" }),
+  ).toBeNull();
+});
+
+test("a matching set is made, opened, and left", async () => {
+  const trousers = summary("i2", "Navy trousers");
+  let members: unknown[] = [];
+  const { bodies, sent } = api({
+    "GET /api/v1/items": () =>
+      page([summary("i1", "Navy oxford shirt"), trousers]),
+    "GET /api/v1/items/i1": () => json(200, detail({ set_members: members })),
+    "POST /api/v1/items/i1/set": () => {
+      members = [trousers];
+      return json(200, detail({ set_members: members }));
+    },
+    "DELETE /api/v1/items/i1/set": () => {
+      members = [];
+      return json(200, detail());
+    },
+  });
+  await renderSignedIn(<ItemPage />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Make a set" }),
+  );
+  const other = await screen.findByRole("button", { name: /^Navy trousers, / });
+  // The item can't be paired with itself.
+  expect(
+    screen.queryByRole("button", { name: /^Navy oxford shirt, / }),
+  ).toBeNull();
+  await fireEvent.press(other);
+
+  await fireEvent.press(
+    await screen.findByRole("link", { name: /^Navy trousers, / }),
+  );
+  expect(bodies("POST /api/v1/items/i1/set")).toEqual([{ item_id: "i2" }]);
+  expect(screen.queryByText("Pair with another item")).toBeNull();
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: "/item/[id]",
+    params: { id: "i2" },
+  });
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Take out of the set" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: "Make a set" }),
+  ).toBeOnTheScreen();
+  expect(sent.map((s) => s.route)).toContain("DELETE /api/v1/items/i1/set");
+  expect(screen.queryByRole("link", { name: /^Navy trousers, / })).toBeNull();
+});
+
+test("a set that's full says so in the sheet, which stays open", async () => {
+  const message = "A matching set can have up to 6 items.";
+  api({
+    "GET /api/v1/items": () => page([summary("i2", "Navy trousers")]),
+    "POST /api/v1/items/i1/set": () =>
+      json(409, { error: { code: "set_too_large", message } }),
+  });
+  await renderSignedIn(<ItemPage />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Make a set" }),
+  );
+  await fireEvent.press(
+    await screen.findByRole("button", { name: /^Navy trousers, / }),
+  );
+
+  expect(await screen.findByText(message)).toBeOnTheScreen();
+  expect(screen.getByText("Pair with another item")).toBeOnTheScreen();
 });

@@ -24,6 +24,8 @@ import { MarkWorn } from "../../src/outfits/MarkWorn";
 import { type Reference, useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
+import { ItemOutfits } from "../../src/wardrobe/ItemOutfits";
+import { MatchingSet } from "../../src/wardrobe/MatchingSet";
 import {
   type Category,
   type Item,
@@ -370,6 +372,15 @@ function Details({
           />
         </View>
       </Card>
+      <ItemOutfits itemId={item.id} />
+      <MatchingSet
+        item={item}
+        colourNames={colourNames}
+        categoryNames={categoryNames}
+        familyHex={
+          new Map(reference.color_families.map((c) => [c.id, c.hex ?? null]))
+        }
+      />
     </ScrollView>
   );
 }

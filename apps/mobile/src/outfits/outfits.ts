@@ -32,14 +32,19 @@ async function ok<T>(
   throw new ApiRequestError(readApiError(error));
 }
 
-export function useOutfits(favorite: boolean) {
+/** `itemId` narrows the list to the outfits that use one item. */
+export function useOutfits(favorite: boolean, itemId?: string) {
   return useInfiniteQuery({
-    queryKey: [...outfitsKey, { favorite }],
+    queryKey: [...outfitsKey, { favorite, itemId }],
     queryFn: ({ pageParam }) =>
       ok(
         api.GET("/api/v1/outfits", {
           params: {
-            query: { favorite: favorite || undefined, cursor: pageParam },
+            query: {
+              favorite: favorite || undefined,
+              item_id: itemId,
+              cursor: pageParam,
+            },
           },
         }),
       ),

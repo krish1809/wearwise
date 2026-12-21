@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M16: an item's outfits and matching set on the phone
+
+- Built: the item page's last two parts, as on the website. "In your outfits" lists the saved outfits that use the item (hidden when there are none). "Matching set" shows the pieces that belong with it, with Make a set, Add another piece, and Take out of the set. The studio's item picker is now shared (`src/outfits/ItemPicker.tsx`), and a refused choice is explained inside the sheet, where the message can be seen.
+- Checked: 303 app tests pass (299 before); types and lint are clean. Listing every outfit instead of the item's own, offering the item to itself, and hiding a refusal each made a test fail. Not yet run on a phone.
+
 ### 2026-12-21, M16: trips on the phone
 
 - Built: Trips (`app/trips/`, `src/trips/`), opened from My Week: the list; "Plan a trip" with a place found by name, up to fourteen days, an occasion, and any day that's different; and a trip's page with the packing list to tick off, all at once or one by one, socks and underwear to count, an outfit and the weather for each day, Plan it again, and Delete after a confirm. My Week and trips share how they draw a day's outfit (`src/week/DayParts.tsx`), and the laundry and packing lists share their rows (`src/outfits/CheckRow.tsx`). This is the last of M16's screens.
