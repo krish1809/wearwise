@@ -56,6 +56,8 @@ export function useSaveProfile() {
       queryClient.setQueryData(profileQueryKey, profile);
       // Remix goes by the occasions, and stays open behind Settings.
       void queryClient.invalidateQueries({ queryKey: ["outfits", "remix"] });
+      // The plan goes by the city, the weather setting and the usual week.
+      void queryClient.invalidateQueries({ queryKey: ["plan"] });
     },
   });
 }
