@@ -6,7 +6,7 @@ export function json(status: number, body: unknown): Response {
   });
 }
 
-type Answer = (body: unknown) => Response | Promise<Response>;
+type Answer = (body: unknown, url: string) => Response | Promise<Response>;
 
 /**
  * The network: answers by method and path ("PATCH /api/v1/profile"), and remembers what was
@@ -26,7 +26,7 @@ export function network(answers: Record<string, Answer>) {
     sent.push({ route, body });
     const answer = answers[route];
     if (!answer) throw new Error(`No answer for ${route}`);
-    return answer(body);
+    return answer(body, request.url);
   });
   globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
   return {

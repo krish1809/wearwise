@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M16: saved outfits on the phone
+
+- Built: an Outfits tab with every saved outfit or only the favourites, and more as you scroll (`app/(tabs)/outfits.tsx`); and a page for each (`app/outfit/[id].tsx`) with the board, why it works, a favourite star that answers at once, "I wore this today", another day, Duplicate, and Delete after a confirm. A saved suggestion now opens its page. Editing comes with the outfit studio, and the days it was worn with the wear log.
+- Checked: 185 app tests pass (174 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds. Not taking a failed favourite back, or not checking the day, made tests fail. The suggestions journey now also opens the saved outfit, marks it as a favourite, and finds it in the tab. Fixed after review: a next page that failed was asked for again without end, and now waits for "Try again"; the tab follows items that change or go; a slow delete or copy no longer moves someone who has left; a suggestion whose saved outfit was deleted can be saved again; and a failed refresh keeps the page. 200 app tests pass now.
+
 ### 2026-12-21, M16: outfit suggestions on the phone
 
 - Built: "Suggest outfits" from Home, and "What goes with this?" on an item's page (`app/suggest.tsx`, `src/outfits/`). It works as on the website: occasion, season and style, six outfits with their reasons, what's missing when nothing fits, Save outfit, "I wore this today", and Like or Dislike with an optional reason. Swiping an outfit right likes it and left dislikes it, with an Undo and a light tap of vibration when letting go would count; the buttons do the same. With reduced motion the outfit doesn't follow the finger. A saved outfit says "Saved"; its page comes with the outfits list.

@@ -1,6 +1,7 @@
-# The demo's outfit suggestions: rate one by swiping, take it back, save one, and wear it.
+# The demo's outfit suggestions: rate one by swiping, take it back, save one, wear it, and
+# find it among the saved outfits.
 appId: dev.wearwise.app.dev
-name: Suggestions
+name: Suggestions and saved outfits
 ---
 - runFlow:
     when:
@@ -52,7 +53,7 @@ name: Suggestions
     element: "Save outfit"
 - tapOn: "Save outfit"
 - extendedWaitUntil:
-    visible: "Saved"
+    visible: "Saved: view outfit"
     timeout: 20000
 - runFlow: common/message_gone.yaml
 - tapOn: "I wore this today"
@@ -60,4 +61,36 @@ name: Suggestions
     visible: "Worn today"
     timeout: 20000
 - takeScreenshot: suggest-saved
+# The saved outfit has a page of its own, and is in the Outfits tab with its favourite.
+- runFlow: common/message_gone.yaml
+- tapOn: "Saved: view outfit"
+- extendedWaitUntil:
+    visible: "Favourite"
+    timeout: 20000
+- tapOn: "Favourite"
+- takeScreenshot: outfit-page
+- tapOn: "Back"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Back to Home"
+    direction: UP
+    timeout: 60000
+- tapOn: "Back to Home"
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Favourites only"
+    commands:
+      - tapOn: "Outfits(, tab.*)?"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Favourites only"
+    timeout: 20000
+- tapOn: "Favourites only"
+- extendedWaitUntil:
+    visible: ".*, favourite, .*"
+    timeout: 20000
+- takeScreenshot: outfits-favourites
 - stopRecording

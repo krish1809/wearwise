@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
+import type { ReactNode } from "react";
 import { AccessibilityInfo } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
 import Suggest from "../../app/suggest";
 import { resetSession, startSession } from "../auth/session";
-import { toast } from "../components";
+import { Button, toast } from "../components";
 import { todayIso } from "../lib/dates";
+import { useDeleteOutfit } from "../outfits/outfits";
 import { swipeSide } from "../outfits/Swipeable";
 import type { Suggestion, Suggestions } from "../outfits/suggestions";
 import { profileQueryKey } from "../profile/profile";
@@ -106,7 +108,7 @@ function api(overrides: Parameters<typeof network>[0] = {}) {
   });
 }
 
-async function renderSuggest() {
+async function renderSuggest(beside: ReactNode = null) {
   await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
   const client = new QueryClient({
     defaultOptions: {
@@ -118,6 +120,7 @@ async function renderSuggest() {
     <QueryClientProvider client={client}>
       <GestureHandlerRootView>
         <Suggest />
+        {beside}
       </GestureHandlerRootView>
     </QueryClientProvider>,
   );
@@ -292,7 +295,7 @@ test("a dislike about one piece asks which", async () => {
   ]);
 });
 
-test("saving and wearing are kept, and can't be sent twice", async () => {
+test("a saved suggestion opens its outfit, and a worn one can't be sent twice", async () => {
   const save = "POST /api/v1/suggestions/s1/save";
   const wear = "POST /api/v1/suggestions/s1/wear";
   const { bodies } = api({
@@ -304,7 +307,13 @@ test("saving and wearing are kept, and can't be sent twice", async () => {
   await fireEvent.press(
     await screen.findByRole("button", { name: "Save outfit" }),
   );
-  expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Saved: view outfit" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: "/outfit/[id]",
+    params: { id: "o1" },
+  });
   await fireEvent.press(
     screen.getByRole("button", { name: "I wore this today" }),
   );
@@ -313,6 +322,31 @@ test("saving and wearing are kept, and can't be sent twice", async () => {
   ).toBeDisabled();
   expect(bodies(save)).toEqual([{}]);
   expect(bodies(wear)).toEqual([{ worn_on: todayIso() }]);
+});
+
+test("once its outfit is deleted, a suggestion can be saved again", async () => {
+  api({
+    "POST /api/v1/suggestions/s1/save": () => json(201, { id: "o1" }),
+    "DELETE /api/v1/outfits/o1": () => new Response(null, { status: 204 }),
+  });
+  function OutfitPageStandIn() {
+    const remove = useDeleteOutfit("o1");
+    return <Button label="Delete outfit" onPress={() => remove.mutate()} />;
+  }
+  await renderSuggest(<OutfitPageStandIn />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Save outfit" }),
+  );
+  await screen.findByRole("button", { name: "Saved: view outfit" });
+  await fireEvent.press(screen.getByRole("button", { name: "Delete outfit" }));
+
+  expect(
+    await screen.findByRole("button", { name: "Save outfit" }),
+  ).toBeOnTheScreen();
+  expect(
+    screen.queryByRole("button", { name: "Saved: view outfit" }),
+  ).toBeNull();
 });
 
 test("rating, saving and wearing at once all count, whichever answers last", async () => {
@@ -336,7 +370,7 @@ test("rating, saving and wearing at once all count, whichever answers last", asy
   await waitFor(() => expect(Object.keys(later)).toHaveLength(3));
 
   await act(async () => later.save(json(201, { id: "o1" })));
-  await screen.findByRole("button", { name: "Saved" });
+  await screen.findByRole("button", { name: "Saved: view outfit" });
   await act(async () =>
     later.wear(json(201, { id: "w1", worn_on: todayIso() })),
   );
@@ -345,7 +379,9 @@ test("rating, saving and wearing at once all count, whichever answers last", asy
   await act(async () => later.rate(json(200, suggestion({ rating: "like" }))));
 
   await screen.findByRole("button", { name: `Liked ${NAME}` });
-  expect(screen.getByRole("button", { name: "Saved" })).toBeOnTheScreen();
+  expect(
+    screen.getByRole("button", { name: "Saved: view outfit" }),
+  ).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Worn today" })).toBeOnTheScreen();
 });
 

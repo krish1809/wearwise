@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import ThumbsDown from "lucide-react-native/icons/thumbs-down";
 import ThumbsUp from "lucide-react-native/icons/thumbs-up";
@@ -19,6 +20,7 @@ import { todayIso } from "../lib/dates";
 import { useTheme } from "../theme";
 import { useBoardPieces } from "./board";
 import { DislikeSheet } from "./DislikeSheet";
+import { useDeletedOutfits } from "./outfits";
 import { ReasonList } from "./ReasonList";
 import {
   type Feedback,
@@ -51,13 +53,16 @@ export function SuggestionCard({
   onChange,
 }: Props) {
   const { colors, space } = useTheme();
+  const router = useRouter();
   const rate = useRateSuggestion();
   const save = useSaveSuggestion();
   const wear = useWearSuggestion();
   const [disliking, setDisliking] = useState(false);
   const name = suggestionName(suggestion);
   const pieces = useBoardPieces(suggestion.pieces);
-  const { rating } = suggestion;
+  const { rating, saved_outfit_id: savedAs } = suggestion;
+  const deleted = useDeletedOutfits();
+  const savedId = savedAs && !deleted.includes(savedAs) ? savedAs : null;
   // What was last sent, so Undo can put back a dislike's reason too.
   const given = useRef<Feedback | null>(null);
 
@@ -177,14 +182,25 @@ export function SuggestionCard({
         </Alert>
       ) : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
-          <Button
-            label={suggestion.saved_outfit_id ? "Saved" : "Save outfit"}
-            variant={suggestion.saved_outfit_id ? "secondary" : "primary"}
-            icon={suggestion.saved_outfit_id ? tick : undefined}
-            disabled={Boolean(suggestion.saved_outfit_id)}
-            loading={save.isPending}
-            onPress={() => void saveIt()}
-          />
+          {savedId ? (
+            <Button
+              label="Saved: view outfit"
+              variant="secondary"
+              icon={tick}
+              onPress={() =>
+                router.push({
+                  pathname: "/outfit/[id]",
+                  params: { id: savedId },
+                })
+              }
+            />
+          ) : (
+            <Button
+              label="Save outfit"
+              loading={save.isPending}
+              onPress={() => void saveIt()}
+            />
+          )}
           <Button
             label={suggestion.worn_on ? "Worn today" : "I wore this today"}
             variant="secondary"
