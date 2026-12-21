@@ -114,13 +114,13 @@ export function useCategories() {
   });
 }
 
-/** The lists, the laundry and the plan stay open behind an item's page: refresh them all. */
+/** The lists that show items stay open behind an item's page: refresh them all. */
 function useRefreshLists() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [itemsQueryKey, ["laundry"], ["plan"]].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
+      [itemsQueryKey, ["outfits"], ["outfit"], ["laundry"], ["plan"]].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
       ),
     );
 }

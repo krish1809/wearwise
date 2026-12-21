@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import {
   AppText,
@@ -16,6 +16,7 @@ import { Screen, Waiting } from "../../../src/startup/StartGate";
 export default function EditOutfitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const navigation = useNavigation();
   const outfit = useOutfit(id);
   const update = useUpdateOutfit(id);
   const back = () =>
@@ -64,7 +65,8 @@ export default function EditOutfitScreen() {
           onSave={async (body) => {
             await update.mutateAsync(body);
             toast.success("Changes saved");
-            back();
+            // They may have gone elsewhere while it saved.
+            if (navigation.isFocused()) back();
           }}
         />
       )}

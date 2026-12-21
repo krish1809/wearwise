@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import Copy from "lucide-react-native/icons/copy";
 import Pencil from "lucide-react-native/icons/pencil";
 import Star from "lucide-react-native/icons/star";
@@ -57,7 +57,10 @@ export default function OutfitPage() {
       </Screen>
     );
   }
-  if (outfit.isError || reference.isError) {
+  if (
+    (outfit.isError && !outfit.data) ||
+    (reference.isError && !reference.data)
+  ) {
     return (
       <Screen>
         <ErrorState
@@ -95,6 +98,7 @@ function Details({
   const { colors, minTarget, space } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const navigation = useNavigation();
   const update = useUpdateOutfit(outfit.id);
   const duplicate = useDuplicateOutfit(outfit.id);
   const remove = useDeleteOutfit(outfit.id);
@@ -116,7 +120,9 @@ function Details({
     try {
       const made = await duplicate.mutateAsync();
       toast.success("Copy saved");
-      router.push({ pathname: "/outfit/[id]", params: { id: made.id } });
+      // They may have gone elsewhere while it saved.
+      if (navigation.isFocused())
+        router.push({ pathname: "/outfit/[id]", params: { id: made.id } });
     } catch (error) {
       toast.error(problemFrom(error).message);
     }
@@ -136,7 +142,7 @@ function Details({
             void remove.mutateAsync().then(
               () => {
                 toast.success("Outfit deleted");
-                onBack();
+                if (navigation.isFocused()) onBack();
               },
               (error: unknown) => toast.error(problemFrom(error).message),
             ),

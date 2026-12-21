@@ -23,8 +23,10 @@ const mockRouter = {
   back: jest.fn(),
   dismissTo: jest.fn(),
 };
+let mockFocused = true;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => true }),
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
 const LIST = "GET /api/v1/wear-logs";
@@ -115,6 +117,7 @@ async function choose(dialog: jest.SpyInstance, text: string) {
 
 beforeEach(() => {
   resetSession();
+  mockFocused = true;
   jest.clearAllMocks();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -366,6 +369,22 @@ test("logs the chosen pieces, and goes back to the log", async () => {
     { worn_on: daysAgo(1), item_ids: ["i2"], occasion_id: null, note: null },
   ]);
   expect(said).toHaveBeenCalledWith("Logged 1 piece yesterday");
+});
+
+test("a log that ends after they left doesn't move them", async () => {
+  const said = jest.spyOn(toast, "success");
+  api({ [LOG]: () => json(201, wear()) });
+  mockFocused = false;
+  await renderSignedIn(<LogItems />);
+  await fireEvent.press(
+    await screen.findByRole("checkbox", { name: "White shirt" }),
+  );
+  await fireEvent.press(screen.getByText("Log what I wore"));
+
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith("Logged 1 piece today"),
+  );
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
 test("says what's missing before sending anything", async () => {
