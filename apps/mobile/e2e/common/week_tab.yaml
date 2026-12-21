@@ -1,0 +1,15 @@
+# Opens the My Week tab.
+appId: dev.wearwise.app.dev
+---
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Your usual week"
+    commands:
+      - tapOn: "My Week(, tab.*)?"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Your usual week"
+    timeout: 30000
