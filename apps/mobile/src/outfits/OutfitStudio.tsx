@@ -80,8 +80,13 @@ export function OutfitStudio({
     null,
   );
   const [problem, setProblem] = useState<ApiProblem | null>(null);
-  // The suggestion last used to complete the outfit, while its pieces are unchanged.
-  const [used, setUsed] = useState<{ id: string; key: string } | null>(null);
+  // The suggestion last used to complete the outfit, while its pieces and occasion are unchanged:
+  // its score and reasons were made for that occasion.
+  const [used, setUsed] = useState<{
+    id: string;
+    key: string;
+    occasion: string;
+  } | null>(null);
 
   const ids = Object.values(chosen).map((item) => item.id);
   const check = useOutfitCheck(ids, occasion || null);
@@ -167,7 +172,9 @@ export function OutfitStudio({
           occasion_id: occasion || null,
           is_favorite: favorite,
         },
-        used?.key === keyOf(ids) ? used.id : undefined,
+        used?.key === keyOf(ids) && used.occasion === occasion
+          ? used.id
+          : undefined,
       );
     } catch (error) {
       setProblem(problemFrom(error));
@@ -178,11 +185,14 @@ export function OutfitStudio({
     ids.length === 0
       ? "Start with a top or a one-piece."
       : check.isError
-        ? "Couldn't check this outfit. Check your connection."
+        ? `Couldn't check this outfit. ${problemFrom(check.error).message}`
         : check.data?.complete
-          ? `Ready to save: ${check.data.template_name?.toLowerCase() ?? "outfit"}.`
+          ? // The last answer stays while the next loads, but it can't vouch for these pieces.
+            check.isPlaceholderData
+            ? "Checking this outfit…"
+            : `Ready to save: ${check.data.template_name?.toLowerCase() ?? "outfit"}.`
           : check.data?.message;
-  const ready = ids.length > 0 && !check.isError && check.data?.complete;
+  const complete = ids.length > 0 && !check.isError && check.data?.complete;
 
   const row = (slot: { id: string; name: string }) => (
     <SlotRow
@@ -262,7 +272,7 @@ export function OutfitStudio({
             <SwatchStrip pieces={pieces} familyHex={familyHex} />
             {status && (
               <View style={{ flexDirection: "row", gap: space[1] }}>
-                {ready && (
+                {complete && !check.isPlaceholderData && (
                   <CircleCheck
                     size={20}
                     color={colors.buy}
@@ -278,7 +288,17 @@ export function OutfitStudio({
                 </AppText>
               </View>
             )}
-            {ready && check.data?.score != null && (
+            {ids.length > 0 && check.isError && (
+              <View style={{ alignSelf: "flex-start" }}>
+                <Button
+                  label="Check again"
+                  variant="secondary"
+                  loading={check.isFetching}
+                  onPress={() => void check.refetch()}
+                />
+              </View>
+            )}
+            {complete && check.data?.score != null && (
               <ScoreMeter
                 score={check.data.score}
                 good={Boolean(check.data.good)}
@@ -298,6 +318,7 @@ export function OutfitStudio({
                 );
                 setUsed({
                   id: suggestion.id,
+                  occasion,
                   key: keyOf(suggestion.pieces.map(({ item }) => item.id)),
                 });
               }}
