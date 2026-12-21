@@ -100,6 +100,9 @@ export function SlotPicker({
             ))}
           </View>
         )}
+        {items.isFetchNextPageError && (
+          <Alert tone="error">Couldn&apos;t load more items.</Alert>
+        )}
         {items.hasNextPage && (
           <Button
             label="Show more"
