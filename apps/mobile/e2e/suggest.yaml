@@ -62,9 +62,7 @@ name: Suggestions and saved outfits
     timeout: 20000
 - takeScreenshot: suggest-saved
 # The saved outfit has a page of its own, and is in the Outfits tab with its favourite.
-- extendedWaitUntil:
-    notVisible: "Marked as worn today"
-    timeout: 15000
+- runFlow: common/message_gone.yaml
 - tapOn: "Saved: view outfit"
 - extendedWaitUntil:
     visible: "Favourite"
