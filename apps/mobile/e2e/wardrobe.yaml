@@ -51,8 +51,16 @@ env:
     timeout: 90000
 - tapOn: "Save changes"
 - extendedWaitUntil:
-    visible: "Plain Co"
+    visible: "Edit"
     timeout: 20000
+# The item's details start below the screen on an iPhone.
+- scrollUntilVisible:
+    element: "Plain Co"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Back to your wardrobe"
+    direction: UP
+    timeout: 60000
 - tapOn: "Back to your wardrobe"
 - tapOn: "Filters"
 - waitForAnimationToEnd
