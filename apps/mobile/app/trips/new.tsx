@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -56,6 +56,7 @@ export default function NewTrip() {
 function TripForm({ reference }: { reference: Reference }) {
   const { space } = useTheme();
   const router = useRouter();
+  const navigation = useNavigation();
   const create = useCreateTrip();
   const [place, setPlace] = useState<ChosenPlace | null>(null);
   const [from, setFrom] = useState(() => todayIso());
@@ -108,6 +109,8 @@ function TripForm({ reference }: { reference: Reference }) {
         ),
       });
       toast.success("Packing list ready");
+      // They may have gone elsewhere while it was made.
+      if (!navigation.isFocused()) return;
       // In place of the form, so going back leads to the trips.
       router.replace({ pathname: "/trips/[id]", params: { id: trip.id } });
     } catch (error) {

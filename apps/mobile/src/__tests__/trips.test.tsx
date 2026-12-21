@@ -16,9 +16,11 @@ import { renderThemed } from "../test/render";
 import type { Trip } from "../trips/trips";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+let mockFocused = true;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: "t1" }),
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
 const LIST = "GET /api/v1/trips";
@@ -156,6 +158,7 @@ async function fillIn() {
 
 beforeEach(() => {
   resetSession();
+  mockFocused = true;
   jest.clearAllMocks();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -418,6 +421,30 @@ test("deletes a trip only after asking, then goes back", async () => {
   );
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
   expect(bodies(DELETE)).toHaveLength(1);
+});
+
+test("a trip made or deleted after they left doesn't move them", async () => {
+  const dialog = jest.spyOn(NativeAlert, "alert").mockImplementation();
+  const said = jest.spyOn(toast, "success");
+  api({
+    [CREATE]: () => json(201, trip()),
+    [DELETE]: () => new Response(null, { status: 204 }),
+  });
+  mockFocused = false;
+  await renderSignedIn(<NewTrip />);
+  await fillIn();
+  await press("Make the packing list");
+  await waitFor(() => expect(said).toHaveBeenCalledWith("Packing list ready"));
+  await screen.unmount();
+
+  await renderSignedIn(<TripPage />);
+  await press("Delete trip");
+  await act(async () =>
+    dialog.mock.calls[0][2]!.find((b) => b.text === "Delete trip")!.onPress!(),
+  );
+  await waitFor(() => expect(said).toHaveBeenCalledWith("Trip deleted"));
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
 test("a trip that's gone says so", async () => {

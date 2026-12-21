@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Alert as Confirm, View } from "react-native";
 
 import { ApiRequestError, problemFrom } from "../../src/api/errors";
@@ -90,6 +90,7 @@ function Details({
   onGone: () => void;
 }) {
   const { space } = useTheme();
+  const navigation = useNavigation();
   const packed = useMarkPacked(trip.id);
   const replan = useReplanTrip(trip.id);
   const remove = useDeleteTrip(trip.id);
@@ -119,7 +120,8 @@ function Details({
             void remove.mutateAsync().then(
               () => {
                 toast.success("Trip deleted");
-                onGone();
+                // They may have gone elsewhere while it was deleted.
+                if (navigation.isFocused()) onGone();
               },
               (error: unknown) => toast.error(problemFrom(error).message),
             ),
