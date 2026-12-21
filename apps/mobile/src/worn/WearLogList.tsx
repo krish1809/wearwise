@@ -144,10 +144,11 @@ function Entry({
           text: "Delete",
           style: "destructive",
           onPress: () =>
-            remove.mutate(undefined, {
-              onError: (error) => toast.error(problemFrom(error).message),
-              onSuccess: () => toast.success("Wear deleted"),
-            }),
+            // Not `mutate`'s own callbacks: they're dropped once this entry has left the list.
+            void remove.mutateAsync().then(
+              () => toast.success("Wear deleted"),
+              (error: unknown) => toast.error(problemFrom(error).message),
+            ),
         },
       ],
     );
@@ -157,7 +158,11 @@ function Entry({
     <Card style={{ gap: space[2] }}>
       <View
         accessible
-        accessibilityLabel={`Worn: ${names}`}
+        accessibilityLabel={`Worn: ${listed(
+          log.pieces.map((piece) =>
+            piece.removed ? `${piece.name} (deleted)` : piece.name,
+          ),
+        )}`}
         style={{ flexDirection: "row", gap: space[1] }}
       >
         {log.pieces.slice(0, THUMBS).map((piece, index) => (

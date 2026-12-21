@@ -17,14 +17,15 @@ import {
 } from "../../src/components";
 import {
   useInsights,
+  usePlanBusy,
   usePlanWeek,
   useWearDay,
   useWearLogsOn,
   useWeek,
 } from "../../src/home/today";
-import { todayIso } from "../../src/lib/dates";
 import { formatRupees } from "../../src/lib/money";
 import { listed, lowerFirst, piecesName } from "../../src/lib/text";
+import { useToday } from "../../src/lib/useToday";
 import { weatherLine } from "../../src/lib/weather";
 import { boardReference, useBoardPieces } from "../../src/outfits/board";
 import {
@@ -84,12 +85,13 @@ export default function Home() {
 function Today() {
   const { space } = useTheme();
   const router = useRouter();
-  const [today] = useState(() => todayIso());
+  const today = useToday();
   const logs = useWearLogsOn(today);
   const week = useWeek(today);
   const reference = useReference();
   const plan = usePlanWeek(today);
   const wear = useWearDay(today);
+  const busy = usePlanBusy();
 
   if (logs.isError || week.isError) {
     return (
@@ -172,6 +174,7 @@ function Today() {
             <Button
               label="I wore this"
               loading={wear.isPending}
+              disabled={busy}
               onPress={() =>
                 wear.mutate(planned.day, {
                   onSuccess: () => toast.success("Marked as worn today"),
@@ -183,6 +186,7 @@ function Today() {
             <Button
               label="Plan my week"
               loading={plan.isPending}
+              disabled={busy}
               onPress={() =>
                 plan.mutate(undefined, {
                   onError: (error) => toast.error(problemFrom(error).message),

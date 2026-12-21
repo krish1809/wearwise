@@ -164,7 +164,7 @@ test("shows five pieces and counts the rest, and says all of them out loud", asy
 
   expect(await screen.findByText("+2")).toBeOnTheScreen();
   expect(
-    screen.getByLabelText("Worn: A, b, c, d, e, f and g"),
+    screen.getByLabelText("Worn: A, b (deleted), c, d, e, f and g"),
   ).toBeOnTheScreen();
 });
 
@@ -296,9 +296,15 @@ test("deletes a wear only after asking, and frees the day in the plan", async ()
   const dialog = jest.spyOn(NativeAlert, "alert").mockImplementation();
   const said = jest.spyOn(toast, "success");
   let gone = false;
+  let answerPlan = () => undefined as void;
+  const planned = new Promise<void>((resolve) => (answerPlan = resolve));
   const { sent } = api({
     [LIST]: () => logs(gone ? [] : [wear()]),
-    "GET /api/v1/plan": () => json(200, { start: todayIso(), days: [] }),
+    // The plan answers after the log does, when the entry has already gone.
+    "GET /api/v1/plan": async () => {
+      if (gone) await planned;
+      return json(200, { start: todayIso(), days: [] });
+    },
     [`DELETE ${ONE}`]: () => {
       gone = true;
       return new Response(null, { status: 204 });
@@ -329,8 +335,9 @@ test("deletes a wear only after asking, and frees the day in the plan", async ()
 
   await choose(dialog, "Delete");
   expect(await screen.findByText("Nothing logged yet")).toBeOnTheScreen();
-  expect(said).toHaveBeenCalledWith("Wear deleted");
-  await waitFor(() => expect(plans()).toBe(2));
+  expect(plans()).toBe(2);
+  await act(async () => answerPlan());
+  await waitFor(() => expect(said).toHaveBeenCalledWith("Wear deleted"));
 });
 
 test("a wear that can't be deleted stays, with the reason", async () => {
@@ -441,5 +448,25 @@ test("one item can be marked as worn on its own", async () => {
 
   await waitFor(() =>
     expect(bodies(LOG)).toEqual([{ worn_on: todayIso(), item_ids: ["i1"] }]),
+  );
+});
+
+test("something worn today can't be logged for today twice", async () => {
+  const { bodies } = api({ [LOG]: () => json(201, { id: "w2" }) });
+  await renderSignedIn(<MarkWorn what={{ item_ids: ["i1"] }} wornToday />);
+  await fireEvent.press(await screen.findByText("Another day"));
+  expect(screen.getByTestId("worn-day")).toHaveDisplayValue(daysAgo(1));
+
+  await fireEvent.changeText(screen.getByTestId("worn-day"), todayIso());
+  await fireEvent.press(screen.getByText("Mark as worn"));
+  expect(
+    await screen.findByText("Already marked as worn today."),
+  ).toBeOnTheScreen();
+  expect(bodies(LOG)).toEqual([]);
+
+  await fireEvent.changeText(screen.getByTestId("worn-day"), daysAgo(1));
+  await fireEvent.press(screen.getByText("Mark as worn"));
+  await waitFor(() =>
+    expect(bodies(LOG)).toEqual([{ worn_on: daysAgo(1), item_ids: ["i1"] }]),
   );
 });

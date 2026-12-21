@@ -15,6 +15,7 @@ import {
 } from "../components";
 import { dayPhrase } from "../lib/dates";
 import { piecesName } from "../lib/text";
+import { useStillOpen } from "../lib/useStillOpen";
 import { useBoardPieces } from "../outfits/board";
 import { ReasonList } from "../outfits/ReasonList";
 import { useTheme } from "../theme";
@@ -43,6 +44,7 @@ export function SwapSheet({
 }: Props) {
   const { space } = useTheme();
   const options = useDayOptions(start, day);
+  const stillOpen = useStillOpen();
   const [choosing, setChoosing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +57,7 @@ export function SwapSheet({
       setError(problem);
       return;
     }
-    onClose();
+    if (stillOpen()) onClose();
     toast.success("Swapped. The day is locked, so planning again keeps it.");
   }
 

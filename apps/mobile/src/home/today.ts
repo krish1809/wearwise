@@ -1,5 +1,12 @@
 /** What Home shows, as the website's apps/web/lib/plan.ts, outfits.ts and insights.ts. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { components } from "@wearwise/api-client";
 
 import { api } from "../api/client";
 import { ApiRequestError, readApiError } from "../api/errors";
@@ -13,7 +20,32 @@ async function ok<T>(
   throw new ApiRequestError(readApiError(error));
 }
 
+type Week = components["schemas"]["WeekOut"];
+
 export const weekKey = (start: string) => ["plan", start] as const;
+
+/** Shared by everything that writes to the plan: planning, a day's changes, and wearing it. */
+export const planChange = ["plan-change"] as const;
+
+/**
+ * Whether the plan is being written to. Planning works from the days as they were when it
+ * started, so nothing else may change them until it answers.
+ */
+export function usePlanBusy(): boolean {
+  return useIsMutating({ mutationKey: planChange }) > 0;
+}
+
+/** Shows a change the API answered with. A refetch that began before it can't undo it. */
+export function showWeek(
+  queryClient: QueryClient,
+  start: string,
+  update: (week: Week | undefined) => Week | undefined,
+) {
+  const queryKey = weekKey(start);
+  const refetching = queryClient.isFetching({ queryKey }) > 0;
+  queryClient.setQueryData<Week>(queryKey, update);
+  if (refetching) void queryClient.invalidateQueries({ queryKey });
+}
 
 /** The seven days from `start`, with whatever is planned for each. */
 export function useWeek(start: string) {
@@ -28,9 +60,10 @@ export function useWeek(start: string) {
 export function usePlanWeek(start: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: planChange,
     mutationFn: () =>
       ok(api.POST("/api/v1/plan/generate", { body: { start } })),
-    onSuccess: (week) => queryClient.setQueryData(weekKey(start), week),
+    onSuccess: (week) => showWeek(queryClient, start, () => week),
   });
 }
 
@@ -47,6 +80,7 @@ export function useWearLogsOn(day: string) {
 export function useWearDay(start: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: planChange,
     mutationFn: (day: string) =>
       ok(
         api.POST("/api/v1/plan/days/{day}/wear", { params: { path: { day } } }),

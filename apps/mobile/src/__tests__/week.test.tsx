@@ -1,20 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { AppState, Pressable } from "react-native";
 
 import MyWeek from "../../app/(tabs)/week";
 import { resetSession, startSession } from "../auth/session";
 import { toast } from "../components";
+import * as dates from "../lib/dates";
 import { dayLabel, isTodayOrLater, todayIso } from "../lib/dates";
 import { json, network } from "../test/network";
 import { makeProfile, REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
+import { useSaveProfile } from "../profile/profile";
 import { type PlanDay, weekdayOf } from "../week/week";
 
 const mockPush = jest.fn();
+let mockVisit: () => void = () => undefined;
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
-    useFocusEffect: (run: () => void) => useEffect(run, [run]),
+    useFocusEffect: (run: () => void) => {
+      mockVisit = run;
+      useEffect(run, [run]);
+    },
     useRouter: () => ({ push: mockPush }),
   };
 });
@@ -101,7 +109,16 @@ function api(overrides: Parameters<typeof network>[0] = {}) {
   });
 }
 
-async function renderWeek() {
+/** An answer that waits until the test sends it. */
+function held(answer: () => Response) {
+  let send = () => undefined as void;
+  const waiting = new Promise<Response>((resolve) => {
+    send = () => resolve(answer());
+  });
+  return { answer: () => waiting, send: () => act(async () => send()) };
+}
+
+async function renderWeek(beside?: ReactElement) {
   await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
   const client = new QueryClient({
     defaultOptions: {
@@ -112,6 +129,7 @@ async function renderWeek() {
   await renderThemed(
     <QueryClientProvider client={client}>
       <MyWeek />
+      {beside}
     </QueryClientProvider>,
   );
 }
@@ -123,6 +141,7 @@ beforeEach(() => {
   resetSession();
   jest.clearAllMocks();
 });
+afterEach(() => jest.restoreAllMocks());
 
 test("each day shows its weather, usual occasion, outfit and reasons", async () => {
   api({
@@ -459,4 +478,153 @@ test("My Week opens the trips", async () => {
 
   await fireEvent.press(await screen.findByRole("button", { name: "Trips" }));
   expect(mockPush).toHaveBeenCalledWith("/trips");
+});
+
+test("nothing else can change the plan while it's being written", async () => {
+  const planning = held(() => week(makeDay()));
+  const locking = held(() => json(200, makeDay({ locked: true })));
+  api({ [GENERATE]: planning.answer, [CHANGE]: locking.answer });
+  await renderWeek();
+  const button = (name: string) => screen.getByRole("button", { name });
+
+  await press("Plan again");
+  await waitFor(() => expect(button("Lock Today")).toBeDisabled());
+  expect(button("I wore this")).toBeDisabled();
+  expect(button("Swap the outfit for Today")).toBeDisabled();
+  expect(
+    button("Occasion for Today: Usual: College / everyday"),
+  ).toBeDisabled();
+  await planning.send();
+  await waitFor(() => expect(button("Lock Today")).toBeEnabled());
+
+  await press("Lock Today");
+  await waitFor(() => expect(button("Plan again")).toBeDisabled());
+  expect(button("Swap the outfit for Today")).toBeDisabled();
+  await locking.send();
+  await waitFor(() => expect(button("Plan again")).toBeEnabled());
+});
+
+test("a refetch that began before a change can't undo it", async () => {
+  const old = held(() => week(makeDay()));
+  let locked = false;
+  let asked = 0;
+  api({
+    [PLAN]: () => {
+      asked += 1;
+      return asked === 2 ? old.answer() : week(makeDay({ locked }));
+    },
+    [EVENTS]: () =>
+      json(200, [
+        { id: "e1", day: TOMORROW, title: "Interview", occasion_id: "college" },
+      ]),
+    "DELETE /api/v1/events/e1": () => new Response(null, { status: 204 }),
+    [CHANGE]: () => {
+      locked = true;
+      return json(200, makeDay({ locked }));
+    },
+  });
+  await renderWeek();
+
+  await press("Delete Interview");
+  await waitFor(() => expect(asked).toBe(2));
+  await press("Lock Today");
+  await screen.findByRole("button", { name: "Unlock Today" });
+  await old.send();
+
+  await waitFor(() => expect(asked).toBe(3));
+  expect(
+    screen.getByRole("button", { name: "Unlock Today" }),
+  ).toBeOnTheScreen();
+});
+
+test("a new day starts the week again, and keeps an open form", async () => {
+  const listen = jest.spyOn(AppState, "addEventListener");
+  const { fetch } = api();
+  await renderWeek();
+  await press("Add an event");
+  await fireEvent.changeText(screen.getByLabelText("Name"), "Interview");
+  const starts = () =>
+    fetch.mock.calls
+      .map(([request]) => request.url)
+      .filter((url) => url.includes("/api/v1/plan?"))
+      .map((url) => new URLSearchParams(url.split("?")[1]).get("start"));
+  expect(starts()).toEqual([TODAY]);
+
+  const now = jest.spyOn(dates, "todayIso").mockReturnValue(TOMORROW);
+  await act(async () => {
+    for (const [, heard] of listen.mock.calls) heard("active");
+  });
+  await waitFor(() => expect(starts()).toEqual([TODAY, TOMORROW]));
+  expect(screen.getByLabelText("Name")).toHaveDisplayValue("Interview");
+
+  now.mockReturnValue("2030-01-01");
+  await act(async () => mockVisit());
+  await waitFor(() => expect(starts()).toHaveLength(3));
+});
+
+test("a save that ends after Cancel leaves the next form open", async () => {
+  const saving = held(() => json(200, makeProfile()));
+  api({ "PATCH /api/v1/profile": saving.answer });
+  await renderWeek();
+
+  await press("Your usual week");
+  await press("Save your usual week");
+  await press("Cancel");
+  await press("Add an event");
+  await saving.send();
+
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Usual week saved"),
+  );
+  expect(screen.getByLabelText("Name")).toBeOnTheScreen();
+});
+
+test("a new city in Settings asks for the plan again", async () => {
+  const { sent } = api({
+    "PATCH /api/v1/profile": () => json(200, makeProfile()),
+  });
+  function Settings() {
+    const save = useSaveProfile();
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Save the city"
+        onPress={() => save.mutate({ city: "Goa" })}
+      />
+    );
+  }
+  await renderWeek(<Settings />);
+  await screen.findByText(NAME);
+  const asked = () => sent.filter((s) => s.route === PLAN).length;
+  expect(asked()).toBe(1);
+
+  await press("Save the city");
+
+  await waitFor(() => expect(asked()).toBe(2));
+});
+
+test("events that can't load can be tried again", async () => {
+  let down = true;
+  api({
+    [EVENTS]: () =>
+      down
+        ? json(500, { error: { code: "internal", message: "Server down." } })
+        : json(200, [
+            {
+              id: "e1",
+              day: TOMORROW,
+              title: "Interview",
+              occasion_id: "college",
+            },
+          ]),
+  });
+  await renderWeek();
+
+  expect(
+    await screen.findByLabelText("Couldn't load your events."),
+  ).toBeOnTheScreen();
+  down = false;
+  await press("Try again");
+
+  expect(await screen.findByText("Interview")).toBeOnTheScreen();
 });
