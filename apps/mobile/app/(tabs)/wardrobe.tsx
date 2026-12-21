@@ -334,7 +334,8 @@ function Grid({
             !items.isFetchingNextPage &&
             !items.isFetchNextPageError
           )
-            void items.fetchNextPage();
+            // The list can ask twice before it's drawn again: the second joins the first.
+            void items.fetchNextPage({ cancelRefetch: false });
         }}
         onEndReachedThreshold={0.5}
         renderItem={({ item, index }) => (
