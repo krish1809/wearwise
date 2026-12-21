@@ -64,3 +64,20 @@ jest.mock("expo-linking", () => ({
     queryParams: Object.fromEntries(new URLSearchParams(url.split("?")[1])),
   }),
 }));
+
+// Files are on the phone; a test's file says where it came from. As on the phone, it isn't a Blob.
+jest.mock("expo-file-system", () => ({
+  File: class {
+    uri: string;
+    constructor(path: string) {
+      this.uri = path;
+    }
+    get name() {
+      return this.uri.split("/").pop();
+    }
+    type = "image/jpeg";
+    async bytes() {
+      return new TextEncoder().encode(`bytes of ${this.uri}`);
+    }
+  },
+}));

@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import type { ImageSource } from "expo-image";
 import { useSyncExternalStore } from "react";
 
@@ -48,4 +49,14 @@ export function useApiImage(
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     cacheKey: path,
   };
+}
+
+/**
+ * The body of a photo upload: the prepared JPEG at `uri`, as the form's `file`. It's Expo's
+ * `File`, not React Native's `{ uri }`: the phone's `fetch` is Expo's, which refuses those.
+ */
+export function photoForm(uri: string): FormData {
+  const form = new FormData();
+  form.append("file", new File(uri) as unknown as Blob);
+  return form;
 }
