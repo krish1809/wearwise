@@ -342,7 +342,7 @@ test("rating, saving and wearing at once all count, whichever answers last", asy
   await waitFor(() => expect(Object.keys(later)).toHaveLength(3));
 
   await act(async () => later.save(json(201, { id: "o1" })));
-  await screen.findByRole("button", { name: "Saved" });
+  await screen.findByRole("button", { name: "Saved: view outfit" });
   await act(async () =>
     later.wear(json(201, { id: "w1", worn_on: todayIso() })),
   );
@@ -351,7 +351,9 @@ test("rating, saving and wearing at once all count, whichever answers last", asy
   await act(async () => later.rate(json(200, suggestion({ rating: "like" }))));
 
   await screen.findByRole("button", { name: `Liked ${NAME}` });
-  expect(screen.getByRole("button", { name: "Saved" })).toBeOnTheScreen();
+  expect(
+    screen.getByRole("button", { name: "Saved: view outfit" }),
+  ).toBeOnTheScreen();
   expect(screen.getByRole("button", { name: "Worn today" })).toBeOnTheScreen();
 });
 
