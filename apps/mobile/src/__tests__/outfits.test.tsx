@@ -6,17 +6,20 @@ import { Alert as NativeAlert } from "react-native";
 import Outfits from "../../app/(tabs)/outfits";
 import OutfitPage from "../../app/outfit/[id]";
 import { resetSession, startSession } from "../auth/session";
-import { toast } from "../components";
+import { Button, toast } from "../components";
 import { todayIso } from "../lib/dates";
 import type { Outfit } from "../outfits/outfits";
 import { json, network } from "../test/network";
 import { REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
+import { useDeleteItem, useUpdateItem } from "../wardrobe/wardrobe";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+let mockFocused = true;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: "o1" }),
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
 function piece(slot: string, name: string, removed = false) {
@@ -97,6 +100,7 @@ const listQueries = (fetch: jest.Mock) =>
 
 beforeEach(() => {
   resetSession();
+  mockFocused = true;
   jest.clearAllMocks();
 });
 
@@ -176,6 +180,42 @@ test("a list that can't load offers to try again", async () => {
   expect(
     await screen.findByRole("button", { name: /^White shirt/ }),
   ).toBeOnTheScreen();
+});
+
+test("a failed next page asks once, then waits for the person", async () => {
+  let down = true;
+  const { fetch } = api({
+    "GET /api/v1/outfits": (_body, url) => {
+      if (!url.includes("cursor="))
+        return json(200, { outfits: [outfit()], next_cursor: "next" });
+      return down
+        ? json(500, { error: { code: "internal", message: "Down." } })
+        : json(200, {
+            outfits: [outfit({ id: "o2", display_name: "Outfit 2" })],
+            next_cursor: null,
+          });
+    },
+  });
+  await renderSignedIn(<Outfits />);
+  await screen.findByRole("button", { name: /^White shirt/ });
+  const reachEnd = () =>
+    act(async () => screen.getByTestId("outfits-list").props.onEndReached());
+  const more = () =>
+    listQueries(fetch).filter((query) => query.get("cursor")).length;
+  await reachEnd();
+  expect(
+    await screen.findByText("Couldn't load more outfits."),
+  ).toBeOnTheScreen();
+  await reachEnd();
+  await reachEnd();
+  expect(more()).toBe(1);
+
+  down = false;
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("button", { name: /^Outfit 2/ }),
+  ).toBeOnTheScreen();
+  expect(more()).toBe(2);
 });
 
 test("a favourite shows at once, and goes back if saving fails", async () => {
@@ -293,6 +333,131 @@ test("an outfit is deleted only after the confirm", async () => {
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   expect(deletes()).toBe(1);
   confirm.mockRestore();
+});
+
+test("a delete or copy that ends after they left doesn't move them", async () => {
+  const confirm = jest.spyOn(NativeAlert, "alert").mockImplementation();
+  api({
+    [`DELETE ${ONE}`]: () => new Response(null, { status: 204 }),
+    [`POST ${ONE}/duplicate`]: () => json(201, outfit({ id: "o2" })),
+  });
+  await renderSignedIn(<OutfitPage />);
+  await screen.findByRole("button", { name: "Duplicate" });
+  mockFocused = false;
+
+  await fireEvent.press(screen.getByRole("button", { name: "Duplicate" }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Copy saved"));
+  await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+  await act(async () => {
+    confirm.mock.calls[0][2]
+      ?.find((button) => button.text === "Delete outfit")
+      ?.onPress?.();
+  });
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Outfit deleted"),
+  );
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  confirm.mockRestore();
+});
+
+test("a delete that fails says why and stays", async () => {
+  const confirm = jest.spyOn(NativeAlert, "alert").mockImplementation();
+  api({
+    [`DELETE ${ONE}`]: () =>
+      json(500, { error: { code: "internal", message: "Not deleted." } }),
+  });
+  await renderSignedIn(<OutfitPage />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Delete" }));
+  await act(async () => {
+    confirm.mock.calls[0][2]
+      ?.find((button) => button.text === "Delete outfit")
+      ?.onPress?.();
+  });
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not deleted."));
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  confirm.mockRestore();
+});
+
+test("the list behind follows a favourite, a changed item and a deleted one", async () => {
+  const { fetch } = api({
+    [`PATCH ${ONE}`]: () => json(200, outfit({ is_favorite: true })),
+    "PATCH /api/v1/items/i1": () => json(200, { id: "i1" }),
+    "DELETE /api/v1/items/i1": () => new Response(null, { status: 204 }),
+  });
+  function ItemPageStandIn() {
+    const update = useUpdateItem("i1");
+    const remove = useDeleteItem("i1");
+    return (
+      <>
+        <Button label="Rename item" onPress={() => update.mutate({})} />
+        <Button label="Delete item" onPress={() => remove.mutate()} />
+      </>
+    );
+  }
+  await renderSignedIn(
+    <>
+      <Outfits />
+      <OutfitPage />
+      <ItemPageStandIn />
+    </>,
+  );
+  await screen.findByRole("button", { name: /^White shirt/ });
+  const lists = (count: number) =>
+    waitFor(() => expect(listQueries(fetch)).toHaveLength(count));
+  await lists(1);
+  await fireEvent.press(
+    await screen.findByRole("togglebutton", { name: "Favourite" }),
+  );
+  await lists(2);
+  await fireEvent.press(screen.getByRole("button", { name: "Rename item" }));
+  await lists(3);
+  await fireEvent.press(screen.getByRole("button", { name: "Delete item" }));
+  await lists(4);
+});
+
+test("a wear that's saved keeps the page when the refresh after it fails", async () => {
+  let down = false;
+  api({
+    [`GET ${ONE}`]: () =>
+      down
+        ? json(500, { error: { code: "internal", message: "Down." } })
+        : json(200, outfit()),
+    [WEAR]: () => {
+      down = true;
+      return json(201, { id: "w1" });
+    },
+  });
+  await renderSignedIn(<OutfitPage />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "I wore this today" }),
+  );
+  await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(screen.getByText("Clear contrast.")).toBeOnTheScreen();
+  expect(screen.queryByText("Couldn't load this outfit")).toBeNull();
+});
+
+test("a day the API refuses says why by the field", async () => {
+  api({
+    [WEAR]: () =>
+      json(422, {
+        error: {
+          code: "invalid_input",
+          message: "Check the highlighted fields.",
+          fields: { worn_on: "Choose a day from 2000 onwards." },
+        },
+      }),
+  });
+  await renderSignedIn(<OutfitPage />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Another day" }),
+  );
+  await fireEvent.changeText(screen.getByTestId("worn-day"), "1999-01-01");
+  await fireEvent.press(screen.getByRole("button", { name: "Mark as worn" }));
+  expect(
+    await screen.findByText("Choose a day from 2000 onwards."),
+  ).toBeOnTheScreen();
 });
 
 test("an outfit with a deleted piece says so and still shows its name", async () => {

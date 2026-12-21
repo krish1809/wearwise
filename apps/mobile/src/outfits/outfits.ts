@@ -17,6 +17,7 @@ type NewWearLog = components["schemas"]["WearLogCreate"];
 
 const outfitsKey = ["outfits"] as const;
 const outfitKey = (id: string) => ["outfit", id] as const;
+const deletedKey = ["deleted-outfits"] as const;
 
 async function ok<T>(
   request: Promise<{ data?: T; error?: unknown }>,
@@ -134,9 +135,25 @@ export function useDeleteOutfit(id: string) {
     },
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: outfitKey(id) });
+      queryClient.setQueryData<string[]>(deletedKey, (ids = []) => [
+        ...ids,
+        id,
+      ]);
       await refresh();
     },
   });
+}
+
+/** Outfits deleted while a suggestion they were saved from is still on screen. */
+export function useDeletedOutfits(): string[] {
+  // Only what useDeleteOutfit puts there; there's nothing to fetch.
+  return (
+    useQuery<string[]>({
+      queryKey: deletedKey,
+      queryFn: () => [],
+      enabled: false,
+    }).data ?? []
+  );
 }
 
 /** Mark something as worn. Logging the same outfit twice for one day keeps one log. */
