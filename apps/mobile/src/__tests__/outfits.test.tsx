@@ -138,6 +138,29 @@ test("favourites only asks the API for favourites", async () => {
   ]);
 });
 
+test("building, remixing, and editing each have a button", async () => {
+  api();
+  await renderSignedIn(<Outfits />);
+  for (const [name, path] of [
+    ["New outfit", "/outfit/new"],
+    ["Remix", "/remix"],
+    ["Suggest outfits", "/suggest"],
+  ]) {
+    await fireEvent.press(await screen.findByRole("button", { name }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith(path);
+  }
+});
+
+test("an outfit's page opens it for editing", async () => {
+  api();
+  await renderSignedIn(<OutfitPage />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Edit" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: "/outfit/edit/[id]",
+    params: { id: "o1" },
+  });
+});
+
 test("reaching the end of the list loads the next page, once", async () => {
   const { fetch } = api({
     "GET /api/v1/outfits": () => {

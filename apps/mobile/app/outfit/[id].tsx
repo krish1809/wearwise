@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Copy from "lucide-react-native/icons/copy";
+import Pencil from "lucide-react-native/icons/pencil";
 import Star from "lucide-react-native/icons/star";
 import { Alert as Confirm, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -207,6 +208,17 @@ function Details({
           />
         )}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          <Button
+            label="Edit"
+            variant="secondary"
+            icon={<Pencil size={20} color={colors.ink} />}
+            onPress={() =>
+              router.push({
+                pathname: "/outfit/edit/[id]",
+                params: { id: outfit.id },
+              })
+            }
+          />
           <Button
             label="Duplicate"
             variant="secondary"

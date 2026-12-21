@@ -5,7 +5,6 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../src/api/errors";
-import { usePhotoSource } from "../src/api/photos";
 import {
   Alert,
   AppText,
@@ -14,12 +13,11 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  ItemPhoto,
-  type PhotoSource,
   Select,
   Skeleton,
 } from "../src/components";
 import { boardReference } from "../src/outfits/board";
+import { ItemThumb } from "../src/outfits/ItemThumb";
 import { SuggestionCard } from "../src/outfits/SuggestionCard";
 import {
   type Suggestion,
@@ -315,33 +313,15 @@ function AnchorPiece({
   id: string;
   familyHex: Map<string, string | null>;
 }) {
-  const { colors, radius, space } = useTheme();
+  const { space } = useTheme();
   const { data: piece } = useItem(id);
   if (!piece) return null;
-  const alt = piece.display_name;
-  const hex = piece.color_hex ?? familyHex.get(piece.color_primary) ?? null;
   return (
     <Card>
       <View
         style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}
       >
-        <View
-          style={{
-            width: 56,
-            height: 56,
-            padding: space[0],
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: radius.control,
-            backgroundColor: colors.tile,
-          }}
-        >
-          {piece.photo ? (
-            <AnchorPhoto photoId={piece.photo.id} alt={alt} hex={hex} />
-          ) : (
-            <ItemPhoto photo={null} alt={alt} hex={hex} />
-          )}
-        </View>
+        <ItemThumb item={piece} familyHex={familyHex} size={56} />
         <View style={{ flex: 1 }}>
           <AppText variant="small" color="ink-soft">
             Built around
@@ -353,17 +333,4 @@ function AnchorPiece({
       </View>
     </Card>
   );
-}
-
-function AnchorPhoto({
-  photoId,
-  alt,
-  hex,
-}: {
-  photoId: string;
-  alt: string;
-  hex: string | null;
-}) {
-  const source = usePhotoSource(photoId, "thumb");
-  return <ItemPhoto photo={source as PhotoSource} alt={alt} hex={hex} />;
 }

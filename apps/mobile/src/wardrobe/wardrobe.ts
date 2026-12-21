@@ -72,7 +72,8 @@ async function ok<T>(
   throw new ApiRequestError(readApiError(error));
 }
 
-export function useItems(filters: WardrobeFilters) {
+/** `slot` narrows the list to one part of an outfit, for the outfit studio and remix. */
+export function useItems(filters: WardrobeFilters & { slot?: string[] }) {
   return useInfiniteQuery({
     queryKey: [...itemsQueryKey, filters],
     queryFn: ({ pageParam }) =>

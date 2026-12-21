@@ -33,6 +33,7 @@ export function SheetContent({ title, children, actions }: Props) {
         {title}
       </AppText>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: space[3],
           paddingBottom: space[3],
