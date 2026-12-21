@@ -188,6 +188,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Signed to run locally (no Apple account): an unsigned app has no Keychain, so the
       # app can't keep its sign-in and rightly undoes it.
+      # Only for the runner's own chip (arm64), which halves the compiling.
       - name: Release build for the simulator
         working-directory: apps/mobile
         run: |
@@ -196,6 +197,7 @@ jobs:
             -configuration Release -sdk iphonesimulator \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath ios/build -quiet \
+            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
       - name: Install Maestro
         run: |

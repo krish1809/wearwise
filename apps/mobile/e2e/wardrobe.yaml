@@ -29,14 +29,11 @@ env:
     visible: "Edit"
     timeout: 20000
 - takeScreenshot: wardrobe-item
-- waitForAnimationToEnd
-- repeat:
-    times: 5
-    while:
-      notVisible: "Choose a photo"
-    commands:
-      - tapOn: "Edit"
-      - waitForAnimationToEnd
+# The "added" message sits over Edit until it goes.
+- extendedWaitUntil:
+    notVisible: ".* added"
+    timeout: 15000
+- tapOn: "Edit"
 - extendedWaitUntil:
     visible: "Choose a photo"
     timeout: 10000
@@ -48,8 +45,10 @@ env:
     id: "item-brand"
 - inputText: Plain Co
 - hideKeyboard
+# The form with its details open is long, and each swipe takes seconds on a CI phone.
 - scrollUntilVisible:
     element: "Save changes"
+    timeout: 90000
 - tapOn: "Save changes"
 - extendedWaitUntil:
     visible: "Plain Co"
@@ -57,10 +56,20 @@ env:
 - tapOn: "Back to your wardrobe"
 - tapOn: "Filters"
 - waitForAnimationToEnd
+# A colour this wardrobe doesn't have finds nothing, so the filter really filters.
+- tapOn: "White"
+- extendedWaitUntil:
+    visible: "Show 0 items"
+    timeout: 10000
+- tapOn: "White"
+- extendedWaitUntil:
+    visible: "Show 1 item"
+    timeout: 10000
 - tapOn:
     text: "Black"
     retryTapIfNoChange: true
 - tapOn: "Show 1 item"
 - assertVisible: "Filters \\(1\\)"
+- assertVisible: "Black t-shirt, .*"
 - takeScreenshot: wardrobe-filtered
 - stopRecording

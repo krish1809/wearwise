@@ -52,5 +52,8 @@ env:
 - extendedWaitUntil:
     visible: "Edit"
     timeout: 30000
+# The saved item shows its photo, not the plain colour block.
+- assertVisible: "Black t-shirt, .*"
+- assertNotVisible: ".*, no photo"
 - takeScreenshot: photo-item
 - stopRecording

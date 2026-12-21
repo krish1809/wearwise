@@ -4,7 +4,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-21
 - **Current milestone:** M15, the core on phones: one Expo app in `apps/mobile` for Android and iPhone, on the same API as the website. M14 (the monorepo and an API for apps) is done. M13 stays open for the hand checks (below).
 - **Current slice:** M15 slice 8 on `m15-e2e` (PR #44): the phone app's journeys on an Android emulator and an iPhone simulator in CI. Next: slice 9. Merged: the account's sign-in parts (#43), Settings (#42), adding and editing items (#41), the wardrobe to browse (#39), Home (#38), onboarding (#37), signing in (#36), and the earlier slices.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
@@ -285,6 +285,12 @@ M0 code, merged in pull request #1 and deployed:
 ## Log
 
 Add an entry per slice, newest first.
+
+### 2026-12-21, M15 slice 8: the phone app's journeys in CI
+
+- Built: "Phone end-to-end" (`.github/workflows/mobile-e2e.yml`) runs a release build of the app on an Android emulator and an iPhone simulator, each against its own API and database on the runner. Six Maestro journeys (`apps/mobile/e2e/`): the demo, a new account, the wardrobe (add, edit, filter), a photo from the gallery, deleting an account, and scrolling through 300 items. Screenshots and videos are kept for 14 days. It runs only when the app, a shared package or the lockfile changes, and isn't a required check.
+- Found and fixed: no item or profile photo could be uploaded from a phone. Expo's `fetch` refuses React Native's `{ uri }` form parts, and the tests' stand-in network had accepted them. Uploads now send Expo's `File` (`photoForm` in `src/api/photos.ts`), and a test runs the form through Expo's own code.
+- Review before merging: nothing in the app had to change. The journeys now check more: a colour the wardrobe lacks finds nothing, the filtered item shows, and the saved item shows its photo. Tapping Edit until it worked was hiding the "added" message covering the button; the journey now waits for the message to go, and the overlap is noted to fix.
 
 ### 2026-12-20, M15 slice 7b: the account's sign-in parts on the phone
 
