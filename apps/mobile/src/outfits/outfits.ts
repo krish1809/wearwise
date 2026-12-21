@@ -83,7 +83,6 @@ export function useRemix(itemIds: string[]) {
   return useQuery({
     queryKey: [...outfitsKey, "remix", sorted],
     enabled: sorted.length >= 2,
-    placeholderData: keepPreviousData,
     queryFn: () =>
       ok(api.POST("/api/v1/outfits/remix", { body: { item_ids: sorted } })),
   });

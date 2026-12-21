@@ -19,6 +19,8 @@ export type Drag = {
 
 // Long enough that swiping the row or the page never picks a piece up.
 const HOLD_MS = 250;
+// How far a finger shakes while it only means to press.
+const STILL = 10;
 
 type Props = {
   slots: { id: string; name: string }[];
@@ -89,8 +91,26 @@ export function PieceTray({
             data={list}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ gap: space[1] }}
+            ListFooterComponent={
+              items.isFetchNextPageError ? (
+                <View style={{ justifyContent: "center", gap: space[0] }}>
+                  <AppText variant="small" color="ink-soft">
+                    Couldn&apos;t load more.
+                  </AppText>
+                  <Button
+                    label="Try again"
+                    variant="secondary"
+                    onPress={() => void items.fetchNextPage()}
+                  />
+                </View>
+              ) : undefined
+            }
             onEndReached={() => {
-              if (items.hasNextPage && !items.isFetchingNextPage)
+              if (
+                items.hasNextPage &&
+                !items.isFetchingNextPage &&
+                !items.isFetchNextPageError
+              )
                 void items.fetchNextPage();
             }}
             renderItem={({ item }) => {
@@ -107,7 +127,7 @@ export function PieceTray({
                 />
               );
               return drag ? (
-                <Draggable item={item} drag={drag}>
+                <Draggable item={item} drag={drag} onPress={() => onAdd(item)}>
                   {tile}
                 </Draggable>
               ) : (
@@ -167,10 +187,12 @@ function Piece({
 function Draggable({
   item,
   drag,
+  onPress,
   children,
 }: {
   item: ChosenItem;
   drag: Drag;
+  onPress: () => void;
   children: ReactNode;
 }) {
   const pan = usePanGesture({
@@ -182,8 +204,17 @@ function Draggable({
       drag.onStart(item, absoluteX, absoluteY);
     },
     onUpdate: ({ absoluteX, absoluteY }) => drag.onMove(absoluteX, absoluteY),
-    onDeactivate: ({ absoluteX, absoluteY, canceled }) => {
-      if (!canceled) drag.onDrop(item, absoluteX, absoluteY);
+    onDeactivate: ({
+      absoluteX,
+      absoluteY,
+      translationX,
+      translationY,
+      canceled,
+    }) => {
+      if (canceled) return;
+      // Held a while but not carried anywhere: a slow press.
+      if (Math.hypot(translationX, translationY) < STILL) onPress();
+      else drag.onDrop(item, absoluteX, absoluteY);
     },
     onFinalize: () => drag.onEnd(),
   });

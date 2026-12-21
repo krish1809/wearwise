@@ -8,10 +8,11 @@ import EditOutfit from "../../app/outfit/edit/[id]";
 import NewOutfit from "../../app/outfit/new";
 import Remix from "../../app/remix";
 import { resetSession, startSession } from "../auth/session";
-import { toast } from "../components";
+import { Button, toast } from "../components";
 import { inside } from "../lib/measure";
+import { useSaveProfile } from "../profile/profile";
 import { json, network } from "../test/network";
-import { REFERENCE } from "../test/profileData";
+import { makeProfile, REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
@@ -218,7 +219,12 @@ test("an outfit the API refuses says why, and stays", async () => {
 /** Hold a piece in the row, carry it to a point on the screen, and let go there. */
 async function carry(id: string, absoluteX: number, absoluteY: number) {
   const finger = createGestureController(`drag-${id}`);
-  const at = { absoluteX, absoluteY };
+  const at = {
+    absoluteX,
+    absoluteY,
+    translationX: absoluteX - 50,
+    translationY: absoluteY - 200,
+  };
   await act(async () => {
     finger.begin();
     finger.activate({ absoluteX: 50, absoluteY: 200 });
@@ -252,6 +258,54 @@ test("a piece dragged onto the board is added, as pressing it does", async () =>
       occasion_id: null,
     }),
   );
+});
+
+test("a slow press that goes nowhere still adds the piece", async () => {
+  api();
+  await show(<NewOutfit />);
+  await button("Add: Navy shirt");
+  await carry("shirt", 53, 204);
+  expect(await button("In the outfit: Navy shirt")).toBeOnTheScreen();
+});
+
+test("a check that fails says why, and can be asked again", async () => {
+  let down = true;
+  api({
+    [CHECK]: (body) =>
+      down
+        ? json(500, { error: { code: "internal", message: "Down." } })
+        : checked(body),
+  });
+  await show(<NewOutfit />);
+  await add("Top", "Navy shirt");
+  expect(
+    await screen.findByText("Couldn't check this outfit. Down."),
+  ).toBeOnTheScreen();
+  down = false;
+  await press("Check again");
+  expect(await button("Add watch")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+});
+
+test("doesn't say ready until these pieces have been checked", async () => {
+  let release: () => void = () => undefined;
+  let built = false;
+  api({
+    [CHECK]: async (body) => {
+      if (built) await new Promise<void>((resolve) => (release = resolve));
+      return checked(body);
+    },
+  });
+  await show(<NewOutfit />);
+  await buildOutfit();
+  await screen.findByText("Ready to save: top and bottom.");
+  built = true;
+  await press("Take Olive chinos out");
+
+  expect(await screen.findByText("Checking this outfit…")).toBeOnTheScreen();
+  expect(screen.queryByText(/^Ready to save/)).toBeNull();
+  await act(async () => release());
+  expect(await screen.findByText("Still needed: bottom.")).toBeOnTheScreen();
 });
 
 test("a point is on the board only inside its edges", () => {
@@ -363,6 +417,30 @@ test("a suggestion changed after using it is saved as the person's own", async (
   await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
   expect(bodies(CREATE)).toEqual([
     expect.objectContaining({ item_ids: ["tee", "chinos", "loafers"] }),
+  ]);
+});
+
+test("a used suggestion with its occasion changed is saved as the person's own", async () => {
+  const { bodies } = api({
+    [SUGGEST]: () => json(200, SUGGESTED),
+    [SAVE]: () => json(201, { id: "from-suggestion" }),
+  });
+  await show(<NewOutfit />);
+  await add("Top", "Navy shirt");
+  await press("Occasion (optional): None");
+  await fireEvent.press(
+    await screen.findByRole("radio", { name: "College / everyday" }),
+  );
+  await press("Complete this outfit");
+  await press(/^Use /);
+  await press("Occasion (optional): College / everyday");
+  await fireEvent.press(await screen.findByRole("radio", { name: "None" }));
+  await press("Save outfit");
+
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
+  expect(bodies(SAVE)).toEqual([]);
+  expect(bodies(CREATE)).toEqual([
+    expect.objectContaining({ occasion_id: null }),
   ]);
 });
 
@@ -537,4 +615,79 @@ test("remix without occasions sends the person to choose them", async () => {
   await add("Bottom", "Olive chinos");
   await press("Open settings");
   expect(mockRouter.push).toHaveBeenCalledWith("/settings");
+});
+
+test("remix asks again once the occasions are chosen in settings", async () => {
+  let chosen = false;
+  api({
+    [REMIX]: () =>
+      json(
+        200,
+        chosen
+          ? remixed()
+          : remixed({ needs_occasions: true, total: 0, groups: [] }),
+      ),
+    "PATCH /api/v1/profile": () => {
+      chosen = true;
+      return json(200, makeProfile({ occasion_ids: ["college"] }));
+    },
+  });
+  function SettingsStandIn() {
+    const save = useSaveProfile();
+    return (
+      <Button
+        label="Save occasions"
+        onPress={() => save.mutate({ occasion_ids: ["college"] })}
+      />
+    );
+  }
+  await show(
+    <>
+      <Remix />
+      <SettingsStandIn />
+    </>,
+  );
+  await add("Top", "Navy shirt");
+  await add("Bottom", "Olive chinos");
+  await button("Open settings");
+  await press("Save occasions");
+  expect(await screen.findByText(/^1 good outfit/)).toBeOnTheScreen();
+});
+
+test("remix never shows the last pieces' outfits for the new ones", async () => {
+  let asked = 0;
+  api({
+    [REMIX]: () =>
+      ++asked === 1
+        ? json(200, remixed())
+        : new Promise<Response>(() => undefined),
+  });
+  await show(<Remix />);
+  await add("Top", "Navy shirt");
+  await add("Bottom", "Olive chinos");
+  await screen.findByText(/^1 good outfit/);
+  await add("Footwear", "Brown loafers");
+
+  expect(await screen.findByLabelText("Finding outfits")).toBeOnTheScreen();
+  expect(screen.queryByText(/^1 good outfit/)).toBeNull();
+});
+
+test("more pieces that can't load say so, in the row and in the picker", async () => {
+  api({
+    "GET /api/v1/items": (_body, url) =>
+      url.includes("cursor=")
+        ? json(500, { error: { code: "internal", message: "Down." } })
+        : json(200, { items: [SHIRT], next_cursor: "next", total: 2 }),
+  });
+  await show(<NewOutfit />);
+  await button("Add: Navy shirt");
+  await fireEvent(screen.getByTestId("piece-tray"), "endReached");
+  expect(await screen.findByText("Couldn't load more.")).toBeOnTheScreen();
+  expect(await button("Try again")).toBeEnabled();
+
+  await press("Choose bottom");
+  await press("Show more");
+  expect(
+    await screen.findByLabelText("Couldn't load more items."),
+  ).toBeOnTheScreen();
 });
