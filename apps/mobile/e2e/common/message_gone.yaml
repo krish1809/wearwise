@@ -1,0 +1,9 @@
+# Waits out a message such as "Name saved": it covers the bottom of the screen for about four
+# seconds and takes the taps meant for what's under it. Maestro doesn't always see it on Android,
+# so this waits for something that never shows, not for the message to go.
+appId: dev.wearwise.app.dev
+---
+- extendedWaitUntil:
+    visible: "The message has gone"
+    timeout: 8000
+    optional: true

@@ -39,33 +39,30 @@ name: Suggestions and saved outfits
 - swipe:
     start: "25%,50%"
     end: "90%,50%"
-- extendedWaitUntil:
-    visible: "Undo"
-    timeout: 10000
+# The swipe liked it. The message with Undo sits over the buttons; Undo itself is tested in Jest,
+# since Maestro doesn't always see a message on Android. The button takes the like back too.
+- runFlow: common/message_gone.yaml
+- scrollUntilVisible:
+    element: "Liked .*"
 - takeScreenshot: suggest-liked
-- tapOn: "Undo"
+- tapOn: "Liked .*"
+- extendedWaitUntil:
+    visible: "Like .*"
+    timeout: 10000
 - scrollUntilVisible:
     element: "Save outfit"
-- extendedWaitUntil:
-    notVisible: "Undo"
-    timeout: 10000
-- assertVisible: "Like .*"
 - tapOn: "Save outfit"
 - extendedWaitUntil:
     visible: "Saved: view outfit"
     timeout: 20000
-- extendedWaitUntil:
-    notVisible: "Outfit saved"
-    timeout: 15000
+- runFlow: common/message_gone.yaml
 - tapOn: "I wore this today"
 - extendedWaitUntil:
     visible: "Worn today"
     timeout: 20000
 - takeScreenshot: suggest-saved
 # The saved outfit has a page of its own, and is in the Outfits tab with its favourite.
-- extendedWaitUntil:
-    notVisible: "Marked as worn today"
-    timeout: 15000
+- runFlow: common/message_gone.yaml
 - tapOn: "Saved: view outfit"
 - extendedWaitUntil:
     visible: "Favourite"
