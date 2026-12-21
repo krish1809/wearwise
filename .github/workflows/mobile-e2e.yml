@@ -168,6 +168,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Before the build, which gives a new simulator time to finish setting itself up. Until then
+      # it can stop answering for longer than Maestro's driver waits (100 seconds).
+      - name: Start a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # The push service can't reach Apple from here and retries without pause, which starves
+          # the app. The app doesn't use push yet.
+          xcrun simctl spawn "$udid" launchctl bootout system/com.apple.apsd \
+            || echo "::warning::Couldn't stop the simulator's push service"
+          xcrun simctl spawn "$udid" launchctl list | grep apsd || echo "Push service stopped"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
       # No Docker on macOS runners: Postgres from Homebrew (decision 12).
       - name: Postgres
         run: |
@@ -210,20 +225,8 @@ jobs:
         run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/api/v1/health
       - name: An account with 300 items, for the scroll check
         run: python3 apps/mobile/e2e/many_items.py http://localhost:8000
-      - name: Start a simulator and install the app
-        id: sim
-        run: |
-          udid=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          # The push service can't reach Apple from here and retries without pause, which starves
-          # the app. The app doesn't use push yet.
-          xcrun simctl spawn "$udid" launchctl bootout system/com.apple.apsd \
-            || echo "::warning::Couldn't stop the simulator's push service"
-          xcrun simctl spawn "$udid" launchctl list | grep apsd || echo "Push service stopped"
-          xcrun simctl install "$udid" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Install the app
+        run: xcrun simctl install "${{ steps.sim.outputs.udid }}" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app
       - name: Journeys
         env:
           # The first start of Maestro's driver on a fresh simulator can take minutes.
@@ -233,8 +236,19 @@ jobs:
           # What keeps the machine busy, once a minute: a slow simulator loses taps and typing.
           while sleep 60; do date; top -l 2 -n 8 -o cpu -stats pid,command,cpu | tail -9; done > load.txt &
           trap "kill $!" EXIT
-          maestro --device "${{ steps.sim.outputs.udid }}" test "$GITHUB_WORKSPACE/apps/mobile/e2e" \
-            --format junit --output report.xml --test-output-dir .
+          journeys() {
+            maestro --device "${{ steps.sim.outputs.udid }}" test "$GITHUB_WORKSPACE/apps/mobile/e2e" \
+              --format junit --output "$1" --test-output-dir .
+          }
+          journeys report.xml && exit 0
+          # Maestro's driver quits for good if the simulator stalls, and every later journey fails
+          # with it. Only that earns a second run: a failed check on its own fails the job.
+          grep -q "Device became unreachable" report.xml || exit 1
+          echo "::warning::Maestro lost the simulator, so the journeys are running once more"
+          # The journeys sign up with fixed emails, so the first run's accounts have to go.
+          "$(brew --prefix postgresql@18)/bin/psql" -h localhost -d wearwise -v ON_ERROR_STOP=1 \
+            -c "DELETE FROM users WHERE email <> 'many@example.com'" -c "DELETE FROM rate_limit_hits"
+          journeys report-2.xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
