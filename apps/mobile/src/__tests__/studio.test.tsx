@@ -15,9 +15,11 @@ import { REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+let mockFocused = true;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: "o1" }),
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
 // Jest lays nothing out, so every view is said to be here: 100 to 300 across, 400 to 700 down.
@@ -127,6 +129,7 @@ async function buildOutfit() {
 
 beforeEach(() => {
   resetSession();
+  mockFocused = true;
   jest.clearAllMocks();
 });
 
@@ -408,6 +411,42 @@ test("editing starts from the outfit, and names a deleted piece", async () => {
     },
   ]);
   expect(toast.success).toHaveBeenCalledWith("Changes saved");
+});
+
+test("a save that ends after they left doesn't move them", async () => {
+  const ONE = "/api/v1/outfits/o1";
+  const saved = {
+    id: "o1",
+    name: "Friday",
+    display_name: "Friday",
+    occasion_id: "college",
+    is_favorite: true,
+    pieces: [
+      { slot: "top", name: "Navy shirt", removed: false, item: SHIRT },
+      { slot: "bottom", name: "Chinos", removed: false, item: CHINOS },
+      { slot: "footwear", name: "Loafers", removed: false, item: LOAFERS },
+    ],
+  };
+  api({
+    [`GET ${ONE}`]: () => json(200, saved),
+    [`PATCH ${ONE}`]: () => json(200, saved),
+  });
+  mockFocused = false;
+  await show(<NewOutfit />);
+  await buildOutfit();
+  await press("Save outfit");
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Outfit saved"),
+  );
+  await screen.unmount();
+
+  await show(<EditOutfit />);
+  await press("Save changes");
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Changes saved"),
+  );
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
 const remixed = (overrides = {}) => ({
