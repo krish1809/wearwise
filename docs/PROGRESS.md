@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, two faults on the phone's Wardrobe tab and item page
+
+- Fixed: when more items failed to load, the Wardrobe tab asked again without end; now it says so and waits for "Try again". And deleting an item no longer moves someone who left its page before the delete ended.
+- Checked: 182 app tests pass (180 before). Without the first fix its test never ends; without the second, its test fails.
+
 ### 2026-12-21, M16: outfit suggestions on the phone
 
 - Built: "Suggest outfits" from Home, and "What goes with this?" on an item's page (`app/suggest.tsx`, `src/outfits/`). It works as on the website: occasion, season and style, six outfits with their reasons, what's missing when nothing fits, Save outfit, "I wore this today", and Like or Dislike with an optional reason. Swiping an outfit right likes it and left dislikes it, with an Undo and a light tap of vibration when letting go would count; the buttons do the same. With reduced motion the outfit doesn't follow the finger. A saved outfit says "Saved"; its page comes with the outfits list.
