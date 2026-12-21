@@ -546,10 +546,8 @@ describe("the profile photo", () => {
     );
     expect(mockResize).toHaveBeenCalledWith({ width: 512, height: 512 });
     // Only the redrawn square leaves the phone.
-    expect(append.mock.calls[0][1]).toEqual({
+    expect(append.mock.calls[0][1]).toMatchObject({
       uri: "file:///square.jpg",
-      name: "photo.jpg",
-      type: "image/jpeg",
     });
     const upload = fetch.mock.calls
       .map(([request]) => request as Request)

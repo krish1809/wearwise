@@ -1,0 +1,25 @@
+# Logs in as ${EMAIL} from Welcome.
+appId: dev.wearwise.app.dev
+---
+- tapOn: "Log in"
+- tapOn:
+    id: "login-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${PASSWORD}
+# Return in the password field sends the form.
+- pressKey: Enter
+# A slow simulator can mix up typed letters, which a hidden password doesn't show. Once more, then;
+# a password that's really refused still fails.
+- runFlow:
+    when:
+      platform: iOS
+      visible: "That email and password don't match.*"
+    commands:
+      - tapOn:
+          id: "login-password"
+      - eraseText: 30
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
+- runFlow: save_password.yaml

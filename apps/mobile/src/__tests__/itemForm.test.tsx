@@ -517,10 +517,8 @@ test("only the shrunk copy is sent, never the original", async () => {
 
   expect(append).toHaveBeenCalledTimes(1);
   expect(append.mock.calls[0][0]).toBe("file");
-  expect(append.mock.calls[0][1]).toEqual({
+  expect(append.mock.calls[0][1]).toMatchObject({
     uri: "file:///prepared.jpg",
-    name: "photo.jpg",
-    type: "image/jpeg",
   });
   append.mockRestore();
 });

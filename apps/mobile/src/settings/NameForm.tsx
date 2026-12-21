@@ -41,6 +41,7 @@ export function NameForm({ user }: { user: User }) {
     <View style={{ gap: space[2] }}>
       <TextField
         label="Name (optional)"
+        testID="settings-name"
         error={error ?? undefined}
         value={name}
         onChangeText={setName}

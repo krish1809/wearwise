@@ -1,0 +1,35 @@
+# "Try the demo": a sample wardrobe at once, with no sign-up.
+appId: dev.wearwise.app.dev
+name: The demo
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: demo
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 30000
+- scrollUntilVisible:
+    element: "A menswear wardrobe"
+- tapOn: "A menswear wardrobe"
+- extendedWaitUntil:
+    visible: "A sample wardrobe, yours for a day.*"
+    timeout: 30000
+- assertVisible: "Plan my week|I wore this"
+- takeScreenshot: demo-home
+- runFlow: common/wardrobe_tab.yaml
+- takeScreenshot: demo-wardrobe
+- tapOn: "Filters"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Black"
+    retryTapIfNoChange: true
+- tapOn: "Show \\d+ items?"
+- assertVisible: "Filters \\(1\\)"
+- takeScreenshot: demo-wardrobe-black
+- stopRecording

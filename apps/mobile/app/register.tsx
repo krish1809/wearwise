@@ -86,6 +86,7 @@ export default function Register() {
       <TextField
         ref={nameField}
         label="Name (optional)"
+        testID="register-name"
         value={name}
         onChangeText={setName}
         error={problems.name}
@@ -98,6 +99,7 @@ export default function Register() {
       <TextField
         ref={emailField}
         label="Email"
+        testID="register-email"
         value={email}
         onChangeText={setEmail}
         error={problems.email}
@@ -113,6 +115,7 @@ export default function Register() {
       <TextField
         ref={passwordField}
         label="Password"
+        testID="register-password"
         hint={`At least ${PASSWORD_MIN_LENGTH} characters. A short sentence works well.`}
         value={password}
         onChangeText={setPassword}

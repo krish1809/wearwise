@@ -12,6 +12,7 @@ import type { ImagePickerAsset } from "expo-image-picker";
 
 import { api } from "../api/client";
 import { ApiRequestError, readApiError } from "../api/errors";
+import { photoForm } from "../api/photos";
 
 export type Photo = components["schemas"]["PhotoOut"];
 export type PhotoRef = components["schemas"]["PhotoRef"];
@@ -72,20 +73,16 @@ export function useUploadPhoto() {
   return useMutation({
     mutationFn: async (asset: ImagePickerAsset): Promise<Photo> => {
       const uri = await preparePhoto(asset);
-      const form = new FormData();
-      // React Native sends a part with a uri as that file's bytes.
-      form.append("file", {
-        uri,
-        name: "photo.jpg",
-        type: "image/jpeg",
-      } as unknown as Blob);
+      const form = photoForm(uri);
       let result;
       try {
         result = await api.POST("/api/v1/photos", {
           body: form as unknown as { file: string },
           bodySerializer: (body) => body as unknown as FormData,
         });
-      } catch {
+      } catch (error) {
+        // The screen says only that it failed; the cause goes to the device log.
+        console.warn("Photo upload failed", error);
         throw new PhotoProblem(UPLOAD_FAILED);
       }
       if (result.data) return result.data;

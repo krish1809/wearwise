@@ -58,6 +58,7 @@ export default function LogIn() {
       <TextField
         ref={emailField}
         label="Email"
+        testID="login-email"
         value={email}
         onChangeText={setEmail}
         error={problems.email}
@@ -73,6 +74,7 @@ export default function LogIn() {
       <TextField
         ref={passwordField}
         label="Password"
+        testID="login-password"
         value={password}
         onChangeText={setPassword}
         error={problems.password}

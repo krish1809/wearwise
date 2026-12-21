@@ -1,0 +1,15 @@
+# Opens the Wardrobe tab.
+appId: dev.wearwise.app.dev
+---
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Search your wardrobe"
+    commands:
+      - tapOn: "Wardrobe(, tab.*)?"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Search your wardrobe"
+    timeout: 20000

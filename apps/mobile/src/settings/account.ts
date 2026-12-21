@@ -10,6 +10,7 @@ import type { ImagePickerAsset } from "expo-image-picker";
 
 import { api } from "../api/client";
 import { ApiRequestError, readApiError } from "../api/errors";
+import { photoForm } from "../api/photos";
 import { PhotoProblem, tooLarge, UPLOAD_FAILED } from "../wardrobe/photos";
 
 export type Methods = components["schemas"]["MethodsOut"];
@@ -182,20 +183,16 @@ export function useUploadProfilePhoto() {
   return useMutation({
     mutationFn: async (asset: ImagePickerAsset): Promise<ProfilePhoto> => {
       const uri = await prepareProfilePhoto(asset);
-      const form = new FormData();
-      // React Native sends a part with a uri as that file's bytes.
-      form.append("file", {
-        uri,
-        name: "photo.jpg",
-        type: "image/jpeg",
-      } as unknown as Blob);
+      const form = photoForm(uri);
       let result;
       try {
         result = await api.PUT("/api/v1/profile/photo", {
           body: form as unknown as { file: string },
           bodySerializer: (body) => body as unknown as FormData,
         });
-      } catch {
+      } catch (error) {
+        // The screen says only that it failed; the cause goes to the device log.
+        console.warn("Profile photo upload failed", error);
         throw new PhotoProblem(UPLOAD_FAILED);
       }
       if (result.data) return result.data;

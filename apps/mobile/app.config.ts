@@ -1,10 +1,27 @@
 import type { ExpoConfig } from "expo/config";
+import {
+  AndroidConfig,
+  type ConfigPlugin,
+  withAndroidManifest,
+} from "expo/config-plugins";
 
 // The app's settings for Expo and EAS. Android and iPhone are built from this one codebase.
 //
 // The app's ID can't change after the first store release, so it's chosen with the domain
 // (decision 8, M19). Until then builds use a development ID that's never released.
 const APP_ID = "dev.wearwise.app.dev";
+
+// The end-to-end tests (E2E=1, CI only) build a release app that talks to an API on the
+// runner over plain http. Android refuses plain http in release builds, so only that build
+// allows it; every other build keeps https only.
+const allowPlainHttp: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (config) => {
+    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(
+      config.modResults,
+    );
+    app.$["android:usesCleartextTraffic"] = "true";
+    return config;
+  });
 
 const config: ExpoConfig = {
   name: "WearWise",
@@ -59,4 +76,4 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
 };
 
-export default config;
+export default process.env.E2E === "1" ? allowPlainHttp(config) : config;

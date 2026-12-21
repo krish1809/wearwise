@@ -1,0 +1,21 @@
+# Opens Settings on its Account tab.
+appId: dev.wearwise.app.dev
+---
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Profile"
+    commands:
+      - tapOn: "Settings(, tab.*)?"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 20000
+# The last section tab starts partly off the screen.
+- swipe:
+    from:
+      text: "Brands"
+    direction: LEFT
+- tapOn: "Account"

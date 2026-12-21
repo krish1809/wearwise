@@ -1,0 +1,83 @@
+# Add an item, open it, edit it, and find it with a filter.
+appId: dev.wearwise.app.dev
+name: The wardrobe
+env:
+  NAME: Kai Rao
+  FIRST_NAME: Kai
+  EMAIL: kai@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: wardrobe
+- runFlow: common/register.yaml
+- runFlow: common/wardrobe_tab.yaml
+- tapOn: "Add your first item"
+- extendedWaitUntil:
+    visible: "Add an item"
+    timeout: 10000
+- tapOn: "Black"
+# iPhone gives a box's spoken label, Android the text inside it.
+- scrollUntilVisible:
+    element: "Choose a category|Category: not chosen"
+- tapOn: "Choose a category|Category: not chosen"
+- scrollUntilVisible:
+    element: "T-shirt"
+- tapOn: "T-shirt"
+- takeScreenshot: wardrobe-form
+- scrollUntilVisible:
+    element: "Add item"
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 20000
+- takeScreenshot: wardrobe-item
+# The "added" message sits over Edit.
+- runFlow: common/message_gone.yaml
+- tapOn: "Edit"
+- extendedWaitUntil:
+    visible: "Choose a photo"
+    timeout: 10000
+# An item with details opens the form with them shown.
+- scrollUntilVisible:
+    element:
+      id: "item-brand"
+- tapOn:
+    id: "item-brand"
+- inputText: Plain Co
+# Return closes the keyboard on both phones.
+- pressKey: Enter
+# The form with its details open is long, and each swipe takes seconds on a CI phone.
+- scrollUntilVisible:
+    element: "Save changes"
+    timeout: 90000
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 20000
+# The item's details start below the screen on an iPhone.
+- scrollUntilVisible:
+    element: "Plain Co"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Back to your wardrobe"
+    direction: UP
+    timeout: 60000
+- tapOn: "Back to your wardrobe"
+- tapOn: "Filters"
+- waitForAnimationToEnd
+# A colour this wardrobe doesn't have finds nothing, so the filter really filters.
+- tapOn: "White"
+- extendedWaitUntil:
+    visible: "Show 0 items"
+    timeout: 10000
+- tapOn: "White"
+- extendedWaitUntil:
+    visible: "Show 1 item"
+    timeout: 10000
+- tapOn:
+    text: "Black"
+    retryTapIfNoChange: true
+- tapOn: "Show 1 item"
+- assertVisible: "Filters \\(1\\)"
+- assertVisible: "Black t-shirt, .*"
+- takeScreenshot: wardrobe-filtered
+- stopRecording

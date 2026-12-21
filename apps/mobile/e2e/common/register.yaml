@@ -1,0 +1,36 @@
+# Signs up as ${NAME} <${EMAIL}> from a fresh install, then skips onboarding to Home.
+appId: dev.wearwise.app.dev
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 30000
+- tapOn: "Create an account"
+- tapOn:
+    id: "register-name"
+- inputText: ${NAME}
+- tapOn:
+    id: "register-email"
+- inputText: ${EMAIL}
+- runFlow: new_password.yaml
+# On a slow simulator the sheet can come up later still and swallow the typing; then once more.
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Use at least 12 characters\\."
+    file: new_password.yaml
+- runFlow: save_password.yaml
+- extendedWaitUntil:
+    visible: "Skip all"
+    timeout: 20000
+- tapOn: "Skip all"
+- extendedWaitUntil:
+    visible: "Hello, ${FIRST_NAME}"
+    timeout: 20000

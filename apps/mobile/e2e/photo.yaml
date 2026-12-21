@@ -1,0 +1,61 @@
+# Add an item with a photo chosen from the phone's gallery.
+appId: dev.wearwise.app.dev
+name: A photo from the gallery
+env:
+  NAME: Ana Paul
+  FIRST_NAME: Ana
+  EMAIL: ana@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: photo
+- addMedia:
+    - assets/tshirt.jpg
+- runFlow: common/register.yaml
+- runFlow: common/wardrobe_tab.yaml
+- tapOn: "Add your first item"
+- tapOn: "Choose a photo"
+# The system's photo picker: pick the newest photo, the one just added.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "Photo taken on.*"
+          timeout: 20000
+      - tapOn:
+          text: "Photo taken on.*"
+          index: 0
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Photo, .*"
+          timeout: 20000
+      - tapOn:
+          text: "Photo, .*"
+          index: 0
+# On iPhone, Expo prepares the photo at the lowest priority, which a busy test Mac gets to late.
+- extendedWaitUntil:
+    visible: "Choose another"
+    timeout: 120000
+- takeScreenshot: photo-chosen
+- tapOn: "Black"
+# iPhone gives a box's spoken label, Android the text inside it.
+- scrollUntilVisible:
+    element: "Choose a category|Category: not chosen"
+- tapOn: "Choose a category|Category: not chosen"
+- scrollUntilVisible:
+    element: "T-shirt"
+- tapOn: "T-shirt"
+- scrollUntilVisible:
+    element: "Add item"
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 30000
+# The saved item shows its photo, not the plain colour block.
+- assertVisible: "Black t-shirt, .*"
+- assertNotVisible: ".*, no photo"
+- takeScreenshot: photo-item
+- stopRecording

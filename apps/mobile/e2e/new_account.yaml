@@ -1,0 +1,39 @@
+# Sign up, skip onboarding, change the name, log out, and log back in.
+appId: dev.wearwise.app.dev
+name: A new account
+env:
+  NAME: Sam Lee
+  FIRST_NAME: Sam
+  EMAIL: sam@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: new-account
+- runFlow: common/register.yaml
+- takeScreenshot: new-account-home
+- runFlow: common/account_tab.yaml
+- tapOn:
+    id: "settings-name"
+- eraseText: 20
+- inputText: Samira Lee
+# Return in the field saves, as the button does.
+- pressKey: Enter
+# "Name saved" sits over the tabs.
+- runFlow: common/message_gone.yaml
+# Saved: Home greets the new name.
+- tapOn: "Home(, tab.*)?"
+- extendedWaitUntil:
+    visible: "Hello, Samira"
+    timeout: 20000
+- runFlow: common/account_tab.yaml
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Log out"
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 20000
+- runFlow: common/login.yaml
+- tapOn: "Home(, tab.*)?"
+- extendedWaitUntil:
+    visible: "Hello, Samira"
+    timeout: 20000
+- stopRecording
