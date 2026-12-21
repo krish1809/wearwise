@@ -217,6 +217,11 @@ jobs:
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
+          # The push service can't reach Apple from here and retries without pause, which starves
+          # the app. The app doesn't use push yet.
+          xcrun simctl spawn "$udid" launchctl bootout system/com.apple.apsd \
+            || echo "::warning::Couldn't stop the simulator's push service"
+          xcrun simctl spawn "$udid" launchctl list | grep apsd || echo "Push service stopped"
           xcrun simctl install "$udid" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Journeys

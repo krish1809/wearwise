@@ -15,9 +15,10 @@ env:
     visible: "Add an item"
     timeout: 10000
 - tapOn: "Black"
+# iPhone gives a box's spoken label, Android the text inside it.
 - scrollUntilVisible:
-    element: "Choose a category"
-- tapOn: "Choose a category"
+    element: "Choose a category|Category: not chosen"
+- tapOn: "Choose a category|Category: not chosen"
 - scrollUntilVisible:
     element: "T-shirt"
 - tapOn: "T-shirt"
@@ -44,7 +45,8 @@ env:
 - tapOn:
     id: "item-brand"
 - inputText: Plain Co
-- hideKeyboard
+# Return closes the keyboard on both phones.
+- pressKey: Enter
 # The form with its details open is long, and each swipe takes seconds on a CI phone.
 - scrollUntilVisible:
     element: "Save changes"
