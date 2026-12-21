@@ -139,10 +139,26 @@ export default function Outfits() {
               accessibilityLabel="Loading more outfits"
               style={{ marginVertical: space[3] }}
             />
+          ) : outfits.isFetchNextPageError ? (
+            <View style={{ gap: space[1], alignItems: "center" }}>
+              <AppText color="ink-soft">
+                Couldn&apos;t load more outfits.
+              </AppText>
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => void outfits.fetchNextPage()}
+              />
+            </View>
           ) : null
         }
         onEndReached={() => {
-          if (outfits.hasNextPage && !outfits.isFetchingNextPage)
+          // After a failure the list asks again on every render, so the person asks instead.
+          if (
+            outfits.hasNextPage &&
+            !outfits.isFetchingNextPage &&
+            !outfits.isFetchNextPageError
+          )
             void outfits.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}

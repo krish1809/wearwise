@@ -20,6 +20,7 @@ import { todayIso } from "../lib/dates";
 import { useTheme } from "../theme";
 import { useBoardPieces } from "./board";
 import { DislikeSheet } from "./DislikeSheet";
+import { useDeletedOutfits } from "./outfits";
 import { ReasonList } from "./ReasonList";
 import {
   type Feedback,
@@ -59,7 +60,9 @@ export function SuggestionCard({
   const [disliking, setDisliking] = useState(false);
   const name = suggestionName(suggestion);
   const pieces = useBoardPieces(suggestion.pieces);
-  const { rating, saved_outfit_id: savedId } = suggestion;
+  const { rating, saved_outfit_id: savedAs } = suggestion;
+  const deleted = useDeletedOutfits();
+  const savedId = savedAs && !deleted.includes(savedAs) ? savedAs : null;
   // What was last sent, so Undo can put back a dislike's reason too.
   const given = useRef<Feedback | null>(null);
 

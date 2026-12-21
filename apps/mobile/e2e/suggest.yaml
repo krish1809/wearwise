@@ -76,7 +76,15 @@ name: Suggestions and saved outfits
     direction: UP
     timeout: 60000
 - tapOn: "Back to Home"
-- tapOn: "Outfits(, tab.*)?"
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Favourites only"
+    commands:
+      - tapOn: "Outfits(, tab.*)?"
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Favourites only"
     timeout: 20000
