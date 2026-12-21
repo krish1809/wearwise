@@ -14,6 +14,7 @@ import { renderThemed } from "../test/render";
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
+  useFocusEffect: jest.fn(),
 }));
 
 const TODAY = todayIso();

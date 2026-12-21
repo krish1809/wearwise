@@ -12,6 +12,7 @@ import {
   toast,
 } from "../components";
 import { isTodayOrLater, todayIso } from "../lib/dates";
+import { useStillOpen } from "../lib/useStillOpen";
 import type { Reference } from "../profile/profile";
 import { useCreateEvent } from "./week";
 
@@ -24,6 +25,7 @@ export function EventSheet({ reference, onClose }: Props) {
   const [occasion, setOccasion] = useState<string | null>(null);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const create = useCreateEvent();
+  const stillOpen = useStillOpen();
 
   async function save() {
     if (create.isPending) return;
@@ -51,7 +53,7 @@ export function EventSheet({ reference, onClose }: Props) {
       setProblem(problemFrom(error));
       return;
     }
-    onClose();
+    if (stillOpen()) onClose();
     toast.success("Event added");
   }
 

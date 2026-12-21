@@ -1,7 +1,6 @@
-import { useFocusEffect } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,8 +13,9 @@ import {
   Skeleton,
   toast,
 } from "../../src/components";
-import { usePlanWeek, useWeek } from "../../src/home/today";
-import { dayLabel, todayIso } from "../../src/lib/dates";
+import { usePlanBusy, usePlanWeek, useWeek } from "../../src/home/today";
+import { dayLabel } from "../../src/lib/dates";
+import { useToday } from "../../src/lib/useToday";
 import {
   type Profile,
   type Reference,
@@ -35,9 +35,9 @@ export default function MyWeek() {
   const insets = useSafeAreaInsets();
   const reference = useReference();
   const profile = useProfile();
-  // A tab stays open for days on a phone, so the week starts again from today on each visit.
-  const [start, setStart] = useState(() => todayIso());
-  useFocusEffect(useCallback(() => setStart(todayIso()), []));
+  const start = useToday();
+  // Kept here, not with the days: loading a new day's week mustn't close an open form.
+  const [sheet, setSheet] = useState<"usual" | "event" | null>(null);
 
   if (
     (reference.isError && !reference.data) ||
@@ -83,8 +83,19 @@ export default function MyWeek() {
           start={start}
           reference={reference.data}
           profile={profile.data}
+          onOpen={setSheet}
         />
       </ScrollView>
+      {sheet === "usual" && (
+        <UsualWeekSheet
+          profile={profile.data}
+          reference={reference.data}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === "event" && (
+        <EventSheet reference={reference.data} onClose={() => setSheet(null)} />
+      )}
     </View>
   );
 }
@@ -93,15 +104,17 @@ function Planner({
   start,
   reference,
   profile,
+  onOpen,
 }: {
   start: string;
   reference: Reference;
   profile: Profile;
+  onOpen: (sheet: "usual" | "event") => void;
 }) {
   const { colors, space } = useTheme();
   const week = useWeek(start);
   const planWeek = usePlanWeek(start);
-  const [sheet, setSheet] = useState<"usual" | "event" | null>(null);
+  const busy = usePlanBusy();
   const names = new Map(reference.occasions.map((o) => [o.id, o.name]));
 
   if (week.isError && !week.data) {
@@ -149,6 +162,7 @@ function Planner({
         <Button
           label={planned ? "Plan again" : "Plan my week"}
           loading={planWeek.isPending}
+          disabled={busy}
           onPress={() =>
             planWeek.mutate(undefined, {
               onSuccess: () => toast.success("Week planned"),
@@ -159,13 +173,13 @@ function Planner({
         <Button
           label="Your usual week"
           variant="secondary"
-          onPress={() => setSheet("usual")}
+          onPress={() => onOpen("usual")}
         />
         <Button
           label="Add an event"
           variant="secondary"
           icon={<CalendarPlus size={20} color={colors.ink} />}
-          onPress={() => setSheet("event")}
+          onPress={() => onOpen("event")}
         />
       </View>
       {planned && (
@@ -188,16 +202,6 @@ function Planner({
         />
       ))}
       <Events names={names} />
-      {sheet === "usual" && (
-        <UsualWeekSheet
-          profile={profile}
-          reference={reference}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "event" && (
-        <EventSheet reference={reference} onClose={() => setSheet(null)} />
-      )}
     </>
   );
 }
@@ -206,6 +210,18 @@ function Events({ names }: { names: Map<string, string> }) {
   const { colors, radius, space } = useTheme();
   const events = useEvents();
   const remove = useDeleteEvent();
+  if (events.isError && !events.data) {
+    return (
+      <View style={{ alignItems: "flex-start", gap: space[2] }}>
+        <Alert tone="error">Couldn&apos;t load your events.</Alert>
+        <Button
+          label="Try again"
+          variant="secondary"
+          onPress={() => void events.refetch()}
+        />
+      </View>
+    );
+  }
   if (!events.data || events.data.length === 0) return null;
   return (
     <View style={{ gap: space[2] }}>
