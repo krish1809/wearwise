@@ -48,6 +48,8 @@ name: My Week
 - extendedWaitUntil:
     notVisible: "Other outfits for today"
     timeout: 30000
+# While the sheet closes, what's under it isn't found, and looking for it scrolls past it.
+- runFlow: common/message_gone.yaml
 - scrollUntilVisible:
     element: "I wore this"
 - tapOn: "I wore this"
