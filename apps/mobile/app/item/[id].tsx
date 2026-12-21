@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import Pencil from "lucide-react-native/icons/pencil";
 import { Alert as Confirm, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -111,6 +111,7 @@ function Details({
   const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const navigation = useNavigation();
   const update = useUpdateItem(item.id);
   const archive = useArchiveItem(item.id);
   const remove = useDeleteItem(item.id);
@@ -223,7 +224,8 @@ function Details({
             void remove.mutateAsync().then(
               () => {
                 toast.success(`${item.display_name} deleted`);
-                onBack();
+                // They may have gone elsewhere while it was deleted.
+                if (navigation.isFocused()) onBack();
               },
               (error: unknown) => toast.error(problemFrom(error).message),
             ),

@@ -314,11 +314,17 @@ Add an entry per slice, newest first.
 
 - Built: "New outfit" and "Remix" in the Outfits tab, and Edit on an outfit's page (`app/outfit/new.tsx`, `app/outfit/edit/[id].tsx`, `app/remix.tsx`, `src/outfits/OutfitStudio.tsx`). They work as on the website: pick pieces slot by slot, see what's still needed and then the live score with its reasons, let WearWise complete the outfit, add finishing touches, and save with a name, an occasion and a favourite. Pressing a piece adds it; holding it and dragging it onto the board does the same. The row of pieces is above the board, not under it as on the website, because a full board is taller than a phone screen and a dragged piece needs somewhere to land. Remix takes up to ten pieces and shows the good outfits they make for each occasion.
 - Checked: 202 app tests pass (185 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds. Letting a piece dropped beside the board count, saving a changed suggestion as if it were unchanged, offering every finishing touch, dropping remix's limit, or not letting the row take a piece out each made a test fail. A new phone journey builds, completes, saves, edits and remixes. It only presses: dragging by a real finger is still to be tried on a phone. Fixed after review: a used suggestion whose occasion was changed kept the old occasion or its score; remix showed the last pieces' outfits for new ones, and never noticed occasions chosen in Settings; a failed check couldn't be asked again; "Ready to save" outlived a piece taken out; a slow press on a piece did nothing; and pieces that failed to load said nothing. 231 app tests pass now.
+- Also fixed: at the end of the Wardrobe or Outfits list, the next page could be asked for twice at once. Two app tests that failed now and then on a busy machine showed it (one of them only needed to wait for the screen).
 
 ### 2026-12-21, M16: saved outfits on the phone
 
 - Built: an Outfits tab with every saved outfit or only the favourites, and more as you scroll (`app/(tabs)/outfits.tsx`); and a page for each (`app/outfit/[id].tsx`) with the board, why it works, a favourite star that answers at once, "I wore this today", another day, Duplicate, and Delete after a confirm. A saved suggestion now opens its page. Editing comes with the outfit studio, and the days it was worn with the wear log.
 - Checked: 185 app tests pass (174 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds. Not taking a failed favourite back, or not checking the day, made tests fail. The suggestions journey now also opens the saved outfit, marks it as a favourite, and finds it in the tab. Fixed after review: a next page that failed was asked for again without end, and now waits for "Try again"; the tab follows items that change or go; a slow delete or copy no longer moves someone who has left; a suggestion whose saved outfit was deleted can be saved again; and a failed refresh keeps the page. 200 app tests pass now.
+
+### 2026-12-21, two faults on the phone's Wardrobe tab and item page
+
+- Fixed: when more items failed to load, the Wardrobe tab asked again without end; now it says so and waits for "Try again". And deleting an item no longer moves someone who left its page before the delete ended.
+- Checked: 182 app tests pass (180 before). Without the first fix its test never ends; without the second, its test fails.
 
 ### 2026-12-21, M16: outfit suggestions on the phone
 
