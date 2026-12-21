@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal, Platform } from "react-native";
 
@@ -11,6 +10,7 @@ import {
   SheetContent,
   toast,
 } from "../components";
+import { useStillOpen } from "../lib/useStillOpen";
 import {
   type Profile,
   type Reference,
@@ -30,7 +30,7 @@ export function UsualWeekSheet({ profile, reference, onClose }: Props) {
   );
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const saveProfile = useSaveProfile();
-  const queryClient = useQueryClient();
+  const stillOpen = useStillOpen();
 
   async function save() {
     setProblem(null);
@@ -45,8 +45,7 @@ export function UsualWeekSheet({ profile, reference, onClose }: Props) {
       setProblem(problemFrom(error));
       return;
     }
-    void queryClient.invalidateQueries({ queryKey: ["plan"] });
-    onClose();
+    if (stillOpen()) onClose();
     toast.success("Usual week saved");
   }
 

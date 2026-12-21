@@ -295,11 +295,13 @@ Add an entry per slice, newest first.
 
 - Built: the wear log (`app/worn/`, `src/worn/`), opened from the Outfits tab, Home once something was worn, and an item's page. It lists what was worn day by day, opens a worn outfit, changes a wear's day, occasion or note, and deletes one after a confirm. "Log what you wore" searches the wardrobe and logs loose pieces. An outfit's page now lists the days it was worn, and an item's page has "I wore this today" and another day. Deleting a wear also refreshes the plan, because My Week stays open behind the log and a day whose wear is gone can be planned again.
 - Checked: 250 app tests pass (229 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds (5.3 MB). Not refreshing the plan, sending any day as typed, ignoring which outfit was asked for, leaving a screen open to someone signed out, and putting every wear under one day each made a test fail. A new phone journey logs a piece in the demo and deletes the wear.
+- After a review: the "Wear deleted" message always shows (it was lost when the entry left the list first); something worn today can't be logged for today a second time; and a deleted piece is read out as deleted. Undoing each made a test fail (273 app tests pass).
 
 ### 2026-12-21, M16: My Week on the phone
 
 - Built: a My Week tab (`app/(tabs)/week.tsx`, `src/week/`) that works as on the website: seven days with the weather, the occasion and the planned outfit with its reasons; Plan my week and Plan again; lock a day; choose its occasion; swap its outfit from the API's other choices; "I wore this" for today; the usual week and laundry day; and events, added and deleted. The week starts from today each time the tab is opened. Laundry and trips get their buttons when those screens arrive.
 - Checked: 229 app tests pass (13 new for this screen); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds (5.1 MB). Letting a future day be worn, sending an empty occasion, ignoring the API's changed day, not refreshing the plan after the usual week changes, and allowing past events each made tests fail. A new phone journey plans, locks, swaps and wears a day in the demo.
+- After a review: only one thing writes to the plan at a time, since planning works from the days as they were when it started; an older refetch can't undo a newer change; My Week and Home start again from today when the app comes back from the background; a new city or weather setting reaches the plan; a save that ends after Cancel no longer closes the next form; and events that can't load say so. Undoing each made a test fail (250 app tests pass).
 
 ### 2026-12-21, M16: the outfit studio and remix on the phone
 

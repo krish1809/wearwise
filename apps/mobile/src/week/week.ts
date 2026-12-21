@@ -4,7 +4,7 @@ import type { components } from "@wearwise/api-client";
 
 import { api } from "../api/client";
 import { ApiRequestError, readApiError } from "../api/errors";
-import { weekKey } from "../home/today";
+import { planChange, showWeek } from "../home/today";
 
 export type Week = components["schemas"]["WeekOut"];
 export type PlanDay = components["schemas"]["PlanDayOut"];
@@ -24,6 +24,7 @@ async function ok<T>(
 export function useChangeDay(start: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: planChange,
     mutationFn: ({ day, changes }: { day: string; changes: DayChange }) =>
       ok(
         api.PATCH("/api/v1/plan/days/{day}", {
@@ -32,8 +33,9 @@ export function useChangeDay(start: string) {
         }),
       ),
     onSuccess: (day) =>
-      queryClient.setQueryData<Week>(
-        weekKey(start),
+      showWeek(
+        queryClient,
+        start,
         (week) =>
           week && {
             ...week,
