@@ -11,7 +11,8 @@ appId: dev.wearwise.app.dev
     clearState: true
 - extendedWaitUntil:
     visible: "Know what to wear\\."
-    timeout: 30000
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
 - tapOn: "Create an account"
 - tapOn:
     id: "register-name"
