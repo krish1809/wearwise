@@ -27,8 +27,9 @@ name: My Week
     timeout: 30000
 - tapOn: "Plan my week|Plan again"
 - extendedWaitUntil:
-    visible: "Lock Today"
-    enabled: true
+    visible:
+      text: "Lock Today"
+      enabled: true
     timeout: 60000
 - takeScreenshot: week-planned
 - tapOn: "Lock Today"
