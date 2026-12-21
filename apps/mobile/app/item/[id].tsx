@@ -125,6 +125,10 @@ function Details({
     reference.color_families.find((c) => c.id === item.color_primary)?.hex ??
     null;
 
+  // Outfits are built from clothes, shoes, and accessories; fragrance and grooming ride along.
+  const role = reference.slots.find((slot) => slot.id === item.slot)?.role;
+  const wearable = role === "core" || role === "accessory";
+
   const facts: [string, string | null][] = [
     ["Brand", item.brand],
     ["Size", item.size_label],
@@ -307,6 +311,15 @@ function Details({
             })
           }
         />
+        {!item.archived && wearable && (
+          <Button
+            label="What goes with this?"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: "/suggest", params: { with: item.id } })
+            }
+          />
+        )}
         <Button
           label={item.archived ? "Restore" : "Archive"}
           variant="secondary"

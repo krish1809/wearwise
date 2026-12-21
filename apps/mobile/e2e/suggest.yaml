@@ -1,0 +1,64 @@
+# The demo's outfit suggestions: rate one by swiping, take it back, save one, and wear it.
+appId: dev.wearwise.app.dev
+name: Suggestions
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: suggest
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 30000
+- scrollUntilVisible:
+    element: "A menswear wardrobe"
+- tapOn: "A menswear wardrobe"
+- extendedWaitUntil:
+    visible: "Suggest outfits"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: "Suggest outfits"
+- extendedWaitUntil:
+    visible: "Occasion: .*"
+    timeout: 20000
+# The demo says what it dresses for, so outfits come at once.
+- extendedWaitUntil:
+    visible: "Suggest again"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "outfit-board"
+    visibilityPercentage: 60
+    centerElement: true
+- takeScreenshot: suggest-outfit
+- swipe:
+    start: "25%,50%"
+    end: "90%,50%"
+- extendedWaitUntil:
+    visible: "Undo"
+    timeout: 10000
+- takeScreenshot: suggest-liked
+- tapOn: "Undo"
+- scrollUntilVisible:
+    element: "Save outfit"
+- extendedWaitUntil:
+    notVisible: "Undo"
+    timeout: 10000
+- assertVisible: "Like .*"
+- tapOn: "Save outfit"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Outfit saved"
+    timeout: 15000
+- tapOn: "I wore this today"
+- extendedWaitUntil:
+    visible: "Worn today"
+    timeout: 20000
+- takeScreenshot: suggest-saved
+- stopRecording

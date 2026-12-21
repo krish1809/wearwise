@@ -288,3 +288,13 @@ test("after Skip all, Home offers to finish setting up, or not now", async () =>
   );
   expect(bodies(DISMISS)).toHaveLength(1);
 });
+
+test("Home opens outfit suggestions", async () => {
+  api();
+  await renderHome();
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Suggest outfits" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith("/suggest");
+});
