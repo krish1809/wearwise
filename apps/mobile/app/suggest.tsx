@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Shirt from "lucide-react-native/icons/shirt";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { AccessibilityInfo, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../src/api/errors";
@@ -35,6 +35,12 @@ import { useTheme } from "../src/theme";
 import { useItem } from "../src/wardrobe/wardrobe";
 
 const COUNT = 6;
+const NONE_FIT = "No outfit fits yet";
+
+/** What the wardrobe lacks, when no outfit fits. */
+const missingLines = ({ missing }: Suggestions) =>
+  missing.map(({ text }) => text).join("\n") ||
+  "Add more items, and try again.";
 
 /** Suggest outfits, as on the website; with `?with=<item>`, outfits built around that piece. */
 export default function Suggest() {
@@ -46,7 +52,11 @@ export default function Suggest() {
   const reference = useReference();
   const profile = useProfile();
 
-  if (reference.isError || profile.isError) {
+  // A refresh that fails in the background leaves what's already here.
+  if (
+    (reference.isError && !reference.data) ||
+    (profile.isError && !profile.data)
+  ) {
     return (
       <Screen>
         <ErrorState
@@ -138,14 +148,19 @@ function Suggester({
   async function run() {
     setError(null);
     try {
-      setResults(
-        await suggest.mutateAsync({
-          occasion_id: occasion || null,
-          season: season || null,
-          style_id: style || null,
-          anchor_item_ids: anchorId ? [anchorId] : [],
-          count: COUNT,
-        }),
+      const found = await suggest.mutateAsync({
+        occasion_id: occasion || null,
+        season: season || null,
+        style_id: style || null,
+        anchor_item_ids: anchorId ? [anchorId] : [],
+        count: COUNT,
+      });
+      setResults(found);
+      // Said out loud, since live regions only work on Android.
+      AccessibilityInfo.announceForAccessibility(
+        found.suggestions.length > 0
+          ? countLine(found)
+          : `${NONE_FIT}. ${missingLines(found)}`,
       );
     } catch (failure) {
       setError(problemFrom(failure).message);
@@ -161,13 +176,19 @@ function Suggester({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function replace(next: Suggestion) {
+  /** How many outfits came back, and for which season. */
+  function countLine({ suggestions, season: suggested }: Suggestions) {
+    const outfits = suggestions.length === 1 ? "outfit" : "outfits";
+    return `${suggestions.length} ${outfits}. Season: ${seasonNames.get(suggested) ?? suggested}.`;
+  }
+
+  function change(id: string, changed: Partial<Suggestion>) {
     setResults(
       (current) =>
         current && {
           ...current,
           suggestions: current.suggestions.map((s) =>
-            s.id === next.id ? next : s,
+            s.id === id ? { ...s, ...changed } : s,
           ),
         },
     );
@@ -254,8 +275,8 @@ function Suggester({
           {shown.length === 0 ? (
             <EmptyState
               icon={<Shirt size={32} color={colors["ink-soft"]} />}
-              title="No outfit fits yet"
-              message={missing.join("\n") || "Add more items, and try again."}
+              title={NONE_FIT}
+              message={missingLines(results)}
               action={
                 <Button
                   label="Add an item"
@@ -266,11 +287,7 @@ function Suggester({
           ) : (
             <>
               <View style={{ gap: space[1] }}>
-                <AppText color="ink-soft" accessibilityLiveRegion="polite">
-                  {`${shown.length} ${shown.length === 1 ? "outfit" : "outfits"}. Season: ${
-                    seasonNames.get(results.season) ?? results.season
-                  }.`}
-                </AppText>
+                <AppText color="ink-soft">{countLine(results)}</AppText>
                 {results.compromise &&
                   missing.map((text) => (
                     <AppText key={text} variant="small" color="ink-soft">
@@ -293,7 +310,7 @@ function Suggester({
                         ? occasions.get(suggestion.occasion_id)
                         : undefined
                     }
-                    onChange={replace}
+                    onChange={(changed) => change(suggestion.id, changed)}
                   />
                 ))}
               </View>

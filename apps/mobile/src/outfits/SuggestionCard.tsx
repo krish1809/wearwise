@@ -3,7 +3,7 @@ import Check from "lucide-react-native/icons/check";
 import ThumbsDown from "lucide-react-native/icons/thumbs-down";
 import ThumbsUp from "lucide-react-native/icons/thumbs-up";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 
 import { problemFrom } from "../api/errors";
@@ -36,8 +36,8 @@ type Props = {
   slots: SlotInfo[];
   familyHex: Map<string, string | null>;
   occasionName?: string;
-  /** The suggestion as the API now has it, after a rating, a save, or a wear. */
-  onChange: (next: Suggestion) => void;
+  /** What a rating, a save, or a wear changed. Only that, so two at once can't undo each other. */
+  onChange: (change: Partial<Suggestion>) => void;
 };
 
 /**
@@ -60,10 +60,14 @@ export function SuggestionCard({
   const name = suggestionName(suggestion);
   const pieces = useBoardPieces(suggestion.pieces);
   const { rating, saved_outfit_id: savedId } = suggestion;
+  // What was last sent, so Undo can put back a dislike's reason too.
+  const given = useRef<Feedback | null>(null);
 
   async function send(feedback: Feedback | null): Promise<string | null> {
     try {
-      onChange(await rate.mutateAsync({ id: suggestion.id, feedback }));
+      const rated = await rate.mutateAsync({ id: suggestion.id, feedback });
+      given.current = feedback;
+      onChange({ rating: rated.rating, stale: rated.stale });
       return null;
     } catch (error) {
       return problemFrom(error).message;
@@ -77,9 +81,9 @@ export function SuggestionCard({
 
   /** A swipe: the same feedback the buttons send, and an Undo in case it was a slip. */
   async function swiped(feedback: Feedback, done: string) {
-    // One rating at a time, as the buttons are while one is sent.
-    if (rate.isPending) return;
-    const before = rating;
+    // Nothing new to say, and sending it again would drop the reason for a dislike.
+    if (feedback.verdict === rating) return;
+    const before = given.current;
     const problem = await send(feedback);
     if (problem) {
       toast.error(problem);
@@ -88,14 +92,10 @@ export function SuggestionCard({
     toast.success(done, {
       action: {
         label: "Undo",
-        onClick: () =>
-          void press(
-            before === "like"
-              ? { verdict: "like" }
-              : before === "dislike"
-                ? { verdict: "dislike", reason: null, item_id: null }
-                : null,
-          ),
+        onClick: () => {
+          // Only this swipe: a rating given since then stays.
+          if (given.current === feedback) void press(before);
+        },
       },
     });
   }
@@ -103,7 +103,7 @@ export function SuggestionCard({
   async function saveIt() {
     try {
       const outfit = await save.mutateAsync({ id: suggestion.id, body: {} });
-      onChange({ ...suggestion, saved_outfit_id: outfit.id });
+      onChange({ saved_outfit_id: outfit.id });
       toast.success("Outfit saved");
     } catch (error) {
       toast.error(problemFrom(error).message);
@@ -116,7 +116,7 @@ export function SuggestionCard({
         id: suggestion.id,
         wornOn: todayIso(),
       });
-      onChange({ ...suggestion, worn_on: log.worn_on });
+      onChange({ worn_on: log.worn_on });
       toast.success("Marked as worn today");
     } catch (error) {
       toast.error(problemFrom(error).message);
@@ -135,6 +135,7 @@ export function SuggestionCard({
       ) : (
         <Swipeable
           testID={`swipe-${suggestion.id}`}
+          enabled={!rate.isPending}
           onLike={() => void swiped({ verdict: "like" }, "Liked")}
           // Exactly what Dislike sends when no reason is given.
           onDislike={() =>
