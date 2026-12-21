@@ -1,0 +1,15 @@
+# Opens the Outfits tab.
+appId: dev.wearwise.app.dev
+---
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "New outfit"
+    commands:
+      - tapOn: "Outfits(, tab.*)?"
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "New outfit"
+    timeout: 30000

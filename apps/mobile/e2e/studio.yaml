@@ -22,11 +22,7 @@ name: Outfit studio and remix
 - extendedWaitUntil:
     visible: "Suggest outfits"
     timeout: 30000
-- waitForAnimationToEnd
-- tapOn: "Outfits(, tab.*)?"
-- extendedWaitUntil:
-    visible: "New outfit"
-    timeout: 20000
+- runFlow: common/outfits_tab.yaml
 - tapOn: "New outfit"
 - extendedWaitUntil:
     visible: "Add: .*"
