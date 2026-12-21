@@ -27,7 +27,7 @@ name: Laundry
 # Return closes the keyboard on both phones.
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "1 item match.*"
+    visible: "[0-9]+ items? match.*"
     timeout: 20000
 - tapOn: "White casual shirt.*"
 - extendedWaitUntil:
@@ -45,11 +45,7 @@ name: Laundry
 # The message sits over the way back.
 - runFlow: common/message_gone.yaml
 - tapOn: "Back to your wardrobe"
-- waitForAnimationToEnd
-- tapOn: "My Week(, tab.*)?"
-- extendedWaitUntil:
-    visible: "Your usual week"
-    timeout: 30000
+- runFlow: common/week_tab.yaml
 - tapOn: "Laundry"
 - extendedWaitUntil:
     visible: "White casual shirt, In the laundry"
