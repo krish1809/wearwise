@@ -5,6 +5,12 @@ export function todayIso(now: Date = new Date()): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+export function yesterdayIso(): string {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return todayIso(date);
+}
+
 function isoDay(date: Date): string {
   return todayIso(date);
 }

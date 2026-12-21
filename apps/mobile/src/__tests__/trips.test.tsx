@@ -461,3 +461,66 @@ test("a trip that's gone says so", async () => {
   await renderSignedIn(<TripPage />);
   expect(await screen.findByText("That trip doesn't exist")).toBeOnTheScreen();
 });
+
+test("a place being changed is picked before the trip is made", async () => {
+  const { bodies } = api({ [CREATE]: () => json(201, trip()) });
+  await renderSignedIn(<NewTrip />);
+  await fillIn();
+  await press("Change");
+  await fireEvent.changeText(screen.getByLabelText("Where to"), "Goa");
+  await press("Make the packing list");
+
+  expect(
+    await screen.findByText(/^Find the new place and choose it/),
+  ).toBeOnTheScreen();
+  expect(bodies(CREATE)).toEqual([]);
+
+  await press("Cancel");
+  await press("Make the packing list");
+  await waitFor(() => expect(bodies(CREATE)).toHaveLength(1));
+});
+
+test("the next piece can be ticked while the other screens catch up", async () => {
+  let packed = false;
+  api({
+    [PACKED]: () => {
+      packed = true;
+      return json(200, trip(["i1"]));
+    },
+    // The plan never answers after packing.
+    [PLAN]: () =>
+      packed
+        ? new Promise<Response>(() => undefined)
+        : json(200, { start: todayIso(), days: [] }),
+  });
+  await renderSignedIn(
+    <>
+      <Behind />
+      <TripPage />
+    </>,
+  );
+  await fireEvent.press(
+    await screen.findByRole("checkbox", { name: "White shirt" }),
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "White shirt" })).toBeChecked(),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("checkbox", { name: "Beige chinos" }),
+    ).toBeEnabled(),
+  );
+});
+
+test("a piece that isn't available to pack is named", async () => {
+  const said = jest.spyOn(toast, "error");
+  api({ [PACKED]: () => json(200, trip(["i1"])) });
+  await renderSignedIn(<TripPage />);
+  await press("Mark all packed");
+
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith("Not available to pack: Beige chinos."),
+  );
+  expect(said).toHaveBeenCalledTimes(1);
+});

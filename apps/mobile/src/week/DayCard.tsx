@@ -8,7 +8,7 @@ import { View } from "react-native";
 
 import { problemFrom } from "../api/errors";
 import { Alert, AppText, Button, Card, Select, toast } from "../components";
-import { useWearDay } from "../home/today";
+import { usePlanBusy, useWearDay } from "../home/today";
 import { dayLabel, todayIso } from "../lib/dates";
 import { boardReference } from "../outfits/board";
 import type { Reference } from "../profile/profile";
@@ -30,6 +30,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
   const { colors, space } = useTheme();
   const change = useChangeDay(start);
   const wear = useWearDay(start);
+  const busy = usePlanBusy();
   const [swapping, setSwapping] = useState(false);
   const { slots, familyHex } = boardReference(reference);
   const title = dayLabel(day.day);
@@ -81,7 +82,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
               <LockOpen size={20} color={colors.ink} />
             )
           }
-          disabled={!planned || day.worn || change.isPending}
+          disabled={!planned || day.worn || busy}
           onPress={() => void press({ locked: !day.locked })}
         />
       </View>
@@ -110,7 +111,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
             label: name,
           })),
         ]}
-        disabled={day.worn || change.isPending}
+        disabled={day.worn || busy}
         onChange={(value) => void press({ occasion_id: value || null })}
       />
 
@@ -151,7 +152,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
               <Button
                 label="I wore this"
                 loading={wear.isPending}
-                disabled={change.isPending}
+                disabled={busy}
                 onPress={() =>
                   wear.mutate(day.day, {
                     onSuccess: () => toast.success("Marked as worn"),
@@ -166,7 +167,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
                 accessibilityLabel={`Swap the outfit for ${title}`}
                 variant="secondary"
                 icon={<Shuffle size={20} color={colors.ink} />}
-                disabled={wear.isPending}
+                disabled={busy}
                 onPress={() => setSwapping(true)}
               />
             )}

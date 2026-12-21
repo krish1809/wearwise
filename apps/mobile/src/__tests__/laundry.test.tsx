@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 
 import LaundryPage from "../../app/laundry";
@@ -218,4 +218,63 @@ test("an item washed from its own page leaves the list, and its tick with it", a
   await waitFor(() =>
     expect(sent.filter((s) => s.route === PLAN)).toHaveLength(2),
   );
+});
+
+test("a tick made while a wash is being saved is kept", async () => {
+  let answerPlan = () => undefined as void;
+  const planned = new Promise<void>((resolve) => (answerPlan = resolve));
+  let washed = false;
+  api({
+    [DONE]: () => {
+      washed = true;
+      return json(200, { items: [SHIRT] });
+    },
+    [PLAN]: async () => {
+      if (washed) await planned;
+      return json(200, { start: todayIso(), days: [] });
+    },
+  });
+  await renderSignedIn(
+    <>
+      <Behind />
+      <LaundryPage />
+    </>,
+  );
+  await fireEvent.press(
+    await screen.findByRole("checkbox", { name: /^White tee/ }),
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Laundry done for 1" }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("checkbox", { name: /^White tee/ })).toBeNull(),
+  );
+
+  // The plan hasn't answered yet.
+  await fireEvent.press(screen.getByRole("checkbox", { name: /^Blue shirt/ }));
+  await act(async () => answerPlan());
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Laundry done for 1" }),
+    ).toBeEnabled(),
+  );
+  expect(screen.getByRole("checkbox", { name: /^Blue shirt/ })).toBeChecked();
+});
+
+test("an item that's still due a wash isn't called clean", async () => {
+  const clean = jest.spyOn(toast, "success");
+  const said = jest.spyOn(toast, "error");
+  api({ [DONE]: () => json(200, { items: [SHIRT] }) });
+  await renderSignedIn(<LaundryPage />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "All clean" }),
+  );
+
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith(
+      expect.stringMatching(/^Still due a wash: Blue shirt\./),
+    ),
+  );
+  expect(clean).toHaveBeenCalledWith("1 item is clean again");
 });
