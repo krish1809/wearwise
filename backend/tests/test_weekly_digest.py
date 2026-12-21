@@ -137,7 +137,8 @@ def test_a_made_up_number_is_tried_again_then_replaced_by_the_template(
     assert "977" in str(the_job.sent[1][-1].content)
     assert digest.wording == "template"
     assert letter.subject == digest.subject == "Worth a look this week: olive cotton chinos"
-    assert "977" not in letter.text
+    # Not the bare number: the random tokens in the links can contain it.
+    assert "977 new outfits" not in letter.text
 
 
 @pytest.mark.usefixtures("open_mail")

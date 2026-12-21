@@ -1,5 +1,6 @@
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
+from typing import Self
 
 import pytest
 from conftest import CSRF_HEADER
@@ -91,7 +92,15 @@ def test_demos_are_limited_per_address(client: TestClient, monkeypatch: pytest.M
     from app.api import auth as auth_api
     from app.services import rate_limit
 
+    class HalfPast(datetime):
+        """A stopped clock: the count starts again on the hour, so a real one could turn midway."""
+
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls(2026, 12, 21, 15, 30, tzinfo=tz)
+
     monkeypatch.setattr(auth_api, "DEMO_PER_IP", rate_limit.Limit(2, timedelta(hours=1)))
+    monkeypatch.setattr(rate_limit, "datetime", HalfPast)
 
     statuses = [client.post(DEMO, json={}).status_code for _ in range(3)]
 

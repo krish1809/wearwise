@@ -39,8 +39,8 @@ name: Suggestions and saved outfits
 - swipe:
     start: "25%,50%"
     end: "90%,50%"
-# The swipe liked it. The message with Undo sits over the buttons; Undo itself is tested in Jest,
-# since Maestro doesn't always see a message on Android. The button takes the like back too.
+# The swipe liked it. The message's Undo is tested in Jest, since Maestro doesn't always see a
+# message on Android. The button takes the like back too.
 - runFlow: common/message_gone.yaml
 - scrollUntilVisible:
     element: "Liked .*"

@@ -14,8 +14,10 @@ import Animated, {
 import { AppText } from "../components";
 import { useTheme } from "../theme";
 
-// How far a finger has to travel, and how much more sideways than up or down (as the website).
-const COMMIT = 96;
+// A swipe starts after 24 points, and the gesture library counts from zero again there. It rates
+// at 96 points in all, and has to go more sideways than up or down (as the website).
+const STARTS = 24;
+const COMMIT = 96 - STARTS;
 const SIDEWAYS = 1.5;
 const LABEL_FROM = 24;
 
@@ -32,6 +34,8 @@ type Props = {
   onLike: () => void;
   onDislike: () => void;
   children: ReactNode;
+  /** Off while a rating is on its way, as the buttons are. */
+  enabled: boolean;
   testID?: string;
 };
 
@@ -40,7 +44,13 @@ type Props = {
  * left alone. The board follows the finger, with a light tap when letting go would count. With
  * reduced motion nothing moves, and only the label shows which way it will go.
  */
-export function Swipeable({ onLike, onDislike, children, testID }: Props) {
+export function Swipeable({
+  onLike,
+  onDislike,
+  children,
+  enabled,
+  testID,
+}: Props) {
   const { colors, radius, space } = useTheme();
   const still = useReducedMotion();
   const x = useSharedValue(0);
@@ -49,8 +59,9 @@ export function Swipeable({ onLike, onDislike, children, testID }: Props) {
 
   const pan = usePanGesture({
     testID,
+    enabled,
     runOnJS: true,
-    activeOffsetX: [-LABEL_FROM, LABEL_FROM],
+    activeOffsetX: [-STARTS, STARTS],
     failOffsetY: [-16, 16],
     onUpdate: ({ translationX: dx, translationY: dy }) => {
       if (!still) x.set(dx);
