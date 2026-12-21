@@ -14,7 +14,8 @@ name: Outfit studio and remix
 - startRecording: studio
 - extendedWaitUntil:
     visible: "Know what to wear\\."
-    timeout: 30000
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
 - scrollUntilVisible:
     element: "A menswear wardrobe"
 - tapOn: "A menswear wardrobe"
