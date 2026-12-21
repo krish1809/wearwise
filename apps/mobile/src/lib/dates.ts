@@ -36,7 +36,7 @@ export function dayPhrase(iso: string, now: Date = new Date()): string {
 }
 
 /** Whether `text` is a real day written "2026-03-14". */
-function isDay(text: string): boolean {
+export function isDay(text: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const [year, month, day] = text.split("-").map(Number);
   const date = new Date(year, month - 1, day);
@@ -51,6 +51,22 @@ function isDay(text: string): boolean {
 /** A real day that isn't after today. */
 export function isPastOrToday(text: string, now: Date = new Date()): boolean {
   return isDay(text) && text <= todayIso(now);
+}
+
+/** Every day from `start` to `end`, at most `limit` of them; none when a day isn't real. */
+export function daysBetween(
+  start: string,
+  end: string,
+  limit: number,
+): string[] {
+  if (!isDay(start) || !isDay(end)) return [];
+  const days: string[] = [];
+  const date = new Date(`${start}T00:00:00`);
+  while (days.length < limit && todayIso(date) <= end) {
+    days.push(todayIso(date));
+    date.setDate(date.getDate() + 1);
+  }
+  return days;
 }
 
 /** A real day that isn't before today. */

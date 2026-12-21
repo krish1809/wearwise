@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M16: trips on the phone
+
+- Built: Trips (`app/trips/`, `src/trips/`), opened from My Week: the list; "Plan a trip" with a place found by name, up to fourteen days, an occasion, and any day that's different; and a trip's page with the packing list to tick off, all at once or one by one, socks and underwear to count, an outfit and the weather for each day, Plan it again, and Delete after a confirm. My Week and trips share how they draw a day's outfit (`src/week/DayParts.tsx`), and the laundry and packing lists share their rows (`src/outfits/CheckRow.tsx`). This is the last of M16's screens.
+- Checked: 282 app tests pass (259 before); types, lint and format are clean; the Android bundle builds (5.4 MB). Keeping a day's occasion after the trip gets shorter, allowing a fifteenth day, not telling the plan about packing, never unpacking, dropping the last day, and leaving the page open to someone signed out each made tests fail. A new phone journey plans a trip in the demo, packs it and unpacks it.
+
 ### 2026-12-21, M16: the laundry on the phone
 
 - Built: Laundry (`app/laundry.tsx`), opened from My Week. It lists what's in the wash and what has been worn as often as it goes between washes; tick some and press "Laundry done", or "All clean" for everything; each row opens its item. Changing or deleting an item now refreshes the laundry and the plan too, because both stay open behind an item's page.

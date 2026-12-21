@@ -121,6 +121,7 @@ export function PlaceSearch({ label, hint, value, onChange, error }: Props) {
         label={label}
         hint={hint}
         error={error && !problem ? error : undefined}
+        testID="place-name"
         value={query}
         onChangeText={setQuery}
         maxLength={100}

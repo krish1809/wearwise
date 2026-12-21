@@ -1,8 +1,7 @@
 import { useRouter } from "expo-router";
-import Check from "lucide-react-native/icons/check";
 import WashingMachine from "lucide-react-native/icons/washing-machine";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../src/api/errors";
@@ -16,10 +15,10 @@ import {
   toast,
 } from "../src/components";
 import { boardReference } from "../src/outfits/board";
-import { ItemThumb } from "../src/outfits/ItemThumb";
+import { CheckRow } from "../src/outfits/CheckRow";
 import { ReferenceData } from "../src/outfits/ReferenceData";
 import { useTheme } from "../src/theme";
-import { type Laundry, useLaundry, useLaundryDone } from "../src/week/week";
+import { useLaundry, useLaundryDone } from "../src/week/week";
 
 /** What's in the wash or due one, as on the website; "Laundry done" makes it clean again. */
 export default function LaundryPage() {
@@ -68,6 +67,7 @@ export default function LaundryPage() {
 }
 
 function Wash({ familyHex }: { familyHex: Map<string, string | null> }) {
+  const router = useRouter();
   const { colors, space } = useTheme();
   const laundry = useLaundry();
   const done = useLaundryDone();
@@ -150,10 +150,15 @@ function Wash({ familyHex }: { familyHex: Map<string, string | null> }) {
       </View>
       <View style={{ gap: space[1] }}>
         {items.map((row) => (
-          <Row
+          <CheckRow
             key={row.item.id}
-            row={row}
-            on={chosen.includes(row.item.id)}
+            item={row.item}
+            detail={
+              row.in_laundry
+                ? "In the laundry"
+                : `Worn ${row.wears_since_wash} of ${row.wears_before_wash} times since its last wash`
+            }
+            checked={chosen.includes(row.item.id)}
             familyHex={familyHex}
             onPress={() =>
               setTicked(
@@ -162,6 +167,12 @@ function Wash({ familyHex }: { familyHex: Map<string, string | null> }) {
                   : [...chosen, row.item.id],
               )
             }
+            onOpen={() =>
+              router.push({
+                pathname: "/item/[id]",
+                params: { id: row.item.id },
+              })
+            }
           />
         ))}
       </View>
@@ -169,79 +180,5 @@ function Wash({ familyHex }: { familyHex: Map<string, string | null> }) {
         To change how many wears something goes between washes, edit the item.
       </AppText>
     </>
-  );
-}
-
-function Row({
-  row,
-  on,
-  familyHex,
-  onPress,
-}: {
-  row: Laundry["items"][number];
-  on: boolean;
-  familyHex: Map<string, string | null>;
-  onPress: () => void;
-}) {
-  const { colors, radius, space } = useTheme();
-  const router = useRouter();
-  const { item } = row;
-  const why = row.in_laundry
-    ? "In the laundry"
-    : `Worn ${row.wears_since_wash} of ${row.wears_before_wash} times since its last wash`;
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        borderRadius: radius.card,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="checkbox"
-        accessibilityLabel={`${item.display_name}, ${why}`}
-        accessibilityState={{ checked: on }}
-        style={({ pressed }) => ({
-          flex: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space[2],
-          padding: space[2],
-          opacity: pressed ? 0.8 : 1,
-        })}
-      >
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: 6,
-            borderWidth: on ? 0 : 1,
-            borderColor: colors["line-strong"],
-            backgroundColor: on ? colors.denim : colors.surface,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {on && <Check size={16} color={colors["on-ink"]} />}
-        </View>
-        <ItemThumb item={item} familyHex={familyHex} size={56} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="label">{item.display_name}</AppText>
-          <AppText variant="small" color="ink-soft">
-            {why}
-          </AppText>
-        </View>
-      </Pressable>
-      <Button
-        label="Item"
-        accessibilityLabel={`Open ${item.display_name}`}
-        variant="quiet"
-        onPress={() =>
-          router.push({ pathname: "/item/[id]", params: { id: item.id } })
-        }
-      />
-    </View>
   );
 }

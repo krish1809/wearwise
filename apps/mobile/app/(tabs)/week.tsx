@@ -173,6 +173,11 @@ function Planner({
           variant="secondary"
           onPress={() => router.push("/laundry")}
         />
+        <Button
+          label="Trips"
+          variant="secondary"
+          onPress={() => router.push("/trips")}
+        />
       </View>
       {planned && (
         <AppText variant="small" color="ink-soft">

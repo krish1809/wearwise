@@ -1,5 +1,4 @@
 import Check from "lucide-react-native/icons/check";
-import CloudSun from "lucide-react-native/icons/cloud-sun";
 import Lock from "lucide-react-native/icons/lock";
 import LockOpen from "lucide-react-native/icons/lock-open";
 import Shuffle from "lucide-react-native/icons/shuffle";
@@ -8,24 +7,13 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { problemFrom } from "../api/errors";
-import {
-  Alert,
-  AppText,
-  Button,
-  Card,
-  OutfitBoard,
-  Select,
-  SwatchStrip,
-  toast,
-} from "../components";
+import { Alert, AppText, Button, Card, Select, toast } from "../components";
 import { useWearDay } from "../home/today";
 import { dayLabel, todayIso } from "../lib/dates";
-import { piecesName } from "../lib/text";
-import { weatherLine, weatherSource } from "../lib/weather";
-import { boardReference, useBoardPieces } from "../outfits/board";
-import { ReasonList } from "../outfits/ReasonList";
+import { boardReference } from "../outfits/board";
 import type { Reference } from "../profile/profile";
 import { useTheme } from "../theme";
+import { DayWeather, PlannedOutfit } from "./DayParts";
 import { SwapSheet } from "./SwapSheet";
 import { type DayChange, type PlanDay, useChangeDay } from "./week";
 
@@ -43,7 +31,6 @@ export function DayCard({ day, start, reference, usualName }: Props) {
   const change = useChangeDay(start);
   const wear = useWearDay(start);
   const [swapping, setSwapping] = useState(false);
-  const pieces = useBoardPieces(day.pieces);
   const { slots, familyHex } = boardReference(reference);
   const title = dayLabel(day.day);
   const planned = day.pieces.length > 0;
@@ -81,20 +68,7 @@ export function DayCard({ day, start, reference, usualName }: Props) {
           <AppText variant="title" accessibilityRole="header">
             {title}
           </AppText>
-          <View
-            accessible
-            accessibilityLabel={`${weatherLine(day.weather)} (${weatherSource(day.weather)})`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space[0],
-            }}
-          >
-            <CloudSun size={16} color={colors["ink-soft"]} />
-            <AppText variant="small" color="ink-soft" style={{ flex: 1 }}>
-              {weatherLine(day.weather)}
-            </AppText>
-          </View>
+          <DayWeather weather={day.weather} />
         </View>
         <Button
           label={day.locked ? "Locked" : "Lock"}
@@ -141,17 +115,11 @@ export function DayCard({ day, start, reference, usualName }: Props) {
       />
 
       {planned ? (
-        <View style={{ gap: space[2] }}>
-          <OutfitBoard
-            pieces={pieces}
-            slots={slots}
-            familyHex={familyHex}
-            size="small"
-          />
-          <SwatchStrip pieces={pieces} familyHex={familyHex} />
-          <AppText variant="label">{piecesName(day.pieces)}</AppText>
-          <ReasonList reasons={day.reasons.slice(0, 3)} />
-        </View>
+        <PlannedOutfit
+          pieces={day.pieces}
+          reasons={day.reasons.slice(0, 3)}
+          reference={reference}
+        />
       ) : day.missing.length > 0 ? (
         <Alert>{day.missing.join(" ")}</Alert>
       ) : (

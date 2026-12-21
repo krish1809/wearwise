@@ -452,3 +452,11 @@ test("My Week opens the laundry", async () => {
   await fireEvent.press(await screen.findByRole("button", { name: "Laundry" }));
   expect(mockPush).toHaveBeenCalledWith("/laundry");
 });
+
+test("My Week opens the trips", async () => {
+  api();
+  await renderWeek();
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Trips" }));
+  expect(mockPush).toHaveBeenCalledWith("/trips");
+});

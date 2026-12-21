@@ -52,6 +52,9 @@ export function AuthGate() {
         <Stack.Screen name="outfit/edit/[id]" />
         <Stack.Screen name="remix" />
         <Stack.Screen name="suggest" />
+        <Stack.Screen name="trips/index" />
+        <Stack.Screen name="trips/new" />
+        <Stack.Screen name="trips/[id]" />
         <Stack.Screen name="worn/index" />
         <Stack.Screen name="worn/new" />
       </Stack.Protected>
