@@ -44,7 +44,11 @@ name: Laundry
     direction: UP
 # The message sits over the way back.
 - runFlow: common/message_gone.yaml
-- tapOn: "Back to your wardrobe"
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to your wardrobe"
+      THERE: "Search your wardrobe"
 - runFlow: common/week_tab.yaml
 - tapOn: "Laundry"
 - extendedWaitUntil:
