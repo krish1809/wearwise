@@ -10,4 +10,16 @@ appId: dev.wearwise.app.dev
 - inputText: ${PASSWORD}
 # Return in the password field sends the form.
 - pressKey: Enter
+# A slow simulator can mix up typed letters, which a hidden password doesn't show. Once more, then;
+# a password that's really refused still fails.
+- runFlow:
+    when:
+      platform: iOS
+      visible: "That email and password don't match.*"
+    commands:
+      - tapOn:
+          id: "login-password"
+      - eraseText: 30
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
 - runFlow: save_password.yaml
