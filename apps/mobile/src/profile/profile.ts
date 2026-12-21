@@ -54,6 +54,8 @@ export function useSaveProfile() {
     },
     onSuccess: (profile) => {
       queryClient.setQueryData(profileQueryKey, profile);
+      // Remix goes by the occasions, and stays open behind Settings.
+      void queryClient.invalidateQueries({ queryKey: ["outfits", "remix"] });
     },
   });
 }
