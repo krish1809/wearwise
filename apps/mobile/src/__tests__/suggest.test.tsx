@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
+import { AccessibilityInfo } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { createGestureController } from "react-native-gesture-handler/jest-utils";
 
@@ -10,6 +11,7 @@ import { toast } from "../components";
 import { todayIso } from "../lib/dates";
 import { swipeSide } from "../outfits/Swipeable";
 import type { Suggestion, Suggestions } from "../outfits/suggestions";
+import { profileQueryKey } from "../profile/profile";
 import { json, network } from "../test/network";
 import { makeProfile, REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
@@ -119,6 +121,7 @@ async function renderSuggest() {
       </GestureHandlerRootView>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 /** A finger moving across the outfit and letting go. */
@@ -256,7 +259,7 @@ test("a short move, or one that's mostly up and down, rates nothing", async () =
 
   expect(bodies(RATE)).toHaveLength(0);
   expect(Haptics.selectionAsync).not.toHaveBeenCalled();
-  expect([swipeSide(95, 0), swipeSide(96, 0), swipeSide(-96, 0)]).toEqual([
+  expect([swipeSide(71, 0), swipeSide(72, 0), swipeSide(-72, 0)]).toEqual([
     null,
     "like",
     "dislike",
@@ -312,6 +315,93 @@ test("saving and wearing are kept, and can't be sent twice", async () => {
   expect(bodies(wear)).toEqual([{ worn_on: todayIso() }]);
 });
 
+test("rating, saving and wearing at once all count, whichever answers last", async () => {
+  const later: Record<string, (answer: Response) => void> = {};
+  const wait = (name: string) => () =>
+    new Promise<Response>((resolve) => (later[name] = resolve));
+  api({
+    [RATE]: wait("rate"),
+    "POST /api/v1/suggestions/s1/save": wait("save"),
+    "POST /api/v1/suggestions/s1/wear": wait("wear"),
+  });
+  await renderSuggest();
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: `Like ${NAME}` }),
+  );
+  await fireEvent.press(screen.getByRole("button", { name: "Save outfit" }));
+  await fireEvent.press(
+    screen.getByRole("button", { name: "I wore this today" }),
+  );
+  await waitFor(() => expect(Object.keys(later)).toHaveLength(3));
+
+  await act(async () => later.save(json(201, { id: "o1" })));
+  await screen.findByRole("button", { name: "Saved" });
+  await act(async () =>
+    later.wear(json(201, { id: "w1", worn_on: todayIso() })),
+  );
+  await screen.findByRole("button", { name: "Worn today" });
+  // Read by the API before the save, so it doesn't know of it.
+  await act(async () => later.rate(json(200, suggestion({ rating: "like" }))));
+
+  await screen.findByRole("button", { name: `Liked ${NAME}` });
+  expect(screen.getByRole("button", { name: "Saved" })).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Worn today" })).toBeOnTheScreen();
+});
+
+test("a swipe keeps a dislike's reason: the same way sends nothing, and Undo puts it back", async () => {
+  const { bodies } = api();
+  await renderSuggest();
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: `Dislike ${NAME}` }),
+  );
+  await fireEvent.press(
+    screen.getByRole("radio", { name: "The colours don't work" }),
+  );
+  await fireEvent.press(screen.getByRole("button", { name: "Send dislike" }));
+  await screen.findByRole("button", { name: `Disliked ${NAME}` });
+  const reasoned = { verdict: "dislike", reason: "colors", item_id: null };
+
+  await swipe(-150);
+  expect(bodies(RATE)).toEqual([reasoned]);
+
+  await swipe(150);
+  await screen.findByRole("button", { name: `Liked ${NAME}` });
+  const { action } = jest.mocked(toast.success).mock.calls[0][1] as unknown as {
+    action: { onClick: () => void };
+  };
+  await act(async () => action.onClick());
+  await screen.findByRole("button", { name: `Disliked ${NAME}` });
+  expect(bodies(RATE)).toEqual([reasoned, { verdict: "like" }, reasoned]);
+
+  // An old Undo doesn't touch what was said since.
+  await act(async () => action.onClick());
+  expect(bodies(RATE)).toHaveLength(3);
+});
+
+test("a refresh that fails in the background keeps the outfits", async () => {
+  let down = false;
+  api({
+    "GET /api/v1/profile": () =>
+      down
+        ? json(500, { error: { code: "internal", message: "Server down." } })
+        : json(200, makeProfile({ occasion_ids: ["college"] })),
+  });
+  const client = await renderSuggest();
+  await screen.findByRole("header", { name: NAME });
+
+  down = true;
+  await act(async () => {
+    await client.refetchQueries({ queryKey: profileQueryKey });
+    // The screen hears of it a moment after the query settles.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  expect(client.getQueryState(profileQueryKey)?.status).toBe("error");
+  expect(screen.getByRole("header", { name: NAME })).toBeOnTheScreen();
+});
+
 test("a rating that fails says why and changes nothing", async () => {
   api({
     [RATE]: () =>
@@ -331,6 +421,7 @@ test("a rating that fails says why and changes nothing", async () => {
 });
 
 test("when nothing fits, it says what's missing and offers to add an item", async () => {
+  const said = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
   api({
     [SUGGEST]: () =>
       answer({
@@ -343,6 +434,9 @@ test("when nothing fits, it says what's missing and offers to add an item", asyn
   await renderSuggest();
 
   expect(await screen.findByText("You have no shoes yet.")).toBeOnTheScreen();
+  expect(said).toHaveBeenCalledWith(
+    "No outfit fits yet. You have no shoes yet.",
+  );
   await fireEvent.press(screen.getByRole("button", { name: "Add an item" }));
   expect(mockPush).toHaveBeenCalledWith("/item/new");
 });
