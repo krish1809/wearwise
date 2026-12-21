@@ -17,6 +17,8 @@ export type NewOutfit = components["schemas"]["OutfitCreate"];
 export type Remix = components["schemas"]["RemixOut"];
 type OutfitChanges = components["schemas"]["OutfitUpdate"];
 type NewWearLog = components["schemas"]["WearLogCreate"];
+export type WearLog = components["schemas"]["WearLogOut"];
+type WearLogChanges = components["schemas"]["WearLogUpdate"];
 
 const outfitsKey = ["outfits"] as const;
 const outfitKey = (id: string) => ["outfit", id] as const;
@@ -95,6 +97,8 @@ function useRefreshWardrobe() {
         outfitsKey,
         ["outfit"],
         ["wear-logs"],
+        // Deleting a wear can free the day it was planned for.
+        ["plan"],
         ["items"],
         ["item"],
         ["insights"],
@@ -185,6 +189,49 @@ export function useLogWear() {
   return useMutation({
     mutationFn: (body: NewWearLog) =>
       ok(api.POST("/api/v1/wear-logs", { body })),
+    onSuccess: refresh,
+  });
+}
+
+/** What was worn, newest first: everything, or one outfit's wears. */
+export function useWearLogs(outfitId?: string) {
+  return useInfiniteQuery({
+    queryKey: ["wear-logs", "list", outfitId ?? null],
+    queryFn: ({ pageParam }) =>
+      ok(
+        api.GET("/api/v1/wear-logs", {
+          params: { query: { outfit_id: outfitId, cursor: pageParam } },
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+  });
+}
+
+export function useUpdateWearLog(id: string) {
+  const refresh = useRefreshWardrobe();
+  return useMutation({
+    mutationFn: (body: WearLogChanges) =>
+      ok(
+        api.PATCH("/api/v1/wear-logs/{log_id}", {
+          params: { path: { log_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteWearLog(id: string) {
+  const refresh = useRefreshWardrobe();
+  return useMutation({
+    mutationFn: async () => {
+      const { error, response } = await api.DELETE(
+        "/api/v1/wear-logs/{log_id}",
+        { params: { path: { log_id: id } } },
+      );
+      if (!response.ok) throw new ApiRequestError(readApiError(error));
+    },
     onSuccess: refresh,
   });
 }

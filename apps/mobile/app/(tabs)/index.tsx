@@ -83,6 +83,7 @@ export default function Home() {
  */
 function Today() {
   const { space } = useTheme();
+  const router = useRouter();
   const [today] = useState(() => todayIso());
   const logs = useWearLogsOn(today);
   const week = useWeek(today);
@@ -155,6 +156,15 @@ function Today() {
       )}
       {worn.length === 0 && !planned && day && day.missing.length > 0 && (
         <Alert>{day.missing.join(" ")}</Alert>
+      )}
+      {worn.length > 0 && (
+        <View style={{ alignSelf: "flex-start", marginTop: space[1] }}>
+          <Button
+            label="See the wear log"
+            variant="secondary"
+            onPress={() => router.push("/worn")}
+          />
+        </View>
       )}
       {worn.length === 0 && (
         <View style={{ alignSelf: "flex-start", marginTop: space[1] }}>

@@ -18,8 +18,9 @@ import {
   Select,
   toast,
 } from "../../src/components";
-import { dayPhrase } from "../../src/lib/dates";
+import { dayPhrase, todayIso } from "../../src/lib/dates";
 import { formatRupees } from "../../src/lib/money";
+import { MarkWorn } from "../../src/outfits/MarkWorn";
 import { type Reference, useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
@@ -355,6 +356,19 @@ function Details({
             : "Not worn yet."}
           {wash ? ` ${wash}` : ""}
         </AppText>
+        {!item.archived && (
+          <MarkWorn
+            what={{ item_ids: [item.id] }}
+            wornToday={item.last_worn_on === todayIso()}
+          />
+        )}
+        <View style={{ alignSelf: "flex-start" }}>
+          <Button
+            label="See the wear log"
+            variant="quiet"
+            onPress={() => router.push("/worn")}
+          />
+        </View>
       </Card>
     </ScrollView>
   );

@@ -9,6 +9,7 @@ import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";
 import { toast } from "../components";
+import { todayIso } from "../lib/dates";
 import { json, network } from "../test/network";
 import { REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
@@ -253,6 +254,40 @@ test("the item page shows its facts and wear", async () => {
   expect(
     screen.getByText(/^Worn 4 times, last on .* 1 of 2 wears before a wash\.$/),
   ).toBeOnTheScreen();
+});
+
+test("an item can be marked as worn, and opens the wear log", async () => {
+  const { bodies } = api({
+    "POST /api/v1/wear-logs": () => json(201, { id: "w1" }),
+  });
+  await renderSignedIn(<ItemPage />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "I wore this today" }),
+  );
+  await waitFor(() =>
+    expect(bodies("POST /api/v1/wear-logs")).toEqual([
+      { worn_on: todayIso(), item_ids: ["i1"] },
+    ]),
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: "See the wear log" }),
+  );
+  expect(mockRouter.push).toHaveBeenCalledWith("/worn");
+});
+
+test("an archived item can't be marked as worn", async () => {
+  api({
+    "GET /api/v1/items/i1": () => json(200, detail({ archived: true })),
+  });
+  await renderSignedIn(<ItemPage />);
+
+  expect(
+    await screen.findByRole("button", { name: "Restore" }),
+  ).toBeOnTheScreen();
+  expect(
+    screen.queryByRole("button", { name: "I wore this today" }),
+  ).toBeNull();
 });
 
 test("archiving says so and offers Undo", async () => {

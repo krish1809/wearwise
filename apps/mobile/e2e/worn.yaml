@@ -1,0 +1,67 @@
+# The demo's wear log: log two pieces, add a note, then delete the wear.
+appId: dev.wearwise.app.dev
+name: Wear log
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: worn
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    timeout: 30000
+- scrollUntilVisible:
+    element: "A menswear wardrobe"
+- tapOn: "A menswear wardrobe"
+- extendedWaitUntil:
+    visible: "Suggest outfits"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: "Outfits(, tab.*)?"
+- extendedWaitUntil:
+    visible: "Wear log"
+    timeout: 30000
+- tapOn: "Wear log"
+- extendedWaitUntil:
+    visible: "Log what you wore"
+    timeout: 20000
+- takeScreenshot: worn-log
+- tapOn: "Log what you wore"
+- extendedWaitUntil:
+    visible: "0 chosen"
+    timeout: 20000
+- tapOn: "Search your wardrobe"
+- inputText: "white"
+# Return closes the keyboard on both phones.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: ".*[Ww]hite.*shirt.*"
+    timeout: 20000
+- tapOn:
+    text: ".*[Ww]hite.*shirt.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "1 chosen"
+    timeout: 10000
+- takeScreenshot: worn-chosen
+- scrollUntilVisible:
+    element: "Log what I wore"
+- tapOn: "Log what I wore"
+- extendedWaitUntil:
+    visible: "Edit .*, worn today"
+    timeout: 30000
+- takeScreenshot: worn-logged
+- tapOn:
+    text: "Delete .*[Ww]hite.*, worn today"
+- extendedWaitUntil:
+    visible: "Delete this wear\\?"
+    timeout: 10000
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Delete .*[Ww]hite.*, worn today"
+    timeout: 30000
+- stopRecording

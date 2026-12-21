@@ -10,10 +10,11 @@ import { useLogWear } from "./outfits";
 
 /** "I wore this today" in one tap, and another day through a small sheet. */
 export function MarkWorn({
-  outfitId,
+  what,
   wornToday,
 }: {
-  outfitId: string;
+  /** A saved outfit, or items on their own. */
+  what: { outfit_id: string } | { item_ids: string[] };
   wornToday: boolean;
 }) {
   const { colors, space } = useTheme();
@@ -22,7 +23,7 @@ export function MarkWorn({
 
   async function mark(day: string): Promise<string | null> {
     try {
-      await log.mutateAsync({ worn_on: day, outfit_id: outfitId });
+      await log.mutateAsync({ worn_on: day, ...what });
       toast.success(`Marked as worn ${dayPhrase(day)}`);
       return null;
     } catch (error) {
