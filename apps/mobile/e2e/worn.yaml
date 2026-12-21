@@ -21,11 +21,7 @@ name: Wear log
 - extendedWaitUntil:
     visible: "Suggest outfits"
     timeout: 30000
-- waitForAnimationToEnd
-- tapOn: "Outfits(, tab.*)?"
-- extendedWaitUntil:
-    visible: "Wear log"
-    timeout: 30000
+- runFlow: common/outfits_tab.yaml
 - tapOn: "Wear log"
 - extendedWaitUntil:
     visible: "Log what you wore"
