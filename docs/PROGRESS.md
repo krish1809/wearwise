@@ -290,6 +290,7 @@ Add an entry per slice, newest first.
 
 - Built: Laundry (`app/laundry.tsx`), opened from My Week. It lists what's in the wash and what has been worn as often as it goes between washes; tick some and press "Laundry done", or "All clean" for everything; each row opens its item. Changing or deleting an item now refreshes the laundry and the plan too, because both stay open behind an item's page.
 - Checked: 259 app tests pass (250 before); types, lint and format are clean; the Android bundle builds (5.3 MB). Not telling the plan, not refreshing the lists after an item changes, keeping the tick of an item that left, washing everything instead of what's ticked, and leaving the screen open to someone signed out each made a test fail. A new phone journey puts a shirt in the wash and cleans it.
+- After a review: a tick made while another wash is being saved is kept, and an item that's still due a wash afterwards is named instead of being called clean (284 app tests pass).
 
 ### 2026-12-21, M16: the wear log on the phone
 

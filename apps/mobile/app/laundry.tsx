@@ -17,6 +17,7 @@ import {
 } from "../src/components";
 import { boardReference } from "../src/outfits/board";
 import { ItemThumb } from "../src/outfits/ItemThumb";
+import { listed } from "../src/lib/text";
 import { ReferenceData } from "../src/outfits/ReferenceData";
 import { useTheme } from "../src/theme";
 import { type Laundry, useLaundry, useLaundryDone } from "../src/week/week";
@@ -117,13 +118,23 @@ function Wash({ familyHex }: { familyHex: Map<string, string | null> }) {
 
   async function finish(ids: string[]) {
     try {
-      await done.mutateAsync(ids);
-      setTicked([]);
-      toast.success(
-        ids.length === 1
-          ? "1 item is clean again"
-          : `${ids.length} items are clean again`,
-      );
+      const left = await done.mutateAsync(ids);
+      // Others may have been ticked while this was saved.
+      setTicked((now) => now.filter((id) => !ids.includes(id)));
+      // The wash is dated by the server's day, which can still be yesterday here. A wear logged
+      // for today then counts after it.
+      const due = left.items.filter((row) => ids.includes(row.item.id));
+      const clean = ids.length - due.length;
+      if (clean > 0)
+        toast.success(
+          clean === 1
+            ? "1 item is clean again"
+            : `${clean} items are clean again`,
+        );
+      if (due.length > 0)
+        toast.error(
+          `Still due a wash: ${listed(due.map((row) => row.item.display_name))}. Something worn today can be washed later today.`,
+        );
     } catch (error) {
       toast.error(problemFrom(error).message);
     }
