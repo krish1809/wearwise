@@ -25,7 +25,10 @@ name: The demo
 - runFlow: common/wardrobe_tab.yaml
 - takeScreenshot: demo-wardrobe
 - tapOn: "Filters"
-- tapOn: "Black"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Black"
+    retryTapIfNoChange: true
 - tapOn: "Show \\d+ items?"
 - assertVisible: "Filters \\(1\\)"
 - takeScreenshot: demo-wardrobe-black

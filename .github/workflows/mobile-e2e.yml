@@ -215,22 +215,6 @@ jobs:
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          # Password AutoFill takes over the password fields, so typed text never lands there:
-          # turned off in the simulator's settings, then a restart to apply it.
-          data="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data"
-          for f in \
-            "$data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist" \
-            "$data/Library/UserConfigurationProfiles/EffectiveUserSettings.plist" \
-            "$data/Library/UserConfigurationProfiles/PublicInfo/PublicEffectiveUserSettings.plist"; do
-            if [ -f "$f" ]; then
-              plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f"
-            else
-              echo "Not there: $f"
-            fi
-          done
-          xcrun simctl shutdown "$udid"
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/WearWise.app
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Journeys

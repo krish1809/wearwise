@@ -56,7 +56,10 @@ env:
     timeout: 20000
 - tapOn: "Back to your wardrobe"
 - tapOn: "Filters"
-- tapOn: "Black"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Black"
+    retryTapIfNoChange: true
 - tapOn: "Show 1 item"
 - assertVisible: "Filters \\(1\\)"
 - takeScreenshot: wardrobe-filtered
