@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 
 import { AppText, BackLink, toast } from "../../src/components";
 import { useCreateOutfit } from "../../src/outfits/outfits";
@@ -9,6 +9,7 @@ import { useSaveSuggestion } from "../../src/outfits/suggestions";
 /** Build an outfit, as the website's /outfits/new. */
 export default function NewOutfitScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const create = useCreateOutfit();
   const saveSuggestion = useSaveSuggestion();
 
@@ -43,6 +44,8 @@ export default function NewOutfitScreen() {
                 })
               : await create.mutateAsync({ item_ids, ...details });
             toast.success("Outfit saved");
+            // They may have gone elsewhere while it saved.
+            if (!navigation.isFocused()) return;
             router.replace({
               pathname: "/outfit/[id]",
               params: { id: outfit.id },
