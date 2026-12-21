@@ -244,146 +244,149 @@ function Details({
         : `${item.wears_since_wash} of ${item.wears_before_wash} ${item.wears_before_wash === 1 ? "wear" : "wears"} before a wash.`;
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        padding: space[4],
-        paddingTop: insets.top + space[2],
-        paddingBottom: insets.bottom + space[5],
-        gap: space[4],
-        width: "100%",
-        maxWidth: 720,
-        alignSelf: "center",
-      }}
-    >
-      <BackLink
-        label="Wardrobe"
-        accessibilityLabel="Back to your wardrobe"
-        onPress={onBack}
-      />
-      <View
-        style={{
-          aspectRatio: 3 / 4,
-          maxHeight: 480,
-          borderRadius: radius.card,
-          backgroundColor: colors.tile,
+    // The scroll area starts below the status bar, which would take taps on the way back.
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <ScrollView
+        contentContainerStyle={{
           padding: space[4],
-          alignItems: "center",
-          justifyContent: "center",
+          paddingTop: space[2],
+          paddingBottom: insets.bottom + space[5],
+          gap: space[4],
+          width: "100%",
+          maxWidth: 720,
+          alignSelf: "center",
         }}
       >
-        {item.photo ? (
-          <FullPhoto
-            photoId={item.photo.id}
-            alt={`${item.display_name}, ${detail}`}
-            hex={hex}
-          />
-        ) : (
-          <ItemPhoto
-            photo={null}
-            alt={`${item.display_name}, ${detail}`}
-            hex={hex}
-          />
-        )}
-      </View>
-      <View style={{ gap: space[1] }}>
-        <AppText variant="heading" accessibilityRole="header">
-          {item.display_name}
-        </AppText>
-        <AppText color="ink-soft">{detail}</AppText>
-      </View>
-      {item.archived && (
-        <Alert>
-          Archived: hidden from your wardrobe. Restore it to use it again.
-        </Alert>
-      )}
-      <Select
-        label="Status"
-        value={item.status}
-        onChange={(status) => void changeStatus(status)}
-        options={reference.statuses.map((status) => ({
-          value: status.id,
-          label: status.name,
-        }))}
-      />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        <Button
-          label="Edit"
-          icon={<Pencil size={20} color={colors["on-ink"]} aria-hidden />}
-          onPress={() =>
-            router.push({
-              pathname: "/item/edit/[id]",
-              params: { id: item.id },
-            })
-          }
+        <BackLink
+          label="Wardrobe"
+          accessibilityLabel="Back to your wardrobe"
+          onPress={onBack}
         />
-        {!item.archived && wearable && (
+        <View
+          style={{
+            aspectRatio: 3 / 4,
+            maxHeight: 480,
+            borderRadius: radius.card,
+            backgroundColor: colors.tile,
+            padding: space[4],
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {item.photo ? (
+            <FullPhoto
+              photoId={item.photo.id}
+              alt={`${item.display_name}, ${detail}`}
+              hex={hex}
+            />
+          ) : (
+            <ItemPhoto
+              photo={null}
+              alt={`${item.display_name}, ${detail}`}
+              hex={hex}
+            />
+          )}
+        </View>
+        <View style={{ gap: space[1] }}>
+          <AppText variant="heading" accessibilityRole="header">
+            {item.display_name}
+          </AppText>
+          <AppText color="ink-soft">{detail}</AppText>
+        </View>
+        {item.archived && (
+          <Alert>
+            Archived: hidden from your wardrobe. Restore it to use it again.
+          </Alert>
+        )}
+        <Select
+          label="Status"
+          value={item.status}
+          onChange={(status) => void changeStatus(status)}
+          options={reference.statuses.map((status) => ({
+            value: status.id,
+            label: status.name,
+          }))}
+        />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <Button
-            label="What goes with this?"
-            variant="secondary"
+            label="Edit"
+            icon={<Pencil size={20} color={colors["on-ink"]} aria-hidden />}
             onPress={() =>
-              router.push({ pathname: "/suggest", params: { with: item.id } })
+              router.push({
+                pathname: "/item/edit/[id]",
+                params: { id: item.id },
+              })
             }
           />
-        )}
-        <Button
-          label={item.archived ? "Restore" : "Archive"}
-          variant="secondary"
-          loading={archive.isPending}
-          onPress={() => void toggleArchive()}
-        />
-        <Button
-          label="Delete"
-          variant="quiet"
-          loading={remove.isPending}
-          onPress={confirmDelete}
-        />
-      </View>
-      <View style={{ gap: space[2] }}>
-        {facts
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <View key={label} style={{ gap: 2 }}>
-              <AppText variant="small" color="ink-soft">
-                {label}
-              </AppText>
-              <AppText>{value}</AppText>
-            </View>
-          ))}
-      </View>
-      <Card>
-        <AppText variant="title" accessibilityRole="header">
-          Wear
-        </AppText>
-        <AppText color="ink-soft">
-          {item.wear_count && item.last_worn_on
-            ? `Worn ${item.wear_count} ${item.wear_count === 1 ? "time" : "times"}, last ${dayPhrase(item.last_worn_on)}.`
-            : "Not worn yet."}
-          {wash ? ` ${wash}` : ""}
-        </AppText>
-        {!item.archived && (
-          <MarkWorn
-            what={{ item_ids: [item.id] }}
-            wornToday={item.last_worn_on === todayIso()}
-          />
-        )}
-        <View style={{ alignSelf: "flex-start" }}>
+          {!item.archived && wearable && (
+            <Button
+              label="What goes with this?"
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: "/suggest", params: { with: item.id } })
+              }
+            />
+          )}
           <Button
-            label="See the wear log"
+            label={item.archived ? "Restore" : "Archive"}
+            variant="secondary"
+            loading={archive.isPending}
+            onPress={() => void toggleArchive()}
+          />
+          <Button
+            label="Delete"
             variant="quiet"
-            onPress={() => router.push("/worn")}
+            loading={remove.isPending}
+            onPress={confirmDelete}
           />
         </View>
-      </Card>
-      <ItemOutfits itemId={item.id} />
-      <MatchingSet
-        item={item}
-        colourNames={colourNames}
-        categoryNames={categoryNames}
-        familyHex={
-          new Map(reference.color_families.map((c) => [c.id, c.hex ?? null]))
-        }
-      />
-    </ScrollView>
+        <View style={{ gap: space[2] }}>
+          {facts
+            .filter(([, value]) => value)
+            .map(([label, value]) => (
+              <View key={label} style={{ gap: 2 }}>
+                <AppText variant="small" color="ink-soft">
+                  {label}
+                </AppText>
+                <AppText>{value}</AppText>
+              </View>
+            ))}
+        </View>
+        <Card>
+          <AppText variant="title" accessibilityRole="header">
+            Wear
+          </AppText>
+          <AppText color="ink-soft">
+            {item.wear_count && item.last_worn_on
+              ? `Worn ${item.wear_count} ${item.wear_count === 1 ? "time" : "times"}, last ${dayPhrase(item.last_worn_on)}.`
+              : "Not worn yet."}
+            {wash ? ` ${wash}` : ""}
+          </AppText>
+          {!item.archived && (
+            <MarkWorn
+              what={{ item_ids: [item.id] }}
+              wornToday={item.last_worn_on === todayIso()}
+            />
+          )}
+          <View style={{ alignSelf: "flex-start" }}>
+            <Button
+              label="See the wear log"
+              variant="quiet"
+              onPress={() => router.push("/worn")}
+            />
+          </View>
+        </Card>
+        <ItemOutfits itemId={item.id} />
+        <MatchingSet
+          item={item}
+          colourNames={colourNames}
+          categoryNames={categoryNames}
+          familyHex={
+            new Map(reference.color_families.map((c) => [c.id, c.hex ?? null]))
+          }
+        />
+      </ScrollView>
+    </View>
   );
 }
 
