@@ -7,27 +7,30 @@ import type { Reference } from "../profile/profile";
 
 type Piece = {
   slot: string;
+  /** A saved outfit keeps a deleted item's name, with no item. */
+  name?: string;
+  removed?: boolean;
   item: {
     display_name: string;
     color_primary: string;
     color_hex: string | null;
     photo: { id: string } | null;
-  };
+  } | null;
 };
 
 /** The API's pieces as the board draws them; it renders again when the sign-in is renewed. */
 export function useBoardPieces(pieces: Piece[]): BoardPiece[] {
   const token = useSyncExternalStore(onAccessToken, currentAccessToken);
-  return pieces.map((piece) => ({
-    slot: piece.slot,
-    name: piece.item.display_name,
-    removed: false,
-    item: {
-      color_primary: piece.item.color_primary,
-      color_hex: piece.item.color_hex,
+  return pieces.map(({ slot, name, removed = false, item }) => ({
+    slot,
+    name: name ?? item?.display_name ?? "",
+    removed,
+    item: item && {
+      color_primary: item.color_primary,
+      color_hex: item.color_hex,
       // expo-image's source, with its cache key; the board only reads uri and headers.
-      photo: piece.item.photo
-        ? (photoSource(piece.item.photo.id, "thumb", token) as PhotoSource)
+      photo: item.photo
+        ? (photoSource(item.photo.id, "thumb", token) as PhotoSource)
         : null,
     },
   }));

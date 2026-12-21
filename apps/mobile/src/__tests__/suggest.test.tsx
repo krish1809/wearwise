@@ -289,7 +289,7 @@ test("a dislike about one piece asks which", async () => {
   ]);
 });
 
-test("saving and wearing are kept, and can't be sent twice", async () => {
+test("a saved suggestion opens its outfit, and a worn one can't be sent twice", async () => {
   const save = "POST /api/v1/suggestions/s1/save";
   const wear = "POST /api/v1/suggestions/s1/wear";
   const { bodies } = api({
@@ -301,7 +301,13 @@ test("saving and wearing are kept, and can't be sent twice", async () => {
   await fireEvent.press(
     await screen.findByRole("button", { name: "Save outfit" }),
   );
-  expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Saved: view outfit" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: "/outfit/[id]",
+    params: { id: "o1" },
+  });
   await fireEvent.press(
     screen.getByRole("button", { name: "I wore this today" }),
   );
