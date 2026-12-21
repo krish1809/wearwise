@@ -99,6 +99,7 @@ function useRefreshWardrobe() {
         ["wear-logs"],
         // Deleting a wear can free the day it was planned for.
         ["plan"],
+        ["laundry"],
         ["items"],
         ["item"],
         ["insights"],

@@ -114,12 +114,24 @@ export function useCategories() {
   });
 }
 
+/** The lists, the laundry and the plan stay open behind an item's page: refresh them all. */
+function useRefreshLists() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      [itemsQueryKey, ["laundry"], ["plan"]].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
+}
+
 /** After any change: the item's own page gets the new version, and every list refetches. */
 function useItemSaved() {
   const queryClient = useQueryClient();
+  const refresh = useRefreshLists();
   return async (item: Item) => {
     queryClient.setQueryData(itemQueryKey(item.id), item);
-    await queryClient.invalidateQueries({ queryKey: itemsQueryKey });
+    await refresh();
   };
 }
 
@@ -163,6 +175,7 @@ export function useArchiveItem(id: string) {
 
 export function useDeleteItem(id: string) {
   const queryClient = useQueryClient();
+  const refresh = useRefreshLists();
   return useMutation({
     mutationFn: async () => {
       const { error, response } = await api.DELETE("/api/v1/items/{item_id}", {
@@ -172,7 +185,7 @@ export function useDeleteItem(id: string) {
     },
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: itemQueryKey(id) });
-      await queryClient.invalidateQueries({ queryKey: itemsQueryKey });
+      await refresh();
       // Its set partners show it in their own pages.
       await queryClient.invalidateQueries({ queryKey: ["item"] });
     },

@@ -10,9 +10,13 @@ import { makeProfile, REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
 import { type PlanDay, weekdayOf } from "../week/week";
 
+const mockPush = jest.fn();
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
-  return { useFocusEffect: (run: () => void) => useEffect(run, [run]) };
+  return {
+    useFocusEffect: (run: () => void) => useEffect(run, [run]),
+    useRouter: () => ({ push: mockPush }),
+  };
 });
 
 /** The day `days` from now, as the API writes it. */
@@ -439,4 +443,12 @@ test("days are counted as the API counts them", () => {
       isTodayOrLater(day),
     ),
   ).toEqual([false, true, true, false, false]);
+});
+
+test("My Week opens the laundry", async () => {
+  api();
+  await renderWeek();
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Laundry" }));
+  expect(mockPush).toHaveBeenCalledWith("/laundry");
 });

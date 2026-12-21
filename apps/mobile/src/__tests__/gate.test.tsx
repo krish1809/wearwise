@@ -65,6 +65,7 @@ const routes = {
   suggest: () => <Text>Suggest screen</Text>,
   "worn/index": () => <Text>Wear log screen</Text>,
   "worn/new": () => <Text>Log wear screen</Text>,
+  laundry: () => <Text>Laundry screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
   login: () => <Text>Log-in screen</Text>,
@@ -164,6 +165,7 @@ test.each([
   "/suggest?with=i1",
   "/worn",
   "/worn/new",
+  "/laundry",
 ])("someone signed out can't open %s", async (url) => {
   const router = await renderRouter(routes, { initialUrl: url });
 
@@ -180,6 +182,7 @@ test.each([
   ["/suggest", "Suggest screen"],
   ["/worn", "Wear log screen"],
   ["/worn/new", "Log wear screen"],
+  ["/laundry", "Laundry screen"],
 ])(
   "someone who hasn't finished onboarding can't open %s yet",
   async (url, closed) => {

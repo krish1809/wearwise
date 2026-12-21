@@ -61,6 +61,7 @@ export function useWearDay(start: string) {
           ["item"],
           ["outfits"],
           ["outfit"],
+          ["laundry"],
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },
