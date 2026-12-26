@@ -1,0 +1,106 @@
+# "Should I buy this?" in the demo: describe something, see what it would add, and buy it.
+appId: dev.wearwise.app.dev
+name: Shopping
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: shopping
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Shopping"
+    commands:
+      - tapOn: "More(, tab.*)?"
+      - waitForAnimationToEnd
+- tapOn: "Shopping"
+- extendedWaitUntil:
+    visible: "Add something"
+    timeout: 30000
+# The demo has plenty of good outfits everywhere, so the app suggests no staples and says so.
+- extendedWaitUntil:
+    visible: "Every occasion and season you dress for already has plenty.*"
+    timeout: 60000
+- takeScreenshot: shopping-list
+- scrollUntilVisible:
+    element: "Plan a starter wardrobe"
+    timeout: 90000
+    centerElement: true
+- tapOn: "Plan a starter wardrobe"
+- extendedWaitUntil:
+    visible: "Plan it"
+    timeout: 20000
+- tapOn: "Plan it"
+- extendedWaitUntil:
+    visible: "[0-9]+ pieces?.*|Nothing to add.*"
+    timeout: 60000
+- takeScreenshot: shopping-plan
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to Shopping"
+      THERE: "Plan your buying"
+- scrollUntilVisible:
+    element: "Add something"
+    direction: UP
+    timeout: 90000
+- tapOn: "Add something"
+- extendedWaitUntil:
+    visible: "From a link"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Olive"
+    timeout: 60000
+    centerElement: true
+- tapOn: "Olive"
+# iPhone gives a box's spoken label, Android the text inside it.
+- scrollUntilVisible:
+    element: "Choose a category|Category: not chosen"
+    timeout: 60000
+    centerElement: true
+- tapOn: "Choose a category|Category: not chosen"
+- scrollUntilVisible:
+    element: "Chinos"
+    timeout: 60000
+- tapOn: "Chinos"
+- scrollUntilVisible:
+    element: "Add to shopping list"
+    timeout: 60000
+- tapOn: "Add to shopping list"
+- extendedWaitUntil:
+    visible: "I bought it"
+    timeout: 60000
+- takeScreenshot: shopping-candidate
+- runFlow: common/message_gone.yaml
+- scrollUntilVisible:
+    element: "The numbers"
+    timeout: 90000
+- takeScreenshot: shopping-verdict
+- scrollUntilVisible:
+    element: "I bought it"
+    direction: UP
+    timeout: 90000
+    centerElement: true
+- tapOn: "I bought it"
+- extendedWaitUntil:
+    visible: "Add to wardrobe"
+    timeout: 20000
+- tapOn: "Add to wardrobe"
+# It's an item now, on its own page (the shopping page has a status too, but never this one).
+- extendedWaitUntil:
+    visible: "Status: Available"
+    timeout: 60000
+- takeScreenshot: shopping-bought
+- stopRecording

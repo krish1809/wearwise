@@ -13,7 +13,7 @@ import {
 import { dayLabel } from "../../src/lib/dates";
 import { useTheme } from "../../src/theme";
 import { useTrips } from "../../src/trips/trips";
-import { TripScreen } from "../../src/trips/TripScreen";
+import { BackScreen } from "../../src/components/BackScreen";
 
 /** Every trip, latest first, as on the website. */
 export default function Trips() {
@@ -21,7 +21,7 @@ export default function Trips() {
   const { colors, space } = useTheme();
   const plan = () => router.push("/trips/new");
   return (
-    <TripScreen
+    <BackScreen
       back="My Week"
       onBack={() =>
         router.canGoBack() ? router.back() : router.replace("/week")
@@ -38,7 +38,7 @@ export default function Trips() {
       <View style={{ gap: space[1] }}>
         <List />
       </View>
-    </TripScreen>
+    </BackScreen>
   );
 }
 

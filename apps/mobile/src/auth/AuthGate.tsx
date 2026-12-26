@@ -43,6 +43,9 @@ export function AuthGate() {
       {/* A blocked screen is replaced by the right start screen, in the same render. */}
       <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="guide" />
+        <Stack.Screen name="insights/index" />
+        <Stack.Screen name="insights/coverage" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="item/new" />
         <Stack.Screen name="item/edit/[id]" />
@@ -50,7 +53,16 @@ export function AuthGate() {
         <Stack.Screen name="outfit/[id]" />
         <Stack.Screen name="outfit/new" />
         <Stack.Screen name="outfit/edit/[id]" />
+        <Stack.Screen name="picks" />
         <Stack.Screen name="remix" />
+        <Stack.Screen name="shopping/index" />
+        <Stack.Screen name="shopping/new" />
+        <Stack.Screen name="shopping/[id]" />
+        <Stack.Screen name="shopping/budget" />
+        <Stack.Screen name="shopping/compare" />
+        <Stack.Screen name="shopping/plan" />
+        <Stack.Screen name="shopping/edit/[id]" />
+        <Stack.Screen name="stylist" />
         <Stack.Screen name="suggest" />
         <Stack.Screen name="trips/index" />
         <Stack.Screen name="trips/new" />

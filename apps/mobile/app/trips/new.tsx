@@ -27,7 +27,7 @@ import {
 import type { Reference } from "../../src/profile/profile";
 import { useTheme } from "../../src/theme";
 import { useCreateTrip } from "../../src/trips/trips";
-import { TripScreen } from "../../src/trips/TripScreen";
+import { BackScreen } from "../../src/components/BackScreen";
 
 const MAX_DAYS = 14;
 
@@ -37,7 +37,7 @@ export default function NewTrip() {
   return (
     <ReferenceData>
       {(reference) => (
-        <TripScreen
+        <BackScreen
           back="Trips"
           onBack={() =>
             router.canGoBack() ? router.back() : router.replace("/trips")
@@ -47,7 +47,7 @@ export default function NewTrip() {
             Plan a trip
           </AppText>
           <TripForm reference={reference} />
-        </TripScreen>
+        </BackScreen>
       )}
     </ReferenceData>
   );

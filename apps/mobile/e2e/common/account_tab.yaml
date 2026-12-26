@@ -1,4 +1,4 @@
-# Opens Settings on its Account tab.
+# Opens the More tab, with Settings on its Account tab.
 appId: dev.wearwise.app.dev
 ---
 - waitForAnimationToEnd
@@ -8,7 +8,7 @@ appId: dev.wearwise.app.dev
     while:
       notVisible: "Profile"
     commands:
-      - tapOn: "Settings(, tab.*)?"
+      - tapOn: "More(, tab.*)?"
       - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Profile"

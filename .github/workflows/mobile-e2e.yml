@@ -93,7 +93,8 @@ jobs:
           uv run alembic upgrade head
           uv run python -m scripts.agent_setup
           uv run python -m scripts.seed_reference
-          uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          # By default it hangs up after 5 idle seconds; a tap at that moment loses its request.
+          uv run uvicorn app.main:app --port 8000 --timeout-keep-alive 75 > "$RUNNER_TEMP/api.log" 2>&1 &
       - run: pnpm install --frozen-lockfile
       - name: Release build
         working-directory: apps/mobile
@@ -200,7 +201,8 @@ jobs:
           uv run alembic upgrade head
           uv run python -m scripts.agent_setup
           uv run python -m scripts.seed_reference
-          uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          # By default it hangs up after 5 idle seconds; a tap at that moment loses its request.
+          uv run uvicorn app.main:app --port 8000 --timeout-keep-alive 75 > "$RUNNER_TEMP/api.log" 2>&1 &
       - run: pnpm install --frozen-lockfile
       # Signed to run locally (no Apple account): an unsigned app has no Keychain, so the
       # app can't keep its sign-in and rightly undoes it.

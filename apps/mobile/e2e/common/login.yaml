@@ -2,9 +2,11 @@
 appId: dev.wearwise.app.dev
 ---
 - tapOn: "Log in"
-- tapOn:
-    id: "login-email"
-- inputText: ${EMAIL}
+- runFlow:
+    file: type.yaml
+    env:
+      FIELD: "login-email"
+      TEXT: ${EMAIL}
 - tapOn:
     id: "login-password"
 - inputText: ${PASSWORD}

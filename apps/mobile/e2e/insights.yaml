@@ -1,0 +1,78 @@
+# Insights in the demo (the numbers, the charts, one square of the coverage map), then the
+# Style Guide.
+appId: dev.wearwise.app.dev
+name: Insights
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: insights
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- waitForAnimationToEnd
+# A tap while the screen is still settling can be lost, so tap until it opens.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Weekly picks"
+    commands:
+      - tapOn: "More(, tab.*)?"
+      - waitForAnimationToEnd
+- tapOn: "Insights"
+- extendedWaitUntil:
+    visible: "[0-9]+ items? · .*"
+    timeout: 60000
+- takeScreenshot: insights-top
+- scrollUntilVisible:
+    element: "Days logged"
+    timeout: 90000
+    centerElement: true
+- takeScreenshot: insights-charts
+- scrollUntilVisible:
+    element: ".*: (no|[0-9]+\\+?) good outfits?"
+    timeout: 120000
+    centerElement: true
+- takeScreenshot: insights-coverage
+- tapOn:
+    text: ".*: (no|[0-9]+\\+?) good outfits?"
+    index: 0
+- extendedWaitUntil:
+    visible: "Good outfits from everything you own.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: insights-square
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to Insights"
+      THERE: "Good outfits by occasion and season|What your wardrobe can do"
+- scrollUntilVisible:
+    element: "Back"
+    direction: UP
+    timeout: 120000
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back"
+      THERE: "Weekly picks"
+- waitForAnimationToEnd
+- tapOn: "Style Guide"
+- extendedWaitUntil:
+    visible: "Fabrics, styles, and colour basics.*"
+    timeout: 60000
+- takeScreenshot: guide-fabrics
+- tapOn: "Styles"
+- extendedWaitUntil:
+    visible: "What each style is built on.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: guide-styles
+- stopRecording

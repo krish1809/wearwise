@@ -106,7 +106,14 @@ function draftFrom(item: Item | undefined): Draft {
 
 /** The fields shown before More details is opened. */
 const FIRST_FIELDS = new Set(["photo_id", "color_primary", "category_id"]);
-const WARMTH = ["None", "Very light", "Light", "Medium", "Warm", "Heavy"];
+export const WARMTH = [
+  "None",
+  "Very light",
+  "Light",
+  "Medium",
+  "Warm",
+  "Heavy",
+];
 const WASH_AFTER = [1, 2, 3, 4, 5, 7, 10];
 export const DATE_ERROR =
   "Write the date as year-month-day, like 2026-03-14, and not in the future.";

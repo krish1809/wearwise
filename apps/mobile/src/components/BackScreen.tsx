@@ -2,13 +2,18 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BackLink } from "../components";
 import { useTheme } from "../theme";
+import { BackLink } from "./BackLink";
 
-type Props = { back: string; onBack: () => void; children: ReactNode };
+type Props = {
+  /** Where it goes back to: "My Week". */
+  back: string;
+  onBack: () => void;
+  children: ReactNode;
+};
 
-/** The frame the trips' screens share: a way back, then the page. */
-export function TripScreen({ back, onBack, children }: Props) {
+/** The frame of a page opened from another: a way back, then the page. */
+export function BackScreen({ back, onBack, children }: Props) {
   const insets = useSafeAreaInsets();
   const { space } = useTheme();
   return (
@@ -31,7 +36,11 @@ export function TripScreen({ back, onBack, children }: Props) {
       >
         <BackLink
           label={back}
-          accessibilityLabel={`Back to ${back === "Trips" ? "your trips" : back}`}
+          accessibilityLabel={
+            back === "Back"
+              ? back
+              : `Back to ${back === "Trips" ? "your trips" : back}`
+          }
           onPress={onBack}
         />
         {children}
