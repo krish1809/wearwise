@@ -5,7 +5,7 @@ import ShoppingBag from "lucide-react-native/icons/shopping-bag";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import { type ComponentRef, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type User, useAuth } from "../../src/auth/AuthProvider";
@@ -69,10 +69,7 @@ export default function SettingsScreen() {
   const current = TABS.find((t) => t.value === tab)!;
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"

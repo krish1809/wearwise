@@ -286,6 +286,12 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M17: fixes after reading it all again
+
+- Fixed: "I bought it" and an item's purchase date work between midnight and 05:30 in India, when the server's day is still yesterday (the website too). A staple taken off the list can be added again. Compare forgets something deleted or bought since it was chosen. Editing a thing scores its try-on again. The shop sheet says what happened inside itself, since Android puts messages behind it. The stylist keeps what you typed while a question fails, shows what became of a proposal after a lost answer, and lets go of a deleted conversation. A page read from a link no longer picks up an earlier photo or a picture address too long to save.
+- Checked: 9 app tests and one API test, each of which fails on the code before.
+- Left: run M17 on both phones in CI.
+
 ### 2026-12-26, M17: the Style Guide and the stylist on the phone
 
 - Built: the Style Guide, from More: fabrics, styles with the staples you have and the ones you could add, colour basics, and your brand notes. The stylist: ask, read the whole answer with its outfits and items, confirm or turn down what it proposes, and open or delete earlier conversations. More offers it only where it's switched on, as the website does.
@@ -309,6 +315,12 @@ Add an entry per slice, newest first.
 
 - Built: Shopping (`app/shopping/`, `src/shopping/`), opened from the last tab, which is now called More, as in the design system, and still holds Settings. The list shows the staples that would add the most, what's being considered with its verdict and dated price, and "Still want it?" once a waiting day has come. Something new comes from a pasted link or the form. Its page has the verdict with reasons, the numbers, where it adds outfits, trying it with owned pieces, finding it in shops, waiting, and "I bought it", which makes it an item. Changing the wardrobe, the occasions, or the budget refreshes every verdict. Compare, the starter plan, the budget split, and the picks come with the wishlist slice.
 - Checked: 21 new app tests. Moving the person after they'd left, losing a late failure, calling an unread page "from a link", hiding the question about occasions, and counting outfits past ten each made a test fail. A new phone journey describes something in the demo, reads its verdict, and buys it.
+
+### 2026-12-26, M16: the keyboard no longer covers what you type on Android
+
+- Fixed: on Android, the keyboard could cover the box being typed in, because the window doesn't shrink for it any more. Every page with a form now makes room for it, as on iPhone.
+- Checked: found by the wardrobe journey on Android, which now waits to see the text it typed. The app tests and the full check pass; the journeys run again on both phones.
+- Left: sheets with a text box (adding an event, for one) haven't been looked at with the keyboard open.
 
 ### 2026-12-21, M16: an item's outfits and matching set on the phone
 

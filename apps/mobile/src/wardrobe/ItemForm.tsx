@@ -7,13 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Switch,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type ApiProblem, problemFrom } from "../api/errors";
@@ -342,10 +336,8 @@ export function ItemForm({
     value === undefined ? "" : value === null ? "never" : String(value);
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    // On Android too: its window no longer shrinks for the keyboard, which then covers the field.
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"

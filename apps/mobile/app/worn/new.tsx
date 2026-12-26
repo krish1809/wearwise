@@ -3,7 +3,6 @@ import Check from "lucide-react-native/icons/check";
 import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -50,7 +49,7 @@ export default function LogItems() {
       {(reference) => (
         <KeyboardAvoidingView
           style={{ flex: 1, paddingTop: insets.top }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
