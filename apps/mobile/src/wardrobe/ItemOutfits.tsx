@@ -11,7 +11,9 @@ export function ItemOutfits({ itemId }: { itemId: string }) {
   const router = useRouter();
   const outfits = useOutfits(false, itemId);
   const found = (outfits.data?.pages ?? []).flatMap((page) => page.outfits);
-  if (found.length === 0) return null;
+  // Said out loud: no outfits is a reason to delete an item, a failed load isn't.
+  const failed = outfits.isError && !outfits.data;
+  if (found.length === 0 && !failed) return null;
   return (
     <Card>
       <AppText variant="title" accessibilityRole="header">
@@ -37,6 +39,19 @@ export function ItemOutfits({ itemId }: { itemId: string }) {
           </AppText>
         </Pressable>
       ))}
+      {failed && (
+        <>
+          <Alert tone="error">
+            Couldn&apos;t load the outfits that use this item.
+          </Alert>
+          <Button
+            label="Try again"
+            variant="secondary"
+            loading={outfits.isFetching}
+            onPress={() => void outfits.refetch()}
+          />
+        </>
+      )}
       {outfits.isFetchNextPageError && (
         <Alert tone="error">Couldn&apos;t load more outfits.</Alert>
       )}

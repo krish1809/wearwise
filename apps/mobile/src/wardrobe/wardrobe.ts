@@ -114,14 +114,22 @@ export function useCategories() {
   });
 }
 
-/** The lists that show items stay open behind an item's page: refresh them all. */
+/**
+ * The lists that show items stay open behind an item's page, and so do the pages of the pieces
+ * in its matching set, which show it too: refresh them all.
+ */
 function useRefreshLists() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [itemsQueryKey, ["outfits"], ["outfit"], ["laundry"], ["plan"]].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        itemsQueryKey,
+        ["item"],
+        ["outfits"],
+        ["outfit"],
+        ["laundry"],
+        ["plan"],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 }
 
@@ -186,15 +194,12 @@ export function useDeleteItem(id: string) {
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: itemQueryKey(id) });
       await refresh();
-      // Its set partners show it in their own pages.
-      await queryClient.invalidateQueries({ queryKey: ["item"] });
     },
   });
 }
 
 /** Pair the item with another one, or take it out of its matching set. */
 export function useSetLink(id: string) {
-  const queryClient = useQueryClient();
   const saved = useItemSaved();
   const params = { path: { item_id: id } };
   return useMutation({
@@ -207,11 +212,7 @@ export function useSetLink(id: string) {
             })
           : api.DELETE("/api/v1/items/{item_id}/set", { params }),
       ),
-    onSuccess: async (item) => {
-      await saved(item);
-      // The other pieces' own pages list this one too.
-      await queryClient.invalidateQueries({ queryKey: ["item"] });
-    },
+    onSuccess: saved,
   });
 }
 

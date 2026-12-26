@@ -290,6 +290,7 @@ Add an entry per slice, newest first.
 
 - Built: the item page's last two parts, as on the website. "In your outfits" lists the saved outfits that use the item (hidden when there are none). "Matching set" shows the pieces that belong with it, with Make a set, Add another piece, and Take out of the set. The studio's item picker is now shared (`src/outfits/ItemPicker.tsx`), and a refused choice is explained inside the sheet, where the message can be seen.
 - Checked: 303 app tests pass (299 before); types and lint are clean. Listing every outfit instead of the item's own, offering the item to itself, and hiding a refusal each made a test fail. Not yet run on a phone.
+- After a review of the wear log, laundry, trips and this page together (2026-12-26): a piece's new name or photo reaches its set partners' pages; the page stays when only a refresh fails after a save; outfits that can't load say so instead of vanishing; a sheet that was closed while saving still reports a failure, here, in the wear log and in My Week; and "Plan a trip" no longer says the place can be left out. Undoing the first four (the last of them on this page and in the wear log) made tests fail.
 
 ### 2026-12-21, M16: trips on the phone
 

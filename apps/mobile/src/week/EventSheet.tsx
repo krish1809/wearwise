@@ -50,6 +50,7 @@ export function EventSheet({ reference, onClose }: Props) {
         occasion_id: occasion,
       });
     } catch (error) {
+      if (!stillOpen()) toast.error("Couldn't add the event.");
       setProblem(problemFrom(error));
       return;
     }

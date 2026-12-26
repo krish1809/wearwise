@@ -91,8 +91,10 @@ function AnotherDay({
     setSaving(true);
     const problem = await onMark(day.trim());
     setSaving(false);
-    if (problem) setError(problem);
-    else if (stillOpen()) onClose();
+    if (!stillOpen()) {
+      if (problem) toast.error(problem);
+    } else if (problem) setError(problem);
+    else onClose();
   }
 
   return (

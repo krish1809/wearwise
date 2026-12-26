@@ -67,7 +67,12 @@ export default function ItemPage() {
       </Screen>
     );
   }
-  if (item.isError || reference.isError || categories.isError) {
+  // What's already here stays when only a refresh fails.
+  if (
+    (item.isError && !item.data) ||
+    (reference.isError && !reference.data) ||
+    (categories.isError && !categories.data)
+  ) {
     return (
       <Screen>
         <ErrorState

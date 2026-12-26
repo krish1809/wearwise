@@ -470,3 +470,27 @@ test("something worn today can't be logged for today twice", async () => {
     expect(bodies(LOG)).toEqual([{ worn_on: daysAgo(1), item_ids: ["i1"] }]),
   );
 });
+
+test("a change that fails after Cancel says so", async () => {
+  const wrong = jest.spyOn(toast, "error");
+  let finish = (_: Response) => {};
+  api({
+    [`PATCH ${ONE}`]: () =>
+      new Promise<Response>((resolve) => (finish = resolve)),
+  });
+  await renderSignedIn(<WearLogPage />);
+  await fireEvent.press(
+    await screen.findByLabelText("Edit Office Monday, worn today"),
+  );
+  await fireEvent.press(screen.getByText("Save"));
+  await fireEvent.press(screen.getByText("Cancel"));
+  await act(async () =>
+    finish(json(500, { error: { code: "internal", message: "Oops." } })),
+  );
+
+  await waitFor(() =>
+    expect(wrong).toHaveBeenCalledWith(
+      "Couldn't save that change to your wear log.",
+    ),
+  );
+});

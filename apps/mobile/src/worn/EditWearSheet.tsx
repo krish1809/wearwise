@@ -36,6 +36,8 @@ export function EditWearSheet({ log, reference, onClose }: Props) {
     try {
       await update.mutateAsync(wearBody(details));
     } catch (error) {
+      if (!stillOpen())
+        toast.error("Couldn't save that change to your wear log.");
       setProblem(problemFrom(error));
       return;
     }

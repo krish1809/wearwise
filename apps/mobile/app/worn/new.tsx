@@ -242,6 +242,9 @@ function PieceGrid({
           ))}
         </View>
       )}
+      {items.isFetchNextPageError && (
+        <Alert tone="error">Couldn&apos;t load more pieces.</Alert>
+      )}
       {items.hasNextPage && (
         <View style={{ alignSelf: "flex-start" }}>
           <Button

@@ -132,7 +132,7 @@ function TripForm({ reference }: { reference: Reference }) {
     <View style={{ gap: space[4] }}>
       <PlaceSearch
         label="Where to"
-        hint="For the forecast there. Without one, the trip goes by your weather setting."
+        hint="For the forecast there."
         value={place}
         onChange={setPlace}
         onEditing={setChangingPlace}

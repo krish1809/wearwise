@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { problemFrom } from "../api/errors";
 import { AppText, Button, Card, toast } from "../components";
 import { ItemPicker } from "../outfits/ItemPicker";
 import { ItemThumb } from "../outfits/ItemThumb";
+import { useStillOpen } from "../lib/useStillOpen";
 import { useTheme } from "../theme";
 import { type Item, itemDetail, useSetLink } from "./wardrobe";
 
@@ -27,17 +28,15 @@ export function MatchingSet({
   const router = useRouter();
   const link = useSetLink(item.id);
   const [choosing, setChoosing] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const members = item.set_members;
 
-  async function add(otherId: string) {
-    setProblem(null);
+  async function add(otherId: string): Promise<string | null> {
     try {
       await link.mutateAsync(otherId);
-      setChoosing(false);
       toast.success("Added to the set");
+      return null;
     } catch (error) {
-      setProblem(problemFrom(error).message);
+      return problemFrom(error).message;
     }
   }
 
@@ -93,10 +92,7 @@ export function MatchingSet({
         <Button
           label={members.length > 0 ? "Add another piece" : "Make a set"}
           variant="secondary"
-          onPress={() => {
-            setProblem(null);
-            setChoosing(true);
-          }}
+          onPress={() => setChoosing(true)}
         />
         {members.length > 0 && (
           <Button
@@ -108,18 +104,46 @@ export function MatchingSet({
         )}
       </View>
       {choosing && (
-        <ItemPicker
-          title="Pair with another item"
+        <PairSheet
           intro={`Choose the piece that goes with ${item.display_name}.`}
           exclude={[item.id, ...members.map((member) => member.id)]}
           describe={(other) => itemDetail(other, colourNames, categoryNames)}
-          problem={problem}
           busy={link.isPending}
           familyHex={familyHex}
           onClose={() => setChoosing(false)}
-          onChoose={(other) => void add(other.id)}
+          onAdd={add}
         />
       )}
     </Card>
+  );
+}
+
+/** Choosing the piece to pair with. Mounted only while it's open. */
+function PairSheet({
+  onAdd,
+  ...picker
+}: Omit<ComponentProps<typeof ItemPicker>, "title" | "problem" | "onChoose"> & {
+  /** Adds the piece; answers what went wrong, or null. */
+  onAdd: (otherId: string) => Promise<string | null>;
+}) {
+  const stillOpen = useStillOpen();
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function choose(otherId: string) {
+    setProblem(null);
+    const wrong = await onAdd(otherId);
+    if (!stillOpen()) {
+      if (wrong) toast.error(wrong);
+    } else if (wrong) setProblem(wrong);
+    else picker.onClose();
+  }
+
+  return (
+    <ItemPicker
+      {...picker}
+      title="Pair with another item"
+      problem={problem}
+      onChoose={(other) => void choose(other.id)}
+    />
   );
 }
