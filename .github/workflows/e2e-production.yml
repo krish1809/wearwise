@@ -33,16 +33,17 @@ jobs:
       # while, so it is woken directly first, then checked through the site.
       - name: Wake the server directly
         run: |
-          # Every 15 seconds for up to 15 minutes. On a 429, the headers say whether it is
-          # Cloudflare's challenge (cf-mitigated) or the server still waking.
-          for i in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -D headers.txt -w '%{http_code}' --max-time 70 "$API_URL/api/v1/health" || true)
+          # Few tries, far apart. Render sometimes refuses to wake a sleeping server (429,
+          # x-render-routing: hibernate-rate-limited), and asking every 15 seconds only made
+          # Cloudflare challenge us as well (cf-mitigated). A 429 logs which of the two it was.
+          for i in $(seq 1 6); do
+            [ "$i" = 1 ] || sleep 300
+            code=$(curl -s -o /dev/null -D headers.txt -w '%{http_code}' --max-time 120 "$API_URL/api/v1/health" || true)
             echo "attempt $i: $code"
             [ "$code" = "200" ] && exit 0
             [ "$code" = "429" ] && grep -iE '^(server|cf-mitigated|retry-after|x-render-routing):' headers.txt || true
-            sleep 15
           done
-          echo "::error::The backend at $API_URL did not answer 200 within about 15 minutes."
+          echo "::error::The backend at $API_URL did not answer 200 in 6 tries over about 25 minutes."
           exit 1
       - name: The site reaches it
         run: |
