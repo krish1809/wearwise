@@ -55,7 +55,7 @@ name: Insights
       BACK: "Back to Insights"
       THERE: "Good outfits by occasion and season|What your wardrobe can do"
 - scrollUntilVisible:
-    element: "[0-9]+ items? · .*"
+    element: "Back"
     direction: UP
     timeout: 120000
 - runFlow:
