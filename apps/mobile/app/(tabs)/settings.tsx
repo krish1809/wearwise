@@ -1,15 +1,11 @@
 import { useRouter } from "expo-router";
+import BookOpen from "lucide-react-native/icons/book-open";
 import ChartColumn from "lucide-react-native/icons/chart-column";
 import ShoppingBag from "lucide-react-native/icons/shopping-bag";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import { type ComponentRef, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type User, useAuth } from "../../src/auth/AuthProvider";
@@ -21,6 +17,7 @@ import {
   RadioGroup,
   Skeleton,
 } from "../../src/components";
+import { SectionTabs } from "../../src/components/SectionTabs";
 import { useProfile, useReference } from "../../src/profile/profile";
 import { PROFILE_SECTIONS } from "../../src/profile/sections";
 import { BrandNotes } from "../../src/settings/BrandNotes";
@@ -36,6 +33,7 @@ import {
   useTheme,
   useThemePreference,
 } from "../../src/theme";
+import { useAIStatus } from "../../src/wardrobe/photos";
 
 // The website's settings tabs, and which profile sections each one shows.
 const TABS = [
@@ -57,12 +55,14 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** The More tab: the ways to Shopping, the weekly picks and Insights, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
+/** The More tab: the ways to the pages without a tab of their own, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
 export default function SettingsScreen() {
-  const { colors, minTarget, space } = useTheme();
+  const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state } = useAuth();
+  // The stylist shows only where it's switched on (it's off until a key is set).
+  const aiStatus = useAIStatus();
   const [tab, setTab] = useState<Tab>("profile");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   if (state.status !== "signed-in") return null;
@@ -104,42 +104,32 @@ export default function SettingsScreen() {
           icon={<ChartColumn size={20} color={colors.ink} />}
           onPress={() => router.push("/insights")}
         />
+        <Button
+          label="Style Guide"
+          variant="secondary"
+          icon={<BookOpen size={20} color={colors.ink} />}
+          onPress={() => router.push("/guide")}
+        />
+        {aiStatus.data?.available && (
+          <Button
+            label="Stylist"
+            variant="secondary"
+            icon={<Sparkles size={20} color={colors.ink} />}
+            onPress={() => router.push("/stylist")}
+          />
+        )}
         <AppText variant="heading" accessibilityRole="header">
           Settings
         </AppText>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          accessibilityRole="tablist"
-          accessibilityLabel="Settings sections"
-          contentContainerStyle={{ gap: space[1] }}
-        >
-          {TABS.map(({ value, label }) => {
-            const selected = value === tab;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setTab(value);
-                  scroll.current?.scrollTo({ y: 0, animated: false });
-                }}
-                style={{
-                  minHeight: minTarget,
-                  justifyContent: "center",
-                  paddingHorizontal: space[2],
-                  borderBottomWidth: 2,
-                  borderBottomColor: selected ? colors.denim : "transparent",
-                }}
-              >
-                <AppText variant="label" color={selected ? "ink" : "ink-soft"}>
-                  {label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <SectionTabs
+          label="Settings sections"
+          tabs={TABS}
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            scroll.current?.scrollTo({ y: 0, animated: false });
+          }}
+        />
 
         {tab === "brands" ? (
           <View style={{ gap: space[3] }}>

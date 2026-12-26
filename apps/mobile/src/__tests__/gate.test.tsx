@@ -77,6 +77,8 @@ const routes = {
   "shopping/plan": () => <Text>Plan screen</Text>,
   "shopping/budget": () => <Text>Budget screen</Text>,
   picks: () => <Text>Picks screen</Text>,
+  guide: () => <Text>Guide screen</Text>,
+  stylist: () => <Text>Stylist screen</Text>,
   "insights/index": () => <Text>Insights screen</Text>,
   "insights/coverage": () => <Text>Coverage screen</Text>,
   onboarding: OnboardingStandIn,
@@ -190,6 +192,8 @@ test.each([
   "/shopping/plan",
   "/shopping/budget",
   "/picks",
+  "/guide",
+  "/stylist",
   "/insights",
   "/insights/coverage",
 ])("someone signed out can't open %s", async (url) => {
@@ -220,6 +224,8 @@ test.each([
   ["/shopping/plan", "Plan screen"],
   ["/shopping/budget", "Budget screen"],
   ["/picks", "Picks screen"],
+  ["/guide", "Guide screen"],
+  ["/stylist", "Stylist screen"],
   ["/insights", "Insights screen"],
   ["/insights/coverage", "Coverage screen"],
 ])(

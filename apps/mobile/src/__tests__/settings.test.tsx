@@ -93,6 +93,24 @@ test("the tabs show the website's sections", async () => {
   expect(screen.getByRole("header", { name: "Budget" })).toBeOnTheScreen();
 });
 
+test("More offers the stylist only where it's switched on", async () => {
+  let available = false;
+  api({
+    "GET /api/v1/ai/status": () => json(200, { available, reason: null }),
+  });
+  await renderSignedIn(<Settings />);
+  await screen.findByRole("header", { name: "What you shop" });
+  expect(screen.getByRole("button", { name: "Style Guide" })).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Stylist" })).toBeNull();
+
+  await screen.unmount();
+  available = true;
+  await renderSignedIn(<Settings />);
+  expect(
+    await screen.findByRole("button", { name: "Stylist" }),
+  ).toBeOnTheScreen();
+});
+
 test("a section saves, and Clear answers empties it with an Undo", async () => {
   const { bodies } = api({
     "PATCH /api/v1/profile": (body) =>

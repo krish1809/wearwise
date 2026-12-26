@@ -286,11 +286,18 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M17: the Style Guide and the stylist on the phone
+
+- Built: the Style Guide, from More: fabrics, styles with the staples you have and the ones you could add, colour basics, and your brand notes. The stylist: ask, read the whole answer with its outfits and items, confirm or turn down what it proposes, and open or delete earlier conversations. More offers it only where it's switched on, as the website does.
+- Checked: 12 new app tests; five behaviours undone one at a time (across these pages and Insights) each made exactly one test fail. The phone journey opens the guide. The stylist is off on the live server, so it has been tested only against made-up answers.
+- Left: run M17's screens on both phones in CI, and look at the screenshots.
+- Decided: deleting a conversation asks first, like every other delete in the app, instead of the website's Undo.
+
 ### 2026-12-26, M17: Insights on the phone
 
 - Built: Insights, from More and from Home's "See all insights": most and least worn, days logged by month, what you wear by kind and colour, cost per wear, what each piece can do, the coverage map (each square opens its outfits, or what's missing and what would help), the style you actually wear, things worth a second look, and the 60-day "wear what you own" challenge. Every bar is read out with its name and number. Changing an item or your occasions now refreshes the insights too.
 - Checked: 8 new app tests, and a phone journey for Android and iPhone. One of the tests found a real fault before it shipped: a coverage square that failed to load early stayed on "Loading" for good; it now says so and offers another try. Not yet run on a phone.
-- Left: the stylist and the style guide, then the phones in CI.
+- Left: run it on both phones in CI.
 - Decided: a coverage square opens a page rather than a sheet, because the pages it leads to would open behind a sheet.
 
 ### 2026-12-26, M17: comparing, planning and the weekly picks on the phone

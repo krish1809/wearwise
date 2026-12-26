@@ -1,4 +1,5 @@
-# Insights in the demo: the numbers, the charts, and one square of the coverage map.
+# Insights in the demo (the numbers, the charts, one square of the coverage map), then the
+# Style Guide.
 appId: dev.wearwise.app.dev
 name: Insights
 ---
@@ -53,4 +54,25 @@ name: Insights
     env:
       BACK: "Back to Insights"
       THERE: "Good outfits by occasion and season|What your wardrobe can do"
+- scrollUntilVisible:
+    element: "[0-9]+ items? · .*"
+    direction: UP
+    timeout: 120000
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back"
+      THERE: "Weekly picks"
+- waitForAnimationToEnd
+- tapOn: "Style Guide"
+- extendedWaitUntil:
+    visible: "Fabrics, styles, and colour basics.*"
+    timeout: 60000
+- takeScreenshot: guide-fabrics
+- tapOn: "Styles"
+- extendedWaitUntil:
+    visible: "What each style is built on.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: guide-styles
 - stopRecording
