@@ -4,6 +4,7 @@ import { ImageManipulator } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import type { ReactElement } from "react";
 
+import { queryClient } from "../api/query";
 import EditItemScreen from "../../app/item/edit/[id]";
 import NewItemScreen from "../../app/item/new";
 import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
@@ -11,11 +12,19 @@ import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";
 import { toast } from "../components";
 import { isPastOrToday } from "../lib/dates";
+import {
+  rememberConfig,
+  rememberUser,
+  restartSaved,
+  restoreSaved,
+} from "../offline/saved";
+import type { AppConfig } from "../startup/startup";
 import { json, network } from "../test/network";
 import { makeProfile, REFERENCE } from "../test/profileData";
 import { renderThemed } from "../test/render";
 import { DATE_ERROR } from "../wardrobe/ItemForm";
 import { NO_CAMERA } from "../wardrobe/PhotoPicker";
+import { itemQueryKey } from "../wardrobe/wardrobe";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 jest.mock("expo-router", () => ({
@@ -159,14 +168,16 @@ function SignedInOnly({ children }: { children: ReactElement }) {
   return state.status === "signed-in" ? children : null;
 }
 
-async function renderSignedIn(ui: ReactElement) {
+async function renderSignedIn(ui: ReactElement, shared?: QueryClient) {
   await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: Infinity },
-      mutations: { gcTime: Infinity },
-    },
-  });
+  const client =
+    shared ??
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, gcTime: Infinity },
+        mutations: { gcTime: Infinity },
+      },
+    });
   await renderThemed(
     <QueryClientProvider client={client}>
       <AuthProvider>
@@ -475,6 +486,33 @@ test("editing starts from the item, and sends only the form's fields", async () 
   // The photo wasn't touched, so it isn't sent.
   expect(sent).not.toHaveProperty("photo_id");
   expect(mockRouter.back).toHaveBeenCalled();
+});
+
+test("the edit form waits for the API's details, never opening on the saved copy", async () => {
+  let answer: (response: Response) => void = () => {};
+  api({
+    "GET /api/v1/items/i1": () =>
+      new Promise<Response>((resolve) => (answer = resolve)),
+  });
+  // Seen before, and restored for a start without a connection.
+  rememberConfig({} as AppConfig);
+  rememberUser(USER);
+  queryClient.setQueryData(itemQueryKey("i1"), item({ brand: "Old brand" }));
+  restartSaved();
+  queryClient.clear();
+  restoreSaved();
+  expect(queryClient.getQueryData(itemQueryKey("i1"))).toBeDefined();
+
+  await renderSignedIn(<EditItemScreen />, queryClient);
+  expect(await screen.findByLabelText("Loading")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Brand (optional)")).toBeNull();
+
+  await act(async () => answer(json(200, item({ brand: "New brand" }))));
+  expect(await screen.findByLabelText("Brand (optional)")).toHaveDisplayValue(
+    "New brand",
+  );
+  await screen.unmount();
+  queryClient.clear();
 });
 
 test("removing an item's photo sends it as removed", async () => {

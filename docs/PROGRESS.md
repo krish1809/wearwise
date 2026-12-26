@@ -286,6 +286,17 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-27, M18: the app without a connection
+
+- **What it does:** when WearWise can't be reached, the app opens on the wardrobe, saved outfits, the week and Home as they were last seen on this phone, under a line that says so. The same goes for the free server's wake-up: after four seconds the app opens instead of waiting for up to a minute. It keeps asking (after 3 seconds, then up to every 30) and, once there's an answer, asks again only for what failed. Changes still need a connection.
+- **How:** the last answers go into the app's own storage (`src/offline/saved.ts`, with `expo-sqlite`'s key-value store, so no new library): the whole wardrobe as far as it was scrolled, the outfits lists, the newest 50 item and 50 outfit pages, the week, laundry, events and Home. Logging out deletes them, someone else signing in starts empty, and another version of the app doesn't read them. A normal start doesn't use them.
+- **Kept safe:** the minimum version and the sign-in are still checked as soon as WearWise answers, and asked again while it answers with faults; the line at the top stays until the sign-in is confirmed. A fault on the server at a normal start still offers "Try again".
+- **Forms wait:** editing an item or an outfit, the profile and the usual week open only on the API's own answer, since a form filled from the saved copy could overwrite changes made on the website.
+- **Backups:** Android no longer backs the app's storage up (`allowBackup: false`), because the copy holds the profile. An iPhone backup can still hold it; a phone restored from one is signed out, so the app deletes the copy when it opens.
+- Screens that showed an error although they had something to show (Wardrobe, Outfits, Settings, the item form, Home) now show it.
+- Tests: 20 new (426 in the app); 17 behaviours undone one at a time, each caught.
+- Left: try it on a real phone in flight mode.
+
 ### 2026-12-26, M17: fixes after reading it all again
 
 - Fixed: "I bought it" and an item's purchase date work between midnight and 05:30 in India, when the server's day is still yesterday (the website too). A staple taken off the list can be added again. Compare forgets something deleted or bought since it was chosen. Editing a thing scores its try-on again. The shop sheet says what happened inside itself, since Android puts messages behind it. The stylist keeps what you typed while a question fails, shows what became of a proposal after a lost answer, and lets go of a deleted conversation. A page read from a link no longer picks up an earlier photo or a picture address too long to save.

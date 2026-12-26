@@ -25,7 +25,11 @@ export function ItemFormData({
   const reference = useReference();
   const categories = useCategories();
   const profile = useProfile();
-  if (reference.isError || categories.isError || profile.isError) {
+  if (
+    (reference.isError && !reference.data) ||
+    (categories.isError && !categories.data) ||
+    (profile.isError && !profile.data)
+  ) {
     return (
       <Screen>
         <ErrorState

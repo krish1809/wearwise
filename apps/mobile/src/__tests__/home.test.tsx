@@ -255,6 +255,23 @@ test("when today can't load, Try again loads it", async () => {
   ).toBeOnTheScreen();
 });
 
+test("without a connection, the saved plan shows though today's log can't load", async () => {
+  api({
+    "GET /api/v1/plan": () => json(200, week({ pieces: PIECES })),
+    "GET /api/v1/wear-logs": () => {
+      throw new TypeError("Network request failed");
+    },
+  });
+  await renderHome();
+
+  expect(
+    await screen.findByText(
+      "Planned: White oxford shirt, navy chinos and brown loafers.",
+    ),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(/Nothing logged for today/)).toBeNull();
+});
+
 test("one insight shows when there is something to say", async () => {
   api({
     "GET /api/v1/insights": () =>

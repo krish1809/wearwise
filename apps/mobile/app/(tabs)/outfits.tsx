@@ -33,7 +33,10 @@ export default function Outfits() {
   const reference = useReference();
   const outfits = useOutfits(favorite);
 
-  if (reference.isError || (outfits.isError && !outfits.data)) {
+  if (
+    (reference.isError && !reference.data) ||
+    (outfits.isError && !outfits.data)
+  ) {
     return (
       <Screen>
         <ErrorState

@@ -54,7 +54,10 @@ export default function Wardrobe() {
   const reference = useReference();
   const categories = useCategories();
 
-  if (reference.isError || categories.isError) {
+  if (
+    (reference.isError && !reference.data) ||
+    (categories.isError && !categories.data)
+  ) {
     return (
       <Screen>
         <ErrorState

@@ -8,13 +8,14 @@ jest.mock(
   () => jest.requireActual("react-native-safe-area-context/jest/mock").default,
 );
 
-// The saved theme choice lives in SQLite on the phone; tests keep it in memory.
+// The saved theme choice and the offline copy live in SQLite on the phone; tests keep it in memory.
 jest.mock("expo-sqlite/kv-store", () => {
   const values = new Map<string, string>();
   return {
     Storage: {
       getItemSync: (key: string) => values.get(key) ?? null,
       setItemSync: (key: string, value: string) => values.set(key, value),
+      removeItemSync: (key: string) => values.delete(key),
     },
   };
 });
@@ -91,3 +92,11 @@ jest.mock("expo-file-system", () => ({
     }
   },
 }));
+
+// Someone signed in is saved for a start without a connection a few seconds later; not after the
+// tests are over.
+afterAll(() => {
+  jest
+    .requireActual<typeof import("./src/offline/saved")>("./src/offline/saved")
+    .forgetSaved();
+});

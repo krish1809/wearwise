@@ -93,7 +93,13 @@ function Today() {
   const wear = useWearDay(today);
   const busy = usePlanBusy();
 
-  if (logs.isError || week.isError) {
+  const day = week.data?.days[0];
+  const planned = day && day.pieces.length > 0 && !day.worn ? day : null;
+  // Without a connection it can't say nothing was worn today, but it can still show the plan.
+  const failedLogs = logs.isError && !logs.data;
+  const noLogs = failedLogs && problemFrom(logs.error).code === "network";
+
+  if ((week.isError && !week.data) || (failedLogs && !(noLogs && planned))) {
     return (
       <Card>
         <AppText variant="title" accessibilityRole="header">
@@ -115,7 +121,7 @@ function Today() {
       </Card>
     );
   }
-  if (!logs.data || !week.data) {
+  if ((!logs.data && !noLogs) || !week.data) {
     return (
       <View accessibilityLabel="Loading today" style={{ gap: space[2] }}>
         <Skeleton height={28} width="40%" />
@@ -124,10 +130,8 @@ function Today() {
     );
   }
 
-  const worn = logs.data.logs;
+  const worn = logs.data?.logs ?? [];
   const pieces = worn.flatMap((log) => log.pieces.map((piece) => piece.name));
-  const day = week.data.days[0];
-  const planned = day && day.pieces.length > 0 && !day.worn ? day : null;
 
   return (
     <Card highlight={planned !== null && worn.length === 0}>

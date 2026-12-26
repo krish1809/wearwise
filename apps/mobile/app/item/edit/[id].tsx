@@ -8,6 +8,7 @@ import {
   ErrorState,
   toast,
 } from "../../../src/components";
+import { isSavedCopy } from "../../../src/offline/saved";
 import { Screen, Waiting } from "../../../src/startup/StartGate";
 import { ItemFormData } from "../../../src/wardrobe/ItemFormData";
 import { ItemForm } from "../../../src/wardrobe/ItemForm";
@@ -28,7 +29,7 @@ export default function EditItemScreen() {
       ? router.back()
       : router.replace({ pathname: "/item/[id]", params: { id } });
 
-  if (item.isError) {
+  if (item.isError && (!item.data || isSavedCopy(item))) {
     return (
       <Screen>
         <ErrorState
@@ -45,7 +46,7 @@ export default function EditItemScreen() {
       </Screen>
     );
   }
-  if (!item.data) return <Waiting />;
+  if (!item.data || isSavedCopy(item)) return <Waiting />;
   const name = item.data.display_name;
 
   return (

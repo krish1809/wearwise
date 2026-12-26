@@ -90,6 +90,9 @@ export type WaitOptions = {
   signal?: AbortSignal;
 };
 
+export const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /**
  * Check health until the API answers, backing off from 3 to 10 seconds, for up to 90 seconds,
  * each check given up after 15 seconds. True when it's awake.
@@ -101,7 +104,7 @@ export async function waitForApi(
     firstDelayMs = 3_000,
     maxDelayMs = 10_000,
     now = Date.now,
-    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    sleep = pause,
     signal,
   }: WaitOptions = {},
 ): Promise<boolean> {
