@@ -25,9 +25,17 @@ name: The demo
 - takeScreenshot: demo-wardrobe
 - tapOn: "Filters"
 - waitForAnimationToEnd
-- tapOn:
-    text: "Black"
-    retryTapIfNoChange: true
+# Pressed again only if nothing happened (the demo has 51 items), since a second press undoes it.
+- repeat:
+    times: 3
+    while:
+      visible: "Show 51 items"
+    commands:
+      - tapOn: "Black"
+      - extendedWaitUntil:
+          notVisible: "Show 51 items"
+          timeout: 10000
+          optional: true
 - tapOn: "Show \\d+ items?"
 - assertVisible: "Filters \\(1\\)"
 - takeScreenshot: demo-wardrobe-black
