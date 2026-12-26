@@ -23,9 +23,10 @@ const mockRouter = {
   navigate: jest.fn(),
 };
 let mockFocused = true;
+let mockParams: Record<string, string> = { id: "c1" };
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => true }),
-  useLocalSearchParams: () => ({ id: "c1" }),
+  useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
@@ -588,6 +589,27 @@ test("a shop picture whose address is too long to keep is left out", async () =>
       expect.objectContaining({ image_url: null }),
     ]),
   );
+});
+
+test("a link shared from another app is filled in, and read when the person says so", async () => {
+  mockParams = { link: "https://shop.example.com/p/1" };
+  try {
+    const { bodies } = api({ [PREVIEW]: () => json(200, page()) });
+    await renderSignedIn(<NewCandidate />);
+
+    expect(
+      await screen.findByDisplayValue("https://shop.example.com/p/1"),
+    ).toBeOnTheScreen();
+    expect(bodies(PREVIEW)).toEqual([]);
+
+    await press("Read the page");
+    expect(
+      await screen.findByDisplayValue("Slim navy chinos"),
+    ).toBeOnTheScreen();
+    expect(bodies(PREVIEW)).toEqual([{ url: "https://shop.example.com/p/1" }]);
+  } finally {
+    mockParams = { id: "c1" };
+  }
 });
 
 test("a pasted link fills the form, and is saved as read from the page", async () => {

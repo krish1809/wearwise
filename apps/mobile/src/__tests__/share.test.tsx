@@ -1,0 +1,196 @@
+import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
+import { router, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+  waitFor,
+} from "expo-router/testing-library";
+import { Text } from "react-native";
+
+import TabsLayout from "../../app/(tabs)/_layout";
+import { redirectSystemPath } from "../../app/+native-intent";
+import { AuthGate } from "../auth/AuthGate";
+import { AuthProvider, useAuth } from "../auth/AuthProvider";
+import { refreshStore } from "../auth/refreshStore";
+import { resetSession, startSession } from "../auth/session";
+import { toast } from "../components";
+import { linkIn } from "../share/sharedLink";
+import { ThemeProvider } from "../theme";
+
+jest.mock("expo-sharing", () => ({
+  getSharedPayloads: jest.fn(() => []),
+  clearSharedPayloads: jest.fn(),
+}));
+
+const SHARE = "wearwise://expo-sharing";
+const LINK = "https://shop.example.com/p/1?size=M&ref=app";
+
+/** Another app shares this text: the phone hands it over once, until it's cleared. */
+function share(value: string, initial: boolean) {
+  jest
+    .mocked(getSharedPayloads)
+    .mockReturnValue([{ value, shareType: "text", mimeType: "text/plain" }]);
+  return redirectSystemPath({ path: SHARE, initial });
+}
+
+function Layout() {
+  return (
+    <ThemeProvider initialPreference="light">
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+function ShoppingNew() {
+  const { link } = useLocalSearchParams<{ link?: string }>();
+  return <Text>Buying {link}</Text>;
+}
+
+function OnboardingStandIn() {
+  const { finishedOnboarding } = useAuth();
+  const router = useRouter();
+  return (
+    <Text
+      onPress={() => {
+        finishedOnboarding();
+        router.replace("/");
+      }}
+    >
+      Onboarding screen
+    </Text>
+  );
+}
+
+// The real gate, router and tabs, with stand-in screens.
+const blank = () => null;
+const routes = {
+  _layout: Layout,
+  "(tabs)/_layout": TabsLayout,
+  "(tabs)/index": () => <Text>Home screen</Text>,
+  "(tabs)/wardrobe": blank,
+  "(tabs)/outfits": blank,
+  "(tabs)/week": blank,
+  "(tabs)/settings": blank,
+  "item/[id]": () => <Text>Item screen</Text>,
+  "shopping/new": ShoppingNew,
+  onboarding: OnboardingStandIn,
+  welcome: () => <Text>Welcome screen</Text>,
+};
+
+async function signedIn(onboarding_completed = true) {
+  await startSession({ access_token: "access-1", refresh_token: "refresh-1" });
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(
+        JSON.stringify({
+          id: "u1",
+          email: "sam@example.com",
+          name: "Sam Lee",
+          onboarding_completed,
+          is_demo: false,
+          created_at: "2026-12-19T10:00:00Z",
+          demo_ends_at: null,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+  ) as unknown as typeof globalThis.fetch;
+}
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest.mocked(getSharedPayloads).mockReturnValue([]);
+  jest
+    .mocked(clearSharedPayloads)
+    .mockImplementation(() =>
+      jest.mocked(getSharedPayloads).mockReturnValue([]),
+    );
+  resetSession();
+  await refreshStore.clear();
+});
+
+test.each([
+  [LINK, LINK],
+  [`Slim navy chinos\n${LINK}`, LINK],
+  ["Look (https://shop.example.com/p/1).", "https://shop.example.com/p/1"],
+  ["https://shop.example.com/p_(blue)", "https://shop.example.com/p_(blue)"],
+  ["https://a.example/1 https://b.example/2", "https://a.example/1"],
+  ["Slim navy chinos, 1499", null],
+])("the link in %j", (text, link) => {
+  expect(linkIn(text)).toBe(link);
+});
+
+test("other addresses that open the app are left alone", () => {
+  const path = "wearwise://auth/google?code=abc";
+  expect(redirectSystemPath({ path, initial: true })).toBe(path);
+  expect(getSharedPayloads).not.toHaveBeenCalled();
+});
+
+test("a share that starts the app opens with the link, once", async () => {
+  await signedIn();
+  const start = share(`Slim navy chinos ${LINK}`, true);
+  expect(start).toBe("/");
+  const app = await renderRouter(routes, { initialUrl: "/" });
+
+  expect(await screen.findByText(`Buying ${LINK}`)).toBeOnTheScreen();
+  expect(clearSharedPayloads).toHaveBeenCalledTimes(1);
+
+  // Back is Home, and it doesn't open again.
+  await act(() => router.back());
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+  expect(app.getPathname()).toBe("/");
+});
+
+test("a share while the app is open goes on top of where it was, and so does the next", async () => {
+  await signedIn();
+  const app = await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+
+  let next: string | null = "";
+  await act(() => {
+    next = share(LINK, false);
+  });
+  expect(next).toBeNull();
+  expect(await screen.findByText(`Buying ${LINK}`)).toBeOnTheScreen();
+  expect(app.getPathname()).toBe("/shopping/new");
+
+  await act(() => {
+    share("https://b.example/2", false);
+  });
+  expect(
+    await screen.findByText("Buying https://b.example/2"),
+  ).toBeOnTheScreen();
+});
+
+test("a share waits for signing in and onboarding", async () => {
+  share(LINK, true);
+  const app = await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Welcome screen")).toBeOnTheScreen();
+  expect(app.getPathname()).toBe("/welcome");
+
+  screen.unmount();
+  await signedIn(false);
+  await renderRouter(routes, { initialUrl: "/" });
+  await fireEvent.press(await screen.findByText("Onboarding screen"));
+
+  expect(await screen.findByText(`Buying ${LINK}`)).toBeOnTheScreen();
+});
+
+test("text with no link says so, and opens nothing", async () => {
+  await signedIn();
+  const app = await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+
+  await act(() => {
+    share("Slim navy chinos", false);
+  });
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("No link came with that"),
+    ),
+  );
+  expect(app.getPathname()).toBe("/");
+});

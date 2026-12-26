@@ -5,6 +5,7 @@ import House from "lucide-react-native/icons/house";
 import Layers from "lucide-react-native/icons/layers";
 import Shirt from "lucide-react-native/icons/shirt";
 
+import { useOpenSharedLink } from "../../src/share/sharedLink";
 import { useTheme } from "../../src/theme";
 
 /**
@@ -13,6 +14,7 @@ import { useTheme } from "../../src/theme";
  */
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
+  useOpenSharedLink();
   return (
     <Tabs
       screenOptions={{
