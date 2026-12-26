@@ -146,7 +146,8 @@ jobs:
   ios:
     name: iPhone (simulator)
     runs-on: macos-latest
-    timeout-minutes: 90
+    # Room for a second run (below).
+    timeout-minutes: 120
     env:
       # The simulator shares the Mac's localhost.
       EXPO_PUBLIC_API_URL: http://localhost:8000
@@ -245,6 +246,12 @@ jobs:
           # with it. Only that earns a second run: a failed check on its own fails the job.
           grep -q "Device became unreachable" report.xml || exit 1
           echo "::warning::Maestro lost the simulator, so the journeys are running once more"
+          # A stalled simulator fails the second run too, so it starts again first.
+          udid="${{ steps.sim.outputs.udid }}"
+          xcrun simctl shutdown "$udid" || true
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" launchctl bootout system/com.apple.apsd || true
           # The journeys sign up with fixed emails, so the first run's accounts have to go.
           "$(brew --prefix postgresql@18)/bin/psql" -h localhost -d wearwise -v ON_ERROR_STOP=1 \
             -c "DELETE FROM users WHERE email <> 'many@example.com'" -c "DELETE FROM rate_limit_hits"
