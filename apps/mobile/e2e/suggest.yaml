@@ -16,12 +16,7 @@ name: Suggestions and saved outfits
     visible: "Know what to wear\\."
     # A busy simulator has taken 40 seconds to open the app.
     timeout: 90000
-- scrollUntilVisible:
-    element: "A menswear wardrobe"
-- tapOn: "A menswear wardrobe"
-- extendedWaitUntil:
-    visible: "Suggest outfits"
-    timeout: 30000
+- runFlow: common/demo_start.yaml
 - waitForAnimationToEnd
 - tapOn: "Suggest outfits"
 - extendedWaitUntil:
@@ -35,6 +30,7 @@ name: Suggestions and saved outfits
     element:
       id: "outfit-board"
     visibilityPercentage: 60
+    timeout: 60000
     centerElement: true
 - takeScreenshot: suggest-outfit
 - swipe:
