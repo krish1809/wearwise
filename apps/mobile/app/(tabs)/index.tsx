@@ -224,6 +224,7 @@ function PlannedBoard({
 
 /** One fact from the insights, a different one each day. */
 function OneInsight() {
+  const router = useRouter();
   const insights = useInsights();
   const reference = useReference();
   const [day] = useState(() => {
@@ -277,6 +278,13 @@ function OneInsight() {
         From your insights
       </AppText>
       <AppText>{facts[day % facts.length]}</AppText>
+      <View style={{ alignItems: "flex-start" }}>
+        <Button
+          label="See all insights"
+          variant="quiet"
+          onPress={() => router.push("/insights")}
+        />
+      </View>
     </Card>
   );
 }

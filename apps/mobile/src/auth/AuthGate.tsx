@@ -43,6 +43,8 @@ export function AuthGate() {
       {/* A blocked screen is replaced by the right start screen, in the same render. */}
       <Stack.Protected guard={onboarded} redirectTo={{ name: start }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="insights/index" />
+        <Stack.Screen name="insights/coverage" />
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="item/new" />
         <Stack.Screen name="item/edit/[id]" />

@@ -286,6 +286,13 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M17: Insights on the phone
+
+- Built: Insights, from More and from Home's "See all insights": most and least worn, days logged by month, what you wear by kind and colour, cost per wear, what each piece can do, the coverage map (each square opens its outfits, or what's missing and what would help), the style you actually wear, things worth a second look, and the 60-day "wear what you own" challenge. Every bar is read out with its name and number. Changing an item or your occasions now refreshes the insights too.
+- Checked: 8 new app tests, and a phone journey for Android and iPhone. One of the tests found a real fault before it shipped: a coverage square that failed to load early stayed on "Loading" for good; it now says so and offers another try. Not yet run on a phone.
+- Left: the stylist and the style guide, then the phones in CI.
+- Decided: a coverage square opens a page rather than a sheet, because the pages it leads to would open behind a sheet.
+
 ### 2026-12-26, M17: comparing, planning and the weekly picks on the phone
 
 - Built: "Compare side by side" (two to four things, chosen on that page, measure by measure under each other, since a phone is too narrow for the website's columns), "Plan a starter wardrobe", "Split a budget", and Weekly picks, opened from More. The weekly email's card now points to the picks in the app instead of the website.

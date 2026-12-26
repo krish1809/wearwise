@@ -133,6 +133,7 @@ function useRefreshLists() {
         ["candidates"],
         ["candidate"],
         ["shopping"],
+        ["insights"],
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 }

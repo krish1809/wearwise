@@ -9,7 +9,7 @@ import { useTheme } from "../../src/theme";
 
 /**
  * The signed-in app's tabs, as the website's phone tab bar. More holds Shopping, the
- * weekly picks, and the settings; Insights joins it when that screen arrives (M17).
+ * weekly picks, Insights, and the settings.
  */
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();

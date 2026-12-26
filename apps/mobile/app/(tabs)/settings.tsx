@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import ChartColumn from "lucide-react-native/icons/chart-column";
 import ShoppingBag from "lucide-react-native/icons/shopping-bag";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import { type ComponentRef, useRef, useState } from "react";
@@ -56,7 +57,7 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** The More tab: the ways to Shopping and the weekly picks, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
+/** The More tab: the ways to Shopping, the weekly picks and Insights, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
 export default function SettingsScreen() {
   const { colors, minTarget, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -96,6 +97,12 @@ export default function SettingsScreen() {
           variant="secondary"
           icon={<TrendingUp size={20} color={colors.ink} />}
           onPress={() => router.push("/picks")}
+        />
+        <Button
+          label="Insights"
+          variant="secondary"
+          icon={<ChartColumn size={20} color={colors.ink} />}
+          onPress={() => router.push("/insights")}
         />
         <AppText variant="heading" accessibilityRole="header">
           Settings

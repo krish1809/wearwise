@@ -270,6 +270,10 @@ test("one insight shows when there is something to say", async () => {
       "1 worn piece has no price, so there's no cost per wear yet.",
     ),
   ).toBeOnTheScreen();
+  await fireEvent.press(
+    screen.getByRole("button", { name: "See all insights" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith("/insights");
 });
 
 test("after Skip all, Home offers to finish setting up, or not now", async () => {
