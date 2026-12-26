@@ -16,6 +16,8 @@ env:
       text: "Delete account"
       index: 1
     timeout: 60000
+# It counts as visible behind the tab bar, where a tap opens a tab. It's the last thing on the page.
+- scroll
 - tapOn:
     text: "Delete account"
     index: 1
