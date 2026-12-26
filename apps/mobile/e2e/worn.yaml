@@ -15,12 +15,7 @@ name: Wear log
     visible: "Know what to wear\\."
     # A busy simulator has taken 40 seconds to open the app.
     timeout: 90000
-- scrollUntilVisible:
-    element: "A menswear wardrobe"
-- tapOn: "A menswear wardrobe"
-- extendedWaitUntil:
-    visible: "Suggest outfits"
-    timeout: 30000
+- runFlow: common/demo_start.yaml
 - runFlow: common/outfits_tab.yaml
 - tapOn: "Wear log"
 - extendedWaitUntil:
