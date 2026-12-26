@@ -59,6 +59,9 @@ const routes = {
   "item/new": () => <Text>Add item screen</Text>,
   "item/edit/[id]": () => <Text>Edit item screen</Text>,
   "outfit/[id]": () => <Text>Outfit screen</Text>,
+  "outfit/new": () => <Text>New outfit screen</Text>,
+  "outfit/edit/[id]": () => <Text>Edit outfit screen</Text>,
+  remix: () => <Text>Remix screen</Text>,
   suggest: () => <Text>Suggest screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
@@ -153,6 +156,9 @@ test.each([
   "/item/edit/i1",
   "/suggest",
   "/outfit/o1",
+  "/outfit/new",
+  "/outfit/edit/o1",
+  "/remix",
   "/suggest?with=i1",
 ])("someone signed out can't open %s", async (url) => {
   const router = await renderRouter(routes, { initialUrl: url });
@@ -164,6 +170,9 @@ test.each([
 test.each([
   ["/item/new", "Add item screen"],
   ["/outfit/o1", "Outfit screen"],
+  ["/outfit/new", "New outfit screen"],
+  ["/outfit/edit/o1", "Edit outfit screen"],
+  ["/remix", "Remix screen"],
   ["/suggest", "Suggest screen"],
 ])(
   "someone who hasn't finished onboarding can't open %s yet",

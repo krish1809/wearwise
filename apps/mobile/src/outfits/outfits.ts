@@ -1,5 +1,6 @@
 /** Saved outfits, as the website's apps/web/lib/outfits.ts. */
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -12,6 +13,8 @@ import { ApiRequestError, readApiError } from "../api/errors";
 import { dayPhrase } from "../lib/dates";
 
 export type Outfit = components["schemas"]["OutfitOut"];
+export type NewOutfit = components["schemas"]["OutfitCreate"];
+export type Remix = components["schemas"]["RemixOut"];
 type OutfitChanges = components["schemas"]["OutfitUpdate"];
 type NewWearLog = components["schemas"]["WearLogCreate"];
 
@@ -55,6 +58,34 @@ export function useOutfit(id: string) {
   });
 }
 
+/** What a set of pieces still needs, and its score once it's whole. */
+export function useOutfitCheck(itemIds: string[], occasionId: string | null) {
+  const sorted = [...itemIds].sort();
+  return useQuery({
+    queryKey: ["outfit-check", sorted, occasionId],
+    queryFn: () =>
+      ok(
+        api.POST("/api/v1/outfits/check", {
+          body: { item_ids: sorted, occasion_id: occasionId },
+        }),
+      ),
+    // Keep showing the last answer while the next one loads, so the hint doesn't flicker.
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/** The good outfits a handful of pieces make, for each occasion the person dresses for. */
+export function useRemix(itemIds: string[]) {
+  const sorted = [...itemIds].sort();
+  return useQuery({
+    queryKey: [...outfitsKey, "remix", sorted],
+    enabled: sorted.length >= 2,
+    queryFn: () =>
+      ok(api.POST("/api/v1/outfits/remix", { body: { item_ids: sorted } })),
+  });
+}
+
 /** Outfits, their pages, and every wear count can change together: refresh them all. */
 function useRefreshWardrobe() {
   const queryClient = useQueryClient();
@@ -69,6 +100,14 @@ function useRefreshWardrobe() {
         ["insights"],
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
+}
+
+export function useCreateOutfit() {
+  const refresh = useRefreshWardrobe();
+  return useMutation({
+    mutationFn: (body: NewOutfit) => ok(api.POST("/api/v1/outfits", { body })),
+    onSuccess: refresh,
+  });
 }
 
 export function useUpdateOutfit(id: string) {

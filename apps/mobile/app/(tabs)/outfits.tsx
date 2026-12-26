@@ -1,6 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import Layers from "lucide-react-native/icons/layers";
+import Plus from "lucide-react-native/icons/plus";
 import Star from "lucide-react-native/icons/star";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -57,7 +58,7 @@ export default function Outfits() {
   const occasions = new Map(
     reference.data.occasions.map((o) => [o.id, o.name]),
   );
-  const suggest = () => router.push("/suggest");
+  const build = () => router.push("/outfit/new");
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
@@ -76,7 +77,25 @@ export default function Outfits() {
             <AppText variant="heading" accessibilityRole="header">
               Outfits
             </AppText>
-            <Button label="Suggest outfits" onPress={suggest} />
+            <Button
+              label="New outfit"
+              icon={<Plus size={20} color={colors["on-ink"]} />}
+              onPress={build}
+            />
+            <View
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}
+            >
+              <Button
+                label="Suggest outfits"
+                variant="secondary"
+                onPress={() => router.push("/suggest")}
+              />
+              <Button
+                label="Remix"
+                variant="secondary"
+                onPress={() => router.push("/remix")}
+              />
+            </View>
             <FilterChip
               label="Favourites only"
               selected={favorite}
@@ -103,7 +122,8 @@ export default function Outfits() {
             <EmptyState
               icon={<Layers size={32} color={colors["ink-soft"]} />}
               title="No outfits yet"
-              message="Ask WearWise for suggestions, and save the ones you like."
+              message="Put one together from your wardrobe. A top, a bottom, and a pair of shoes are enough."
+              action={<Button label="Build an outfit" onPress={build} />}
             />
           )
         }
@@ -134,7 +154,8 @@ export default function Outfits() {
             !outfits.isFetchingNextPage &&
             !outfits.isFetchNextPageError
           )
-            void outfits.fetchNextPage();
+            // The list can ask twice before it's drawn again: the second joins the first.
+            void outfits.fetchNextPage({ cancelRefetch: false });
         }}
         onEndReachedThreshold={0.5}
         renderItem={({ item, index }) => (

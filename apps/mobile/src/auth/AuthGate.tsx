@@ -47,6 +47,9 @@ export function AuthGate() {
         <Stack.Screen name="item/new" />
         <Stack.Screen name="item/edit/[id]" />
         <Stack.Screen name="outfit/[id]" />
+        <Stack.Screen name="outfit/new" />
+        <Stack.Screen name="outfit/edit/[id]" />
+        <Stack.Screen name="remix" />
         <Stack.Screen name="suggest" />
       </Stack.Protected>
       {/* Open after it's done too, for Home's "Finish setup" once it was skipped. */}

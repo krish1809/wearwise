@@ -16,7 +16,8 @@ env:
 - startRecording: many-items
 - extendedWaitUntil:
     visible: "Know what to wear\\."
-    timeout: 30000
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
 - runFlow: common/login.yaml
 - extendedWaitUntil:
     visible: "Hello, Mo"

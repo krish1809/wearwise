@@ -11,11 +11,22 @@ appId: dev.wearwise.app.dev
     clearState: true
 - extendedWaitUntil:
     visible: "Know what to wear\\."
-    timeout: 30000
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
 - tapOn: "Create an account"
 - tapOn:
     id: "register-name"
 - inputText: ${NAME}
+# The first typing on a busy simulator can lose letters; then again.
+- repeat:
+    times: 3
+    while:
+      notVisible: "${NAME}"
+    commands:
+      - tapOn:
+          id: "register-name"
+      - eraseText
+      - inputText: ${NAME}
 - tapOn:
     id: "register-email"
 - inputText: ${EMAIL}

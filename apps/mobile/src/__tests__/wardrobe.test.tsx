@@ -15,9 +15,11 @@ import { renderThemed } from "../test/render";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 let mockCanGoBack = true;
+let mockFocused = true;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ ...mockRouter, canGoBack: () => mockCanGoBack }),
   useLocalSearchParams: () => ({ id: "i1" }),
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
 const USER: User = {
@@ -132,6 +134,7 @@ beforeEach(async () => {
   await refreshStore.clear();
   jest.clearAllMocks();
   mockCanGoBack = true;
+  mockFocused = true;
 });
 
 test("the wardrobe lists items with their colour and category, and opens one", async () => {
@@ -238,6 +241,53 @@ test("scrolling to the end loads the next page", async () => {
   expect(
     itemQueries(fetch).filter((q) => q.get("cursor") === "next-page"),
   ).toHaveLength(1);
+});
+
+test("a failed next page asks once, then waits for the person", async () => {
+  const { fetch } = api({
+    "GET /api/v1/items": () => {
+      const cursor = itemQueries(fetch).at(-1)?.get("cursor");
+      if (!cursor) return page([summary("i1", "Navy shirt")], 2, "next");
+      return down
+        ? json(500, { error: { code: "internal", message: "Down." } })
+        : page([summary("i2", "Grey tee")], 2);
+    },
+  });
+  let down = true;
+  await renderSignedIn(<Wardrobe />);
+  await screen.findByText("Navy shirt");
+  const more = () =>
+    itemQueries(fetch).filter((query) => query.get("cursor")).length;
+
+  await fireEvent(screen.getByTestId("wardrobe-list"), "endReached");
+  expect(
+    await screen.findByText("Couldn't load more items."),
+  ).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId("wardrobe-list"), "endReached");
+  expect(more()).toBe(1);
+
+  down = false;
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Grey tee")).toBeOnTheScreen();
+  expect(more()).toBe(2);
+});
+
+test("a delete that ends after they left doesn't move them", async () => {
+  const confirm = jest.spyOn(NativeAlert, "alert");
+  api({
+    "DELETE /api/v1/items/i1": () => new Response(null, { status: 204 }),
+  });
+  await renderSignedIn(<ItemPage />);
+  await fireEvent.press(await screen.findByRole("button", { name: "Delete" }));
+  mockFocused = false;
+  await act(async () => {
+    confirm.mock.calls[0][2]!.find((b) => b.text === "Delete item")!.onPress!();
+  });
+
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith("Navy oxford shirt deleted"),
+  );
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
 test("the item page shows its facts and wear", async () => {

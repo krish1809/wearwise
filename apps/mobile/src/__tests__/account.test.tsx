@@ -480,7 +480,7 @@ describe("the weekly email", () => {
     );
     expect(bodies("POST /api/v1/digest-settings/on")).toEqual([{ weekday: 0 }]);
     expect(
-      screen.getByRole("button", { name: "Send the link again" }),
+      await screen.findByRole("button", { name: "Send the link again" }),
     ).toBeOnTheScreen();
   });
 
