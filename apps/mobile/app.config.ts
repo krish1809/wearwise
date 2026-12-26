@@ -40,6 +40,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ID,
+    // The saved copy for a start without a connection stays on this phone, as the sign-in does.
+    allowBackup: false,
     adaptiveIcon: {
       backgroundColor: "#F7F4EF",
       foregroundImage: "./assets/android-icon-foreground.png",

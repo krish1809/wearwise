@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import Layers from "lucide-react-native/icons/layers";
 import Plus from "lucide-react-native/icons/plus";
@@ -18,8 +19,14 @@ import {
   Skeleton,
   SwatchStrip,
 } from "../../src/components";
+import { askForMore } from "../../src/lib/askForMore";
 import { boardReference, useBoardPieces } from "../../src/outfits/board";
-import { type Outfit, useOutfits, wornLine } from "../../src/outfits/outfits";
+import {
+  type Outfit,
+  outfitsKey,
+  useOutfits,
+  wornLine,
+} from "../../src/outfits/outfits";
 import { useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
@@ -31,9 +38,13 @@ export default function Outfits() {
   const router = useRouter();
   const [favorite, setFavorite] = useState(false);
   const reference = useReference();
+  const queryClient = useQueryClient();
   const outfits = useOutfits(favorite);
 
-  if (reference.isError || (outfits.isError && !outfits.data)) {
+  if (
+    (reference.isError && !reference.data) ||
+    (outfits.isError && !outfits.data)
+  ) {
     return (
       <Screen>
         <ErrorState
@@ -152,16 +163,9 @@ export default function Outfits() {
             </View>
           ) : null
         }
-        onEndReached={() => {
-          // After a failure the list asks again on every render, so the person asks instead.
-          if (
-            outfits.hasNextPage &&
-            !outfits.isFetchingNextPage &&
-            !outfits.isFetchNextPageError
-          )
-            // The list can ask twice before it's drawn again: the second joins the first.
-            void outfits.fetchNextPage({ cancelRefetch: false });
-        }}
+        onEndReached={() =>
+          askForMore(queryClient, [...outfitsKey, { favorite }], outfits)
+        }
         onEndReachedThreshold={0.5}
         renderItem={({ item, index }) => (
           <View

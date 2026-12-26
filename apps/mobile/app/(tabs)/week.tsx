@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { problemFrom } from "../../src/api/errors";
+import { NETWORK_ERROR, problemFrom } from "../../src/api/errors";
 import {
   Alert,
   AppText,
@@ -17,6 +17,7 @@ import {
 import { usePlanBusy, usePlanWeek, useWeek } from "../../src/home/today";
 import { dayLabel } from "../../src/lib/dates";
 import { useToday } from "../../src/lib/useToday";
+import { isSavedCopy } from "../../src/offline/saved";
 import {
   type Profile,
   type Reference,
@@ -84,7 +85,11 @@ export default function MyWeek() {
           start={start}
           reference={reference.data}
           profile={profile.data}
-          onOpen={setSheet}
+          onOpen={(next) =>
+            next === "usual" && isSavedCopy(profile)
+              ? toast.error(NETWORK_ERROR)
+              : setSheet(next)
+          }
         />
       </ScrollView>
       {sheet === "usual" && (

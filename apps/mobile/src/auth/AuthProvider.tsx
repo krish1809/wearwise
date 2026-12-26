@@ -18,8 +18,16 @@ import {
 } from "react";
 
 import { api } from "../api/client";
+import { askAgain } from "../api/query";
 import { WEB_URL } from "../api/config";
 import { type ApiProblem, NETWORK_ERROR, readApiError } from "../api/errors";
+import { isReachable, onReachedAgain } from "../offline/connection";
+import {
+  forgetSaved,
+  rememberUser,
+  restoreSaved,
+  savedUser,
+} from "../offline/saved";
 import { thisDevice } from "./device";
 import { challengeFor, makeVerifier } from "./pkce";
 import { refreshStore } from "./refreshStore";
@@ -43,6 +51,8 @@ export type Result = { ok: true } | { ok: false; problem: ApiProblem };
 
 type Auth = {
   state: State;
+  /** Opened on the saved copy: the API still has to say who this phone is signed in as. */
+  unconfirmed: boolean;
   logIn: (email: string, password: string) => Promise<Result>;
   register: (name: string, email: string, password: string) => Promise<Result>;
   startDemo: (section: "menswear" | "womenswear") => Promise<Result>;
@@ -79,6 +89,8 @@ const BUSY: ApiProblem = {
   message: "Already signing in. Wait a moment.",
   fields: {},
 };
+// How long an app open on the saved copy waits after a fault on the server before asking again.
+const ASK_AGAIN_MS = 30_000;
 const STORAGE_ERROR =
   "Your phone couldn't keep you signed in. Unlock it, then try again.";
 const offline = (): Result =>
@@ -92,29 +104,95 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "checking" });
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => onSignedOut(() => setState({ status: "signed-out" })), []);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const unconfirmedNow = useRef(false);
+  useEffect(() => {
+    unconfirmedNow.current = unconfirmed;
+  }, [unconfirmed]);
+
+  useEffect(
+    () =>
+      onSignedOut(() => {
+        setUnconfirmed(false);
+        setState({ status: "signed-out" });
+      }),
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const confirmed = (user: User) => {
+      setUnconfirmed(false);
+      askAgain();
+      // Anyone who logged out, or in as someone else, while this was on its way stays so.
+      setState((current) =>
+        current.status === "checking" ||
+        (current.status === "signed-in" && current.user.id === user.id)
+          ? { status: "signed-in", user }
+          : current,
+      );
+    };
+    const openSaved = (): boolean => {
+      const user = savedUser();
+      if (!user || !restoreSaved()) return false;
+      setUnconfirmed(true);
+      setState((current) =>
+        current.status === "checking" ? { status: "signed-in", user } : current,
+      );
+      return true;
+    };
+    // WearWise answered, but with a fault. An app open on the saved copy stays, and asks later.
+    const faulty = () => {
+      setState((current) =>
+        current.status === "checking" ? { status: "unreachable" } : current,
+      );
+      later = setTimeout(() => {
+        if (unconfirmedNow.current) setAttempt((n) => n + 1);
+      }, ASK_AGAIN_MS);
+    };
     (async () => {
       if (!(await hasStoredSession())) {
-        if (!cancelled) setState({ status: "signed-out" });
+        if (cancelled) return;
+        setState((current) =>
+          current.status === "checking" ? { status: "signed-out" } : current,
+        );
+        // A locked phone can't read its sign-in; only one that isn't there ends the copy.
+        const token = await refreshStore.get().catch(() => "unreadable");
+        if (token === null) forgetSaved();
         return;
       }
+      if (cancelled) return;
+      // Without a connection there's no use in waiting for the answer.
+      if (!isReachable()) openSaved();
       try {
         const { data, response } = await api.GET("/api/v1/auth/me");
         if (cancelled) return;
-        if (data) setState({ status: "signed-in", user: data });
+        if (data) confirmed(data);
         // A 401 means signed out, and the listener has heard; anything else is a fault.
-        else if (response.status !== 401) setState({ status: "unreachable" });
+        else if (response.status !== 401) faulty();
       } catch {
-        if (!cancelled) setState({ status: "unreachable" });
+        if (cancelled) return;
+        // Renewing the sign-in can fail on a fault too, which isn't a lost connection.
+        if (isReachable() || !openSaved()) faulty();
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(later);
     };
   }, [attempt]);
+
+  useEffect(
+    () =>
+      unconfirmed ? onReachedAgain(() => setAttempt((n) => n + 1)) : undefined,
+    [unconfirmed],
+  );
+
+  // Kept for a start without a connection, with every later change to the account.
+  useEffect(() => {
+    if (state.status === "signed-in") rememberUser(state.user);
+  }, [state]);
 
   const signedIn = useCallback(
     async (tokens: {
@@ -306,6 +384,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       state,
+      unconfirmed,
       logIn,
       register,
       startDemo,
@@ -318,6 +397,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      unconfirmed,
       logIn,
       register,
       startDemo,

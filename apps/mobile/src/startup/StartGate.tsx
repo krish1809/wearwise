@@ -11,13 +11,22 @@ import { ActivityIndicator, Linking, View } from "react-native";
 
 import { createAppFetch } from "../api/client";
 import { APP_VERSION, PLATFORM } from "../api/config";
-import type { Send } from "../auth/session";
+import { hasStoredSession, type Send } from "../auth/session";
 import { AppText, Button, ErrorState } from "../components";
+import {
+  isReachable,
+  noteLost,
+  noteReached,
+  onReachedAgain,
+  useReachable,
+} from "../offline/connection";
+import { rememberConfig, restoreSaved } from "../offline/saved";
 import { useTheme } from "../theme";
 import {
   type AppConfig,
   fetchConfig,
   isOlder,
+  pause,
   SLOW_MS,
   waitForApi,
   type WaitOptions,
@@ -28,7 +37,8 @@ type Phase =
   | { kind: "waking" }
   | { kind: "unreachable" }
   | { kind: "update"; storeUrl: string | null }
-  | { kind: "ready"; config: AppConfig };
+  // `saved`: opened with what's on the phone, and this version isn't checked yet.
+  | { kind: "ready"; config: AppConfig; saved: boolean };
 
 const ConfigContext = createContext<AppConfig | null>(null);
 
@@ -41,6 +51,20 @@ export function useAppConfig(): AppConfig {
   if (!config) throw new Error("useAppConfig needs a StartGate above it");
   return config;
 }
+
+/** Where the API's answer leads: into the app, or to an update when this version is too old. */
+function checked(config: AppConfig): Phase {
+  const platform = config.platforms[PLATFORM];
+  if (platform.min_version && isOlder(APP_VERSION, platform.min_version))
+    return { kind: "update", storeUrl: platform.store_url };
+  rememberConfig(config);
+  return { kind: "ready", config, saved: false };
+}
+
+// While the app is open without a connection it asks again after 3 seconds, then up to every 30.
+const RETRY_FIRST_MS = 3_000;
+const STEADY_MS = 60_000;
+const RETRY = { limitMs: Infinity, maxDelayMs: 30_000 };
 
 type Props = {
   children: ReactNode;
@@ -55,6 +79,9 @@ const defaultSend = createAppFetch();
  * Shows the app once the API is awake and this version still works with it. Until then: a
  * spinner, then "Waking WearWise up" if the server is asleep, "Couldn't reach WearWise" after
  * 90 seconds, or only "Update WearWise" when this version is below the minimum.
+ *
+ * Someone signed in with a saved copy on this phone doesn't wait: after four seconds, or at once
+ * without a connection, the app opens on it, and this keeps asking until the API answers.
  */
 export function StartGate({
   children,
@@ -74,23 +101,92 @@ export function StartGate({
     const show = (next: Phase) => {
       if (!signal.aborted) setPhase(next);
     };
+    let opening: Promise<boolean> | null = null;
+    const openSaved = async () => {
+      if (!(await hasStoredSession()) || signal.aborted) return false;
+      const config = restoreSaved();
+      if (!config) return false;
+      noteLost();
+      show({ kind: "ready", config, saved: true });
+      return true;
+    };
     (async () => {
-      const slow = setTimeout(() => show({ kind: "waking" }), SLOW_MS);
+      let answered = false;
+      const slow = setTimeout(async () => {
+        opening = openSaved();
+        if (!(await opening) && !answered) show({ kind: "waking" });
+      }, SLOW_MS);
       let config = await fetchConfig(send, signal);
+      answered = true;
       clearTimeout(slow);
       if (!config && !signal.aborted) {
+        opening ??= openSaved();
+        if (await opening) return;
         show({ kind: "waking" });
         if (await waitForApi(send, { ...options.current, signal }))
           config = await fetchConfig(send, signal);
       }
       if (!config) return show({ kind: "unreachable" });
-      const platform = config.platforms[PLATFORM];
-      if (platform.min_version && isOlder(APP_VERSION, platform.min_version))
-        return show({ kind: "update", storeUrl: platform.store_url });
-      show({ kind: "ready", config });
+      // Saved answers still being read mustn't open over this one.
+      await opening;
+      show(checked(config));
     })();
     return () => controller.abort();
   }, [attempt, send]);
+
+  // Open without a connection: ask until WearWise answers.
+  const reachable = useReachable();
+  const open = phase.kind === "ready";
+  const retry = useRef({ delay: RETRY_FIRST_MS, at: -Infinity });
+  useEffect(() => {
+    if (!open || reachable) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Lost again soon after an answer: ask more slowly each time.
+    const { now = Date.now, sleep = pause } = options.current ?? {};
+    const last = retry.current;
+    const delay =
+      now() - last.at < STEADY_MS
+        ? Math.min(last.delay * 1.5, RETRY.maxDelayMs)
+        : RETRY_FIRST_MS;
+    retry.current = { delay, at: now() };
+    (async () => {
+      await sleep(delay);
+      if (await waitForApi(send, { ...options.current, ...RETRY, signal })) {
+        retry.current.at = now();
+        noteReached();
+      }
+    })();
+    return () => controller.abort();
+  }, [open, reachable, send]);
+
+  // Opened on the saved copy: check this version as soon as WearWise answers.
+  const unchecked = open && phase.saved;
+  useEffect(() => {
+    if (!unchecked) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let checking = false;
+    const stop = onReachedAgain(async () => {
+      if (checking) return;
+      checking = true;
+      const { sleep = pause } = options.current ?? {};
+      let delay = RETRY_FIRST_MS;
+      // An answer with a fault, or none in time, is asked for again; a lost one, once it's back.
+      while (isReachable() && !signal.aborted) {
+        const config = await fetchConfig(send, signal);
+        if (signal.aborted) return;
+        if (config) return setPhase(checked(config));
+        await sleep(delay);
+        delay = Math.min(delay * 1.5, RETRY.maxDelayMs);
+      }
+      checking = false;
+    });
+    return () => {
+      stop();
+      controller.abort();
+    };
+  }, [unchecked, send]);
 
   const tryAgain = useCallback(() => {
     setPhase({ kind: "starting" });

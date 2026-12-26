@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { useQueryClient } from "@tanstack/react-query";
 import { shadowFloat } from "@wearwise/tokens";
 import { useRouter } from "expo-router";
 import Plus from "lucide-react-native/icons/plus";
@@ -28,6 +29,7 @@ import {
   SheetContent,
   Skeleton,
 } from "../../src/components";
+import { askForMore } from "../../src/lib/askForMore";
 import { type Reference, useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
@@ -37,6 +39,7 @@ import {
   type Category,
   cleared,
   itemDetail,
+  itemsQueryKey,
   type ItemSummary,
   LIST_FILTERS,
   NO_FILTERS,
@@ -54,7 +57,10 @@ export default function Wardrobe() {
   const reference = useReference();
   const categories = useCategories();
 
-  if (reference.isError || categories.isError) {
+  if (
+    (reference.isError && !reference.data) ||
+    (categories.isError && !categories.data)
+  ) {
     return (
       <Screen>
         <ErrorState
@@ -91,6 +97,7 @@ function Grid({
   const [filters, setFilters] = useState<WardrobeFilters>(NO_FILTERS);
   const [search, setSearch] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const queryClient = useQueryClient();
   const items = useItems(filters);
 
   // Search as the person types, once they pause.
@@ -300,16 +307,9 @@ function Grid({
             </View>
           ) : null
         }
-        onEndReached={() => {
-          // After a failure the list asks again on every render, so the person asks instead.
-          if (
-            items.hasNextPage &&
-            !items.isFetchingNextPage &&
-            !items.isFetchNextPageError
-          )
-            // The list can ask twice before it's drawn again: the second joins the first.
-            void items.fetchNextPage({ cancelRefetch: false });
-        }}
+        onEndReached={() =>
+          askForMore(queryClient, [...itemsQueryKey, filters], items)
+        }
         onEndReachedThreshold={0.5}
         renderItem={({ item, index }) => (
           <View

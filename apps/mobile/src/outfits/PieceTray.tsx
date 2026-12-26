@@ -1,11 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 
 import { AppText, Button, Fieldset, FilterChip, Skeleton } from "../components";
+import { askForMore } from "../lib/askForMore";
 import { useTheme } from "../theme";
-import { NO_FILTERS, useItems } from "../wardrobe/wardrobe";
+import { itemsQueryKey, NO_FILTERS, useItems } from "../wardrobe/wardrobe";
 import { type ChosenItem, ItemThumb } from "./ItemThumb";
 
 /** A piece carried by a finger; positions are the screen's. */
@@ -48,7 +50,9 @@ export function PieceTray({
 }: Props) {
   const { space } = useTheme();
   const [slot, setSlot] = useState(slots[0]?.id ?? "top");
-  const items = useItems({ ...NO_FILTERS, slot: [slot] });
+  const filters = { ...NO_FILTERS, slot: [slot] };
+  const queryClient = useQueryClient();
+  const items = useItems(filters);
   const list = items.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
@@ -105,14 +109,9 @@ export function PieceTray({
                 </View>
               ) : undefined
             }
-            onEndReached={() => {
-              if (
-                items.hasNextPage &&
-                !items.isFetchingNextPage &&
-                !items.isFetchNextPageError
-              )
-                void items.fetchNextPage();
-            }}
+            onEndReached={() =>
+              askForMore(queryClient, [...itemsQueryKey, filters], items)
+            }
             renderItem={({ item }) => {
               const chosen = chosenIds.includes(item.id);
               const tile = (

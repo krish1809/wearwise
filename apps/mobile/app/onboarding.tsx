@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { problemFrom } from "../src/api/errors";
 import { useAuth } from "../src/auth/AuthProvider";
 import { Alert, AppText, Button, ErrorState } from "../src/components";
+import { isSavedCopy } from "../src/offline/saved";
 import {
   ONBOARDING_STEPS,
   type Profile,
@@ -55,7 +56,8 @@ export default function Onboarding() {
       </Screen>
     );
   }
-  if (!profile.data || !reference.data) return <Waiting />;
+  if (!profile.data || isSavedCopy(profile) || !reference.data)
+    return <Waiting />;
   return <Steps profile={profile.data} reference={reference.data} />;
 }
 

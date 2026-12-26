@@ -7,6 +7,7 @@ import {
   ErrorState,
   toast,
 } from "../../../src/components";
+import { isSavedCopy } from "../../../src/offline/saved";
 import { useOutfit, useUpdateOutfit } from "../../../src/outfits/outfits";
 import { OutfitStudio } from "../../../src/outfits/OutfitStudio";
 import { ReferenceData } from "../../../src/outfits/ReferenceData";
@@ -24,7 +25,7 @@ export default function EditOutfitScreen() {
       ? router.back()
       : router.replace({ pathname: "/outfit/[id]", params: { id } });
 
-  if (!outfit.data) {
+  if (!outfit.data || isSavedCopy(outfit)) {
     if (!outfit.isError) return <Waiting />;
     return (
       <Screen>

@@ -18,6 +18,7 @@ import {
   Skeleton,
 } from "../../src/components";
 import { SectionTabs } from "../../src/components/SectionTabs";
+import { isSavedCopy } from "../../src/offline/saved";
 import { useProfile, useReference } from "../../src/profile/profile";
 import { PROFILE_SECTIONS } from "../../src/profile/sections";
 import { BrandNotes } from "../../src/settings/BrandNotes";
@@ -154,7 +155,10 @@ function ProfileTab({ sectionIds }: { sectionIds: readonly string[] }) {
   const profile = useProfile();
   const reference = useReference();
 
-  if (profile.isError || reference.isError) {
+  if (
+    (profile.isError && (!profile.data || isSavedCopy(profile))) ||
+    (reference.isError && !reference.data)
+  ) {
     return (
       <ErrorState
         title="Couldn't load your profile"
@@ -172,7 +176,7 @@ function ProfileTab({ sectionIds }: { sectionIds: readonly string[] }) {
       />
     );
   }
-  if (!profile.data || !reference.data) {
+  if (!profile.data || isSavedCopy(profile) || !reference.data) {
     return (
       <View style={{ gap: space[3] }} accessibilityLabel="Loading">
         <Skeleton height={192} rounded="card" />
