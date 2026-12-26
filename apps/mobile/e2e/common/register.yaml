@@ -38,6 +38,13 @@ appId: dev.wearwise.app.dev
       visible: "Use at least 12 characters\\."
     file: new_password.yaml
 - runFlow: save_password.yaml
+# On a slow simulator it asks later still, over "Skip all".
+- repeat:
+    times: 3
+    while:
+      notVisible: "Skip all"
+    commands:
+      - runFlow: save_password.yaml
 - extendedWaitUntil:
     visible: "Skip all"
     timeout: 20000

@@ -32,9 +32,20 @@ env:
       - extendedWaitUntil:
           visible: "Photo, .*"
           timeout: 20000
-      - tapOn:
-          text: "Photo, .*"
-          index: 0
+      # The picker can miss a press while it's still loading; then again, while it's open.
+      - repeat:
+          times: 3
+          while:
+            visible: "Photo, .*"
+          commands:
+            - tapOn:
+                text: "Photo, .*"
+                index: 0
+                optional: true
+            - extendedWaitUntil:
+                notVisible: "Photo, .*"
+                timeout: 20000
+                optional: true
 # On iPhone, Expo prepares the photo at the lowest priority, which a busy test Mac gets to late.
 - extendedWaitUntil:
     visible: "Choose another"

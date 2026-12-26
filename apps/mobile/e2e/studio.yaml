@@ -16,12 +16,7 @@ name: Outfit studio and remix
     visible: "Know what to wear\\."
     # A busy simulator has taken 40 seconds to open the app.
     timeout: 90000
-- scrollUntilVisible:
-    element: "A menswear wardrobe"
-- tapOn: "A menswear wardrobe"
-- extendedWaitUntil:
-    visible: "Suggest outfits"
-    timeout: 30000
+- runFlow: common/demo_start.yaml
 - runFlow: common/outfits_tab.yaml
 - tapOn: "New outfit"
 - extendedWaitUntil:
@@ -36,6 +31,8 @@ name: Outfit studio and remix
 - takeScreenshot: studio-first-piece
 - scrollUntilVisible:
     element: "Complete this outfit"
+    # Two swipes have taken a busy simulator the usual 20 seconds.
+    timeout: 60000
     centerElement: true
 - assertVisible: "Still needed.*"
 - tapOn: "Complete this outfit"
