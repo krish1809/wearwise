@@ -24,7 +24,8 @@ jobs:
        (github.event.deployment.environment == 'Production' ||
         github.event.deployment.environment == 'main - wearwise-api'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Room for a sleeping server to wake (up to 15 minutes, below).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
@@ -45,11 +46,14 @@ jobs:
       # awake, so it is woken directly first. Waking takes about a minute.
       - name: Wake the backend directly
         run: |
-          for i in $(seq 1 12); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 70 "$API_URL/api/v1/health" || true)
+          # Every 15 seconds for up to 15 minutes. On a 429, the headers say whether it is
+          # Cloudflare's challenge (cf-mitigated) or the server still waking.
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -D headers.txt -w '%{http_code}' --max-time 70 "$API_URL/api/v1/health" || true)
             echo "attempt $i: $code"
             [ "$code" = "200" ] && exit 0
-            sleep 10
+            [ "$code" = "429" ] && grep -iE '^(server|cf-mitigated|retry-after|x-render-routing):' headers.txt || true
+            sleep 15
           done
           echo "::error::The backend at $API_URL did not answer 200 within about 15 minutes."
           exit 1
