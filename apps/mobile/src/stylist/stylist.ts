@@ -116,6 +116,10 @@ export function useDecide(threadId: string | null) {
           : api.POST("/api/v1/chat/actions/{action_id}/cancel", options),
       );
     },
+    // It may have been decided although the answer was lost: ask what it is now.
+    onError: () =>
+      threadId &&
+      queryClient.invalidateQueries({ queryKey: threadKey(threadId) }),
     onSuccess: async (action) => {
       if (threadId) {
         queryClient.setQueryData<ThreadDetail>(

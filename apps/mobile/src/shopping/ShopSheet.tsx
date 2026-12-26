@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import ExternalLink from "lucide-react-native/icons/external-link";
+import { useState } from "react";
 import { Linking, Modal, Platform, View } from "react-native";
 
 import { problemFrom } from "../api/errors";
@@ -23,11 +24,14 @@ import {
 } from "./shopping";
 
 /** Opens a shop's page in the phone's browser, or its app when the phone has it. */
-export async function openShop(url: string) {
+export async function openShop(
+  url: string,
+  onFail: (message: string) => void = toast.error,
+) {
   try {
     await Linking.openURL(url);
   } catch {
-    toast.error("Couldn't open that page.");
+    onFail("Couldn't open that page.");
   }
 }
 
@@ -47,6 +51,8 @@ export function ShopSheet({
   const { colors, space } = useTheme();
   const router = useRouter();
   const shop = useShop(target);
+  // Shown in the sheet: on Android, a message at the top of the app is behind it.
+  const [problem, setProblem] = useState<string | null>(null);
 
   return (
     <Modal
@@ -78,6 +84,7 @@ export function ShopSheet({
           </View>
         ) : (
           <>
+            {problem && <Alert tone="error">{problem}</Alert>}
             <AppText variant="label" accessibilityRole="header">
               Search the shops for “{shop.data.query}”
             </AppText>
@@ -94,7 +101,10 @@ export function ShopSheet({
                 accessibilityLabel={`${link.shop}, opens outside WearWise`}
                 variant="secondary"
                 icon={<ExternalLink size={20} color={colors["ink-soft"]} />}
-                onPress={() => void openShop(link.url)}
+                onPress={() => {
+                  setProblem(null);
+                  void openShop(link.url, setProblem);
+                }}
               />
             ))}
             <AppText variant="small" style={{ marginTop: space[2] }}>
@@ -120,13 +130,16 @@ export function ShopSheet({
 function Demo({ products }: { products: CatalogProduct[] }) {
   const { space } = useTheme();
   const add = useAddFromCatalog();
+  const [added, setAdded] = useState<string[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function addProduct(product: CatalogProduct) {
+    setProblem(null);
     try {
       await add.mutateAsync(product.id);
-      toast.success("Added to your list");
+      setAdded((current) => [...current, product.id]);
     } catch (error) {
-      toast.error(problemFrom(error).message);
+      setProblem(problemFrom(error).message);
     }
   }
 
@@ -139,6 +152,7 @@ function Demo({ products }: { products: CatalogProduct[] }) {
         Example products from an open dataset, not for sale and without prices,
         ranked by what each would add to your wardrobe.
       </AppText>
+      {problem && <Alert tone="error">{problem}</Alert>}
       {products.length === 0 && (
         <AppText variant="small" color="ink-soft">
           Nothing of this kind in the catalogue that you don&apos;t already
@@ -174,13 +188,19 @@ function Demo({ products }: { products: CatalogProduct[] }) {
               }`}
             </AppText>
           </View>
-          <Button
-            label="Add"
-            accessibilityLabel={`Add ${product.title} to your list`}
-            variant="secondary"
-            disabled={add.isPending}
-            onPress={() => void addProduct(product)}
-          />
+          {added.includes(product.id) ? (
+            <AppText variant="small" accessibilityLiveRegion="polite">
+              On your list
+            </AppText>
+          ) : (
+            <Button
+              label="Add"
+              accessibilityLabel={`Add ${product.title} to your list`}
+              variant="secondary"
+              disabled={add.isPending}
+              onPress={() => void addProduct(product)}
+            />
+          )}
         </View>
       ))}
     </View>

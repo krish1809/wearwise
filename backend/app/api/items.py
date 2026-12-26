@@ -23,7 +23,7 @@ MAX_TAGS = 15
 
 
 def _check_purchase_date(value: date | None) -> date | None:
-    if value is not None and value > date.today():
+    if value is not None and value > wear.today() + wear.FUTURE_SLACK:
         raise ValueError("The purchase date can't be in the future.")
     return value
 

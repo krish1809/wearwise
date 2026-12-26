@@ -6,13 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Switch,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { ApiProblem } from "../api/errors";
@@ -111,6 +105,13 @@ function draftFromPage(preview: LinkPreview): Draft {
   };
 }
 
+/** The shop's picture, unless its address is longer than the API keeps. */
+function pictureFrom({ outcome, image_url }: LinkPreview): string | null {
+  return outcome === "ok" && image_url && image_url.length <= 500
+    ? image_url
+    : null;
+}
+
 /** The fields shown before More details is opened. */
 const FIRST_FIELDS = new Set([
   "photo_id",
@@ -151,10 +152,12 @@ export function CandidateForm({
   // Set while drawing, as React advises for state that follows a prop: the link reader sits in
   // this form's own scroll area, so the form can't be mounted again without losing it.
   const [filledFrom, setFilledFrom] = useState(preview);
+  const [fills, setFills] = useState(0);
   if (preview && preview !== filledFrom) {
     setFilledFrom(preview);
+    setFills(fills + 1);
     setDraft(draftFromPage(preview));
-    setImageUrl(preview.outcome === "ok" ? preview.image_url : null);
+    setImageUrl(pictureFrom(preview));
     setPhoto(null);
     setPhotoChanged(false);
     setMore(true);
@@ -272,7 +275,7 @@ export function CandidateForm({
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, paddingTop: insets.top }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ScrollView
         ref={scroll}
@@ -322,6 +325,8 @@ export function CandidateForm({
             </View>
           )}
           <PhotoPicker
+            // A photo still uploading when a page fills the form belongs to what was there before.
+            key={fills}
             photo={photo}
             alt={alt}
             onUploaded={(uploaded) => {

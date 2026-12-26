@@ -184,6 +184,19 @@ def test_a_purchase_date_cannot_be_in_the_future(sam: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_bought_today_works_where_the_day_has_already_turned(sam: TestClient) -> None:
+    # Just after midnight in India, the server's UTC day is still yesterday.
+    tomorrow = (today() + timedelta(days=1)).isoformat()
+    found = candidate(sam, "tshirt", "white")
+
+    bought = sam.post(f"{CANDIDATES}/{found['id']}/purchase", json={"purchased_on": tomorrow})
+
+    assert bought.status_code == 201
+    # Saving the item's form sends the same day back.
+    saved = sam.patch(f"/api/v1/items/{bought.json()['item_id']}", json={"purchased_on": tomorrow})
+    assert saved.status_code == 200
+
+
 def test_a_candidate_photo_is_not_up_for_grabs(sam: TestClient) -> None:
     photo = upload(sam)
     candidate(sam, "tshirt", "white", photo_id=photo)

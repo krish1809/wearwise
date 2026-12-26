@@ -652,7 +652,7 @@ def purchase(
 ) -> PurchaseOut:
     """Bought it: it becomes a wardrobe item, with its photo, and suggestions use it."""
     row = _owned(db, user, candidate_id)
-    if body.purchased_on is not None and body.purchased_on > wear.today():
+    if body.purchased_on is not None and body.purchased_on > wear.today() + wear.FUTURE_SLACK:
         raise ApiError(
             422,
             "invalid_input",

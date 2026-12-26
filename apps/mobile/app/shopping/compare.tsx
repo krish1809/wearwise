@@ -81,10 +81,13 @@ export default function Compare() {
   const candidates = useCandidates();
   const [chosen, setChosen] = useState<string[]>([]);
   const [asked, setAsked] = useState<string[]>([]);
-  const compare = useCompare(asked);
   const rows = (candidates.data?.candidates ?? []).filter(
     (row) => row.status !== "purchased",
   );
+  // One that was deleted or bought from here isn't a choice any more.
+  const listed = (id: string) => rows.some((row) => row.id === id);
+  const picked = chosen.filter(listed);
+  const compare = useCompare(asked.filter(listed));
 
   return (
     <BackScreen
@@ -126,17 +129,17 @@ export default function Compare() {
               <FilterChip
                 key={row.id}
                 label={row.display_name}
-                selected={chosen.includes(row.id)}
-                disabled={chosen.length >= MOST && !chosen.includes(row.id)}
-                onPress={() => setChosen(toggle(chosen, row.id))}
+                selected={picked.includes(row.id)}
+                disabled={picked.length >= MOST && !picked.includes(row.id)}
+                onPress={() => setChosen(toggle(picked, row.id))}
               />
             ))}
           </View>
           <Button
             label="Compare"
-            disabled={chosen.length < 2}
+            disabled={picked.length < 2}
             loading={compare.isLoading}
-            onPress={() => setAsked(chosen)}
+            onPress={() => setAsked(picked)}
           />
         </>
       )}

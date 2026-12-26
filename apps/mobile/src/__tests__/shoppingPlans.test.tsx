@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Linking } from "react-native";
 
@@ -105,6 +105,7 @@ async function renderSignedIn(ui: ReactElement) {
   await renderThemed(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   );
+  return client;
 }
 
 const press = async (name: string | RegExp) =>
@@ -160,6 +161,32 @@ test("compares the things chosen, measure by measure", async () => {
     pathname: "/shopping/[id]",
     params: { id: "c2" },
   });
+});
+
+test("something deleted since it was chosen leaves the comparison", async () => {
+  const CAP = candidate({ id: "c3", display_name: "Red cap" });
+  let rows = [candidate(), TEE, CAP];
+  const asked: string[] = [];
+  api({
+    "GET /api/v1/candidates": () =>
+      json(200, { candidates: rows, needs_occasions: false }),
+    [COMPARE]: (_body, url) => {
+      asked.push(url.split("?")[1]);
+      return json(200, { candidates: [] });
+    },
+  });
+  const client = await renderSignedIn(<Compare />);
+  await choose("Navy chinos");
+  await choose("Olive tee");
+  // "Navy chinos" is deleted on its own page, with this one still open behind it.
+  rows = [TEE, CAP];
+  await act(() => client.invalidateQueries({ queryKey: ["candidates"] }));
+  await waitFor(() => expect(screen.queryByText("Navy chinos")).toBeNull());
+  expect(screen.getByRole("button", { name: "Compare" })).toBeDisabled();
+
+  await choose("Red cap");
+  await press("Compare");
+  await waitFor(() => expect(asked).toEqual(["id=c2&id=c3"]));
 });
 
 test("comparing asks for occasions when it needs them", async () => {

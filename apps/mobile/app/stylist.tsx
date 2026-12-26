@@ -31,6 +31,7 @@ import {
 } from "../src/components";
 import { ReferenceData } from "../src/outfits/ReferenceData";
 import type { Reference } from "../src/profile/profile";
+import { useStillOpen } from "../src/lib/useStillOpen";
 import { Screen, Waiting } from "../src/startup/StartGate";
 import { ChatCardView } from "../src/stylist/ChatCardView";
 import {
@@ -153,8 +154,8 @@ function Chat({ reference }: { reference: Reference }) {
         `The stylist said: ${sent.messages.at(-1)?.text ?? ""}`,
       );
     } catch (error) {
-      // The question goes back in the box to send again.
-      setText(trimmed);
+      // The question goes back in the box to send again, unless the next one is started.
+      setText((typed) => (typed.trim() ? typed : trimmed));
       setProblem(problemFrom(error).message);
     }
   }
@@ -306,7 +307,9 @@ function Chat({ reference }: { reference: Reference }) {
             setListing(false);
             open(id);
           }}
-          onDeleted={(id) => id === threadId && open(null)}
+          onDeleted={(id) =>
+            setThreadId((opened) => (opened === id ? null : opened))
+          }
           onClose={() => setListing(false)}
         />
       )}
@@ -374,6 +377,7 @@ function Conversations({
   const { space } = useTheme();
   const threads = useThreads();
   const remove = useDeleteThread();
+  const stillOpen = useStillOpen();
   const [problem, setProblem] = useState<string | null>(null);
 
   function confirmDelete(id: string, title: string) {
@@ -387,13 +391,18 @@ function Conversations({
           style: "destructive",
           onPress: () => {
             setProblem(null);
-            remove.mutate(id, {
-              onSuccess: () => {
+            // Not `mutate`'s own callbacks: those are dropped if the sheet closes meanwhile.
+            remove.mutateAsync(id).then(
+              () => {
                 onDeleted(id);
                 toast.success("Conversation deleted");
               },
-              onError: (error) => setProblem(problemFrom(error).message),
-            });
+              (error: unknown) => {
+                const { message } = problemFrom(error);
+                if (stillOpen()) setProblem(message);
+                else toast.error(message);
+              },
+            );
           },
         },
       ],

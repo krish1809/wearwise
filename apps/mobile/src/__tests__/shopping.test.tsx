@@ -29,6 +29,23 @@ jest.mock("expo-router", () => ({
   useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
 
+jest.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: "file:///p.jpg", width: 900, height: 1200 }],
+  })),
+}));
+jest.mock("expo-image-manipulator", () => ({
+  SaveFormat: { JPEG: "jpeg" },
+  ImageManipulator: {
+    manipulate: () => ({
+      renderAsync: async () => ({
+        saveAsync: async () => ({ uri: "file:///ready.jpg" }),
+      }),
+    }),
+  },
+}));
+
 const LIST = "GET /api/v1/candidates";
 const CREATE = "POST /api/v1/candidates";
 const STAPLE = "POST /api/v1/candidates/from-staple";
@@ -107,6 +124,7 @@ async function renderSignedIn(ui: ReactElement) {
   await renderThemed(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   );
+  return client;
 }
 
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
@@ -145,6 +163,36 @@ test("shows what would add the most, and puts a staple on the list", async () =>
     expect(bodies(STAPLE)).toEqual([{ archetype_id: "white_sneakers" }]),
   );
   expect(await button(/^Navy chinos, /)).toBeOnTheScreen();
+});
+
+test("a staple taken off the list again can be put back", async () => {
+  let listed = false;
+  const staple = { ...gaps().gaps[0].staples[0] };
+  api({
+    [GAPS]: () =>
+      json(
+        200,
+        gaps({
+          gaps: [
+            { ...gaps().gaps[0], staples: [{ ...staple, on_list: listed }] },
+          ],
+        }),
+      ),
+    [STAPLE]: () => {
+      listed = true;
+      return json(201, candidate({ source: "archetype" }));
+    },
+  });
+  const client = await renderSignedIn(<Shopping />);
+
+  await press("Add to list: White sneakers");
+  expect(
+    await screen.findByLabelText("White sneakers: on your list"),
+  ).toBeOnTheScreen();
+  // Deleted on its own page, with this one still open behind it.
+  listed = false;
+  await act(() => client.invalidateQueries({ queryKey: ["shopping", "gaps"] }));
+  expect(await button("Add to list: White sneakers")).toBeOnTheScreen();
 });
 
 test("groups the list by where each stands, with its verdict and dated price", async () => {
@@ -253,6 +301,50 @@ test("finds a staple in the shops, outside the app", async () => {
   expect(screen.queryByText("From the demo catalogue")).toBeNull();
   await press("Paste its link");
   expect(mockRouter.push).toHaveBeenCalledWith("/shopping/new");
+});
+
+test("in the shop sheet, an added product and a page that won't open say so there", async () => {
+  jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no browser"));
+  api({
+    [SHOP]: () =>
+      json(200, {
+        query: "white sneakers",
+        links: [{ shop_id: "a", shop: "Shop A", url: "https://a.example/" }],
+        price_cap: null,
+        group_name: "Footwear",
+        products: [
+          {
+            id: "p1",
+            title: "Canvas shoes",
+            brand: null,
+            url: null,
+            image_url: null,
+            price: null,
+            category_id: "sneakers",
+            color_primary: "white",
+            hex: "#FFFFFF",
+            is_demo: true,
+            source: "demo",
+            fetched_at: "2026-12-26T10:00:00Z",
+            coverage_gain: 0,
+            new_outfits: 0,
+            redundancy: 0,
+            closest: null,
+          },
+        ],
+      }),
+    "POST /api/v1/candidates/from-catalog": () => json(201, candidate()),
+  });
+  await renderSignedIn(<Shopping />);
+
+  await press("White sneakers: find it in shops");
+  await press("Shop A, opens outside WearWise");
+  expect(await screen.findByText("Couldn't open that page.")).toBeOnTheScreen();
+  await press("Add Canvas shoes to your list");
+  expect(await screen.findByText("On your list")).toBeOnTheScreen();
+  expect(
+    screen.queryByRole("button", { name: "Add Canvas shoes to your list" }),
+  ).toBeNull();
 });
 
 // The verdict
@@ -443,7 +535,60 @@ test("tries it with owned pieces and scores that outfit", async () => {
   ).toBeOnTheScreen();
 });
 
+test("changing its details scores the try-on again", async () => {
+  let score = 0.82;
+  api({
+    [TRY]: () =>
+      json(200, {
+        complete: true,
+        message: null,
+        score,
+        good: true,
+        reasons: [],
+      }),
+    [UPDATE]: () => {
+      score = 0.41;
+      return json(200, candidate({ color_primary: "olive" }));
+    },
+  });
+  await renderSignedIn(
+    <>
+      <CandidatePage />
+      <EditCandidate />
+    </>,
+  );
+  await press("Add: White shirt");
+  expect(await screen.findByText("Score 82 of 100")).toBeOnTheScreen();
+
+  await press("Save changes");
+  expect(await screen.findByText("Score 41 of 100")).toBeOnTheScreen();
+});
+
 // Adding and editing
+
+test("a shop picture whose address is too long to keep is left out", async () => {
+  const { bodies } = api({
+    [PREVIEW]: () =>
+      json(
+        200,
+        page({ image_url: `https://img.example.com/${"a".repeat(500)}.jpg` }),
+      ),
+    [CREATE]: () => json(201, candidate()),
+  });
+  await renderSignedIn(<NewCandidate />);
+  await fireEvent.changeText(
+    await screen.findByLabelText("Product link"),
+    "https://shop.example.com/p/1",
+  );
+  await press("Read the page");
+  await screen.findByDisplayValue("Slim navy chinos");
+  await press("Add to shopping list");
+  await waitFor(() =>
+    expect(bodies(CREATE)).toEqual([
+      expect.objectContaining({ image_url: null }),
+    ]),
+  );
+});
 
 test("a pasted link fills the form, and is saved as read from the page", async () => {
   const { bodies } = api({
@@ -481,6 +626,43 @@ test("a pasted link fills the form, and is saved as read from the page", async (
       color_primary: "navy",
     }),
   ]);
+});
+
+test("a photo still uploading when a page is read doesn't join the page's details", async () => {
+  let uploaded: (response: Response) => void = () => undefined;
+  const { bodies, sent } = api({
+    "POST /api/v1/photos": () =>
+      new Promise<Response>((resolve) => (uploaded = resolve)),
+    [PREVIEW]: () => json(200, page()),
+    [CREATE]: () => json(201, candidate()),
+  });
+  await renderSignedIn(<NewCandidate />);
+  await press("Choose a photo");
+  await waitFor(() =>
+    expect(sent.map((s) => s.route)).toContain("POST /api/v1/photos"),
+  );
+  await fireEvent.changeText(
+    await screen.findByLabelText("Product link"),
+    "https://shop.example.com/p/1",
+  );
+  await press("Read the page");
+  await screen.findByDisplayValue("Slim navy chinos");
+  await act(async () =>
+    uploaded(
+      json(201, {
+        id: "ph1",
+        dominant_hex: "#AA0000",
+        suggested_color: "red",
+        width: 900,
+        height: 1200,
+      }),
+    ),
+  );
+  await press("Add to shopping list");
+
+  await waitFor(() => expect(bodies(CREATE)).toHaveLength(1));
+  expect(bodies(CREATE)[0]).toMatchObject({ color_hex: null });
+  expect(bodies(CREATE)[0]).not.toHaveProperty("photo_id");
 });
 
 test("a shop that can't be read keeps the link, and the rest is the person's own", async () => {

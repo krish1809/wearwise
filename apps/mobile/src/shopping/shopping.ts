@@ -151,7 +151,8 @@ export function useUpdateCandidate(id: string) {
       ),
     onSuccess: async (candidate) => {
       await changed(candidate);
-      await queryClient.invalidateQueries({ queryKey: analysisQueryKey(id) });
+      // Its verdict and its try-on both go by its details.
+      await queryClient.invalidateQueries({ queryKey: candidateQueryKey(id) });
     },
   });
 }

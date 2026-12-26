@@ -41,6 +41,8 @@ export function AnalysisPanel({ analysis, candidate, reference }: Props) {
 
       {core && (
         <TryOn
+          // Another kind of thing goes with other pieces.
+          key={candidate.slot}
           candidate={candidate}
           reference={reference}
           occasionIds={[

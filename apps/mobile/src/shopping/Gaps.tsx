@@ -56,7 +56,7 @@ export function Gaps() {
           >
             <AppText variant="small">{gap.reason}</AppText>
             {gap.staples.map((staple) => (
-              <StapleRow key={staple.id} staple={staple} />
+              <StapleRow key={staple.id} staple={staple} live />
             ))}
           </Card>
         ))

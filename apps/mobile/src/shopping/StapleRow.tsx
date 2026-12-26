@@ -13,19 +13,22 @@ import { type Staple, useAddStaple } from "./shopping";
 
 /**
  * A staple with "Add to list", or a note when it's already there; its name finds it in shops.
- * With `cost`, the person's usual spend for its kind shows under the name.
+ * With `cost`, the person's usual spend for its kind shows under the name. With `live`, the page
+ * asks for its staples again after every change to the list, so they say what's on it now.
  */
 export function StapleRow({
   staple,
   cost = false,
+  live = false,
 }: {
   staple: Staple;
   cost?: boolean;
+  live?: boolean;
 }) {
   const { colors, minTarget, space } = useTheme();
   const add = useAddStaple();
   const [finding, setFinding] = useState(false);
-  // A plan is worked out once, so it doesn't hear about what was added since.
+  // Anywhere else, such as a plan worked out once, doesn't hear about what was added since.
   const [added, setAdded] = useState(false);
 
   const spend =
@@ -66,7 +69,7 @@ export function StapleRow({
           </AppText>
         )}
       </Pressable>
-      {staple.on_list || added ? (
+      {staple.on_list || (added && !live) ? (
         <View
           accessible
           accessibilityLabel={`${staple.name}: on your list`}

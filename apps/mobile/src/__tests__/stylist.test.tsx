@@ -280,6 +280,65 @@ test("an earlier conversation opens again, and is deleted only once that's confi
   await waitFor(() => expect(screen.getByText("Try asking")).toBeOnTheScreen());
 });
 
+test("a delete that ends after the list is closed still starts a new conversation", async () => {
+  const confirm = jest.spyOn(Confirm, "alert").mockImplementation(() => {});
+  let finish: (response: Response) => void = () => undefined;
+  api({
+    [THREADS]: () => json(200, [T1]),
+    [DELETE]: () => new Promise<Response>((resolve) => (finish = resolve)),
+  });
+  await renderStylist();
+  await press("Conversations");
+  await press("Open College");
+  await screen.findByText("Your white shirt is a safe start.");
+  await press("Conversations");
+  await press("Delete College");
+  await act(async () =>
+    confirm.mock.calls[0][2]!.find((b) => b.text === "Delete")!.onPress!(),
+  );
+  await press("Close");
+  await act(async () => finish(new Response(null, { status: 204 })));
+
+  expect(await screen.findByText("Try asking")).toBeOnTheScreen();
+});
+
+test("what's typed while a question is failing is kept", async () => {
+  let answered: (response: Response) => void = () => undefined;
+  api({
+    [SEND]: () => new Promise<Response>((resolve) => (answered = resolve)),
+  });
+  await renderStylist();
+  await press(QUESTION);
+  const box = await screen.findByLabelText("Message");
+  await fireEvent.changeText(box, "And for Friday?");
+  await act(async () =>
+    answered(json(503, { error: { code: "ai_down", message: "No answer." } })),
+  );
+
+  expect(await screen.findByText("No answer.")).toBeOnTheScreen();
+  expect(screen.getByDisplayValue("And for Friday?")).toBeOnTheScreen();
+});
+
+test("a proposal decided without hearing back shows what became of it", async () => {
+  const proposed = (status: string) =>
+    answer([card({ type: "action", action: { ...ACTION, status } })]);
+  let done = false;
+  api({
+    [SEND]: () => json(200, { thread: T1, messages: proposed("pending") }),
+    [THREAD]: () =>
+      json(200, { ...T1, messages: proposed(done ? "done" : "pending") }),
+    [CONFIRM]: () => {
+      done = true;
+      return json(503, { error: { code: "down", message: "Lost." } });
+    },
+  });
+  await renderStylist();
+  await press(QUESTION);
+  await press("Confirm: Save outfit: White shirt");
+
+  expect(await screen.findByText("Done.")).toBeOnTheScreen();
+});
+
 test("when the status can't be read, it can be tried again", async () => {
   let failed = false;
   api({
