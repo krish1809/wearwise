@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { KeyboardAvoidingView, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BackLink } from "../components";
@@ -15,7 +15,7 @@ export function TripScreen({ back, onBack, children }: Props) {
     // The scroll area starts below the status bar, so nothing passes behind the clock.
     <KeyboardAvoidingView
       style={{ flex: 1, paddingTop: insets.top }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"

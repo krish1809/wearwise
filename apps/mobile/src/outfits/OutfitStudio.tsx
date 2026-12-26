@@ -1,13 +1,7 @@
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import Plus from "lucide-react-native/icons/plus";
 import { type ReactNode, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Switch,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -209,10 +203,7 @@ export function OutfitStudio({
   return (
     // The scroll area starts below the status bar, so nothing passes behind the clock.
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{

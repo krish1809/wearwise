@@ -1,7 +1,6 @@
 import { type ComponentRef, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -64,10 +63,7 @@ export default function SettingsScreen() {
   const current = TABS.find((t) => t.value === tab)!;
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"

@@ -3,7 +3,6 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   View,
 } from "react-native";
@@ -140,10 +139,7 @@ function Steps({
     });
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"

@@ -286,6 +286,12 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M16: the keyboard no longer covers what you type on Android
+
+- Fixed: on Android, the keyboard could cover the box being typed in, because the window doesn't shrink for it any more. Every page with a form now makes room for it, as on iPhone.
+- Checked: found by the wardrobe journey on Android, which now waits to see the text it typed. The app tests and the full check pass; the journeys run again on both phones.
+- Left: sheets with a text box (adding an event, for one) haven't been looked at with the keyboard open.
+
 ### 2026-12-21, M16: an item's outfits and matching set on the phone
 
 - Built: the item page's last two parts, as on the website. "In your outfits" lists the saved outfits that use the item (hidden when there are none). "Matching set" shows the pieces that belong with it, with Make a set, Add another piece, and Take out of the set. The studio's item picker is now shared (`src/outfits/ItemPicker.tsx`), and a refused choice is explained inside the sheet, where the message can be seen.
