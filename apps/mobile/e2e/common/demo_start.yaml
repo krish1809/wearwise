@@ -1,0 +1,22 @@
+# Opens the menswear demo from the welcome screen, to Home.
+appId: dev.wearwise.app.dev
+---
+- scrollUntilVisible:
+    element: "A menswear wardrobe"
+# Right after a slow start, a busy simulator has dropped the first press; then again. While the
+# demo is opening its button is off, so this can't start two.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Suggest outfits"
+    commands:
+      - tapOn:
+          text: "A menswear wardrobe"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Suggest outfits"
+          timeout: 15000
+          optional: true
+- extendedWaitUntil:
+    visible: "Suggest outfits"
+    timeout: 30000

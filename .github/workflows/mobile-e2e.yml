@@ -146,7 +146,8 @@ jobs:
   ios:
     name: iPhone (simulator)
     runs-on: macos-latest
-    timeout-minutes: 90
+    # Room for a second run (below).
+    timeout-minutes: 120
     env:
       # The simulator shares the Mac's localhost.
       EXPO_PUBLIC_API_URL: http://localhost:8000
@@ -208,12 +209,21 @@ jobs:
         working-directory: apps/mobile
         run: |
           npx expo prebuild --platform ios
-          xcodebuild -workspace ios/WearWise.xcworkspace -scheme WearWise \
-            -configuration Release -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath ios/build -quiet \
-            ARCHS=arm64 \
-            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
+          build() {
+            xcodebuild -workspace ios/WearWise.xcworkspace -scheme WearWise \
+              -configuration Release -sdk iphonesimulator \
+              -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath ios/build -quiet \
+              ARCHS=arm64 \
+              CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" 2>&1 | tee build.log
+            return "${PIPESTATUS[0]}"
+          }
+          build && exit 0
+          # Expo gives its module scan 5 seconds, which a busy runner can miss, and says to build
+          # again. Only that earns a second build.
+          grep -q "Scanning for @ExpoModule classes didn't complete" build.log || exit 1
+          echo "::warning::Expo's module scan timed out, so the app is building once more"
+          build
       - name: Install Maestro
         run: |
           curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
@@ -243,8 +253,19 @@ jobs:
           journeys report.xml && exit 0
           # Maestro's driver quits for good if the simulator stalls, and every later journey fails
           # with it. Only that earns a second run: a failed check on its own fails the job.
-          grep -q "Device became unreachable" report.xml || exit 1
-          echo "::warning::Maestro lost the simulator, so the journeys are running once more"
+          # If the driver never starts there's no report at all; that earns a second run too.
+          if [ -f report.xml ]; then
+            grep -q "Device became unreachable" report.xml || exit 1
+            echo "::warning::Maestro lost the simulator, so the journeys are running once more"
+          else
+            echo "::warning::Maestro's driver didn't start, so the journeys are running once more"
+          fi
+          # A stalled simulator fails the second run too, so it starts again first.
+          udid="${{ steps.sim.outputs.udid }}"
+          xcrun simctl shutdown "$udid" || true
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" launchctl bootout system/com.apple.apsd || true
           # The journeys sign up with fixed emails, so the first run's accounts have to go.
           "$(brew --prefix postgresql@18)/bin/psql" -h localhost -d wearwise -v ON_ERROR_STOP=1 \
             -c "DELETE FROM users WHERE email <> 'many@example.com'" -c "DELETE FROM rate_limit_hits"

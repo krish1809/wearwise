@@ -17,6 +17,8 @@ type Props = {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string;
+  /** Read out instead of the label when several share it: "Occasion for Today". */
+  accessibilityLabel?: string;
   /** While a change is being saved. */
   disabled?: boolean;
 };
@@ -29,6 +31,7 @@ export function Select({
   onChange,
   placeholder = "Choose",
   error,
+  accessibilityLabel = label,
   disabled = false,
 }: Props) {
   const { colors, radius, minTarget, space } = useTheme();
@@ -42,7 +45,7 @@ export function Select({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        accessibilityLabel={`${label}: ${chosen?.label ?? "not chosen"}`}
+        accessibilityLabel={`${accessibilityLabel}: ${chosen?.label ?? "not chosen"}`}
         accessibilityHint={error}
         style={({ pressed }) => [
           styles.box,

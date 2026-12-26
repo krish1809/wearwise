@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
 import House from "lucide-react-native/icons/house";
 import Layers from "lucide-react-native/icons/layers";
 import Settings from "lucide-react-native/icons/settings";
@@ -7,8 +8,8 @@ import Shirt from "lucide-react-native/icons/shirt";
 import { useTheme } from "../../src/theme";
 
 /**
- * The signed-in app's tabs, as the website's phone tab bar. My Week, Shopping and Insights join
- * them as those screens arrive (M16, M17).
+ * The signed-in app's tabs, as the website's phone tab bar. Shopping and Insights join them as
+ * those screens arrive (M17).
  */
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
@@ -45,6 +46,15 @@ export default function TabsLayout() {
         options={{
           title: "Outfits",
           tabBarIcon: ({ color, size }) => <Layers color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="week"
+        options={{
+          title: "My Week",
+          tabBarIcon: ({ color, size }) => (
+            <CalendarDays color={color} size={size} />
+          ),
         }}
       />
       <Tabs.Screen

@@ -1,0 +1,57 @@
+# The demo's week: plan it, lock a day, swap its outfit, and wear it.
+appId: dev.wearwise.app.dev
+name: My Week
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: week
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- runFlow: common/week_tab.yaml
+- tapOn: "Plan my week|Plan again"
+- extendedWaitUntil:
+    visible:
+      text: "Lock Today"
+      enabled: true
+    timeout: 60000
+- takeScreenshot: week-planned
+- tapOn: "Lock Today"
+- extendedWaitUntil:
+    visible: "Unlock Today"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Swap the outfit for Today"
+    # Two swipes have taken a busy simulator the usual 20 seconds.
+    timeout: 60000
+    centerElement: true
+- tapOn: "Swap the outfit for Today"
+- extendedWaitUntil:
+    visible: "Other outfits for today"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Wear .*"
+    timeout: 60000
+- takeScreenshot: week-swap
+- tapOn: "Wear .*"
+- extendedWaitUntil:
+    notVisible: "Other outfits for today"
+    timeout: 30000
+# While the sheet closes, what's under it isn't found, and looking for it scrolls past it.
+- runFlow: common/message_gone.yaml
+- scrollUntilVisible:
+    element: "I wore this"
+- tapOn: "I wore this"
+- extendedWaitUntil:
+    visible: "Worn"
+    timeout: 20000
+- takeScreenshot: week-worn
+- stopRecording
