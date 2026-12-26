@@ -10,6 +10,7 @@ import { AuthProvider } from "../src/auth/AuthProvider";
 import { Toaster } from "../src/components";
 import { StartGate } from "../src/startup/StartGate";
 import { ThemeProvider, useAppFonts, useTheme } from "../src/theme";
+import "../src/widget/feed";
 
 // The splash screen stays up until the fonts are ready, so text never jumps between typefaces.
 SplashScreen.preventAutoHideAsync();
