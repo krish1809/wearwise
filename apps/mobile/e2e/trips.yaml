@@ -1,0 +1,70 @@
+# The demo plans a trip: a packing list with an outfit for the day, packed and unpacked.
+appId: dev.wearwise.app.dev
+name: Trips
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: trips
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- runFlow: common/week_tab.yaml
+- tapOn: "Trips"
+- extendedWaitUntil:
+    visible: "No trips yet"
+    timeout: 20000
+- tapOn: "Plan a trip"
+- extendedWaitUntil:
+    visible: "Where to"
+    timeout: 20000
+- tapOn:
+    id: "place-name"
+- inputText: "Pune"
+# Return searches, as Find does.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Pune, Maharashtra, India"
+    timeout: 20000
+- tapOn: "Pune, Maharashtra, India"
+- extendedWaitUntil:
+    visible: "Change"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "What the days are mostly for: .*"
+    centerElement: true
+- tapOn: "What the days are mostly for: .*"
+- waitForAnimationToEnd
+- tapOn: "College / everyday"
+- scrollUntilVisible:
+    element: "Make the packing list"
+- takeScreenshot: trips-form
+- tapOn: "Make the packing list"
+- extendedWaitUntil:
+    visible: "A compact packing list"
+    timeout: 60000
+- takeScreenshot: trips-list
+- tapOn: "Mark all packed"
+- extendedWaitUntil:
+    visible: "Unpack all"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Day by day"
+    timeout: 60000
+- takeScreenshot: trips-days
+- scrollUntilVisible:
+    element: "Unpack all"
+    direction: UP
+    timeout: 60000
+- tapOn: "Unpack all"
+- extendedWaitUntil:
+    visible: "Mark all packed"
+    timeout: 30000
+- stopRecording

@@ -1,0 +1,62 @@
+# The demo's laundry: put an item in the wash from its page, then mark it clean again.
+appId: dev.wearwise.app.dev
+name: Laundry
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: laundry
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- runFlow: common/wardrobe_tab.yaml
+- tapOn: "Search your wardrobe"
+- inputText: "white casual"
+# Return closes the keyboard on both phones.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "[0-9]+ items? match.*"
+    timeout: 20000
+- tapOn: "White casual shirt.*"
+- extendedWaitUntil:
+    visible: "Status: .*"
+    timeout: 20000
+- tapOn: "Status: .*"
+- waitForAnimationToEnd
+- tapOn: "In the laundry"
+- extendedWaitUntil:
+    visible: "Status: In the laundry"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Back to your wardrobe"
+    direction: UP
+# The message sits over the way back.
+- runFlow: common/message_gone.yaml
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to your wardrobe"
+      THERE: "Search your wardrobe"
+- runFlow: common/week_tab.yaml
+- tapOn: "Laundry"
+- extendedWaitUntil:
+    visible: "White casual shirt, In the laundry"
+    timeout: 20000
+- takeScreenshot: laundry-list
+- tapOn: "White casual shirt, In the laundry"
+- extendedWaitUntil:
+    visible: "Laundry done for 1"
+    timeout: 10000
+- tapOn: "Laundry done for 1"
+- extendedWaitUntil:
+    visible: "Nothing needs washing"
+    timeout: 30000
+- takeScreenshot: laundry-done
+- stopRecording

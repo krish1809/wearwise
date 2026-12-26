@@ -36,6 +36,8 @@ type Props = {
   hint: string;
   value: ChosenPlace | null;
   onChange: (place: ChosenPlace | null) => void;
+  /** Told when a chosen place is being changed: until another is picked, `value` is the old one. */
+  onEditing?: (editing: boolean) => void;
   error?: string;
 };
 
@@ -43,9 +45,20 @@ type Props = {
  * Find a town by name and pick the right one from the matches, so the forecast comes from
  * the right place ("Hyderabad, Telangana, India", not the one in Pakistan). As on the website.
  */
-export function PlaceSearch({ label, hint, value, onChange, error }: Props) {
+export function PlaceSearch({
+  label,
+  hint,
+  value,
+  onChange,
+  onEditing,
+  error,
+}: Props) {
   const { colors, space } = useTheme();
-  const [editing, setEditing] = useState(value === null);
+  const [editing, setIsEditing] = useState(value === null);
+  const setEditing = (now: boolean) => {
+    setIsEditing(now);
+    onEditing?.(now);
+  };
   const [query, setQuery] = useState(value?.label ?? "");
   const [results, setResults] = useState<Place[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -121,6 +134,7 @@ export function PlaceSearch({ label, hint, value, onChange, error }: Props) {
         label={label}
         hint={hint}
         error={error && !problem ? error : undefined}
+        testID="place-name"
         value={query}
         onChangeText={setQuery}
         maxLength={100}

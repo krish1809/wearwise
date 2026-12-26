@@ -14,6 +14,7 @@ import { renderThemed } from "../test/render";
 import { useSaveProfile } from "../profile/profile";
 import { type PlanDay, weekdayOf } from "../week/week";
 
+const mockPush = jest.fn();
 let mockVisit: () => void = () => undefined;
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
@@ -22,6 +23,7 @@ jest.mock("expo-router", () => {
       mockVisit = run;
       useEffect(run, [run]);
     },
+    useRouter: () => ({ push: mockPush }),
   };
 });
 
@@ -460,6 +462,22 @@ test("days are counted as the API counts them", () => {
       isTodayOrLater(day),
     ),
   ).toEqual([false, true, true, false, false]);
+});
+
+test("My Week opens the laundry", async () => {
+  api();
+  await renderWeek();
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Laundry" }));
+  expect(mockPush).toHaveBeenCalledWith("/laundry");
+});
+
+test("My Week opens the trips", async () => {
+  api();
+  await renderWeek();
+
+  await fireEvent.press(await screen.findByRole("button", { name: "Trips" }));
+  expect(mockPush).toHaveBeenCalledWith("/trips");
 });
 
 test("nothing else can change the plan while it's being written", async () => {

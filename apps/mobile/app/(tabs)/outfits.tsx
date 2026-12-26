@@ -95,6 +95,11 @@ export default function Outfits() {
                 variant="secondary"
                 onPress={() => router.push("/remix")}
               />
+              <Button
+                label="Wear log"
+                variant="secondary"
+                onPress={() => router.push("/worn")}
+              />
             </View>
             <FilterChip
               label="Favourites only"

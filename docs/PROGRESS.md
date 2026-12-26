@@ -286,6 +286,30 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-21, M16: an item's outfits and matching set on the phone
+
+- Built: the item page's last two parts, as on the website. "In your outfits" lists the saved outfits that use the item (hidden when there are none). "Matching set" shows the pieces that belong with it, with Make a set, Add another piece, and Take out of the set. The studio's item picker is now shared (`src/outfits/ItemPicker.tsx`), and a refused choice is explained inside the sheet, where the message can be seen.
+- Checked: 303 app tests pass (299 before); types and lint are clean. Listing every outfit instead of the item's own, offering the item to itself, and hiding a refusal each made a test fail. Not yet run on a phone.
+- After a review of the wear log, laundry, trips and this page together (2026-12-26): a piece's new name or photo reaches its set partners' pages; the page stays when only a refresh fails after a save; outfits that can't load say so instead of vanishing; a sheet that was closed while saving still reports a failure, here, in the wear log and in My Week; and "Plan a trip" no longer says the place can be left out. Undoing the first four (the last of them on this page and in the wear log) made tests fail.
+
+### 2026-12-21, M16: trips on the phone
+
+- Built: Trips (`app/trips/`, `src/trips/`), opened from My Week: the list; "Plan a trip" with a place found by name, up to fourteen days, an occasion, and any day that's different; and a trip's page with the packing list to tick off, all at once or one by one, socks and underwear to count, an outfit and the weather for each day, Plan it again, and Delete after a confirm. My Week and trips share how they draw a day's outfit (`src/week/DayParts.tsx`), and the laundry and packing lists share their rows (`src/outfits/CheckRow.tsx`). This is the last of M16's screens.
+- Checked: 282 app tests pass (259 before); types, lint and format are clean; the Android bundle builds (5.4 MB). Keeping a day's occasion after the trip gets shorter, allowing a fifteenth day, not telling the plan about packing, never unpacking, dropping the last day, and leaving the page open to someone signed out each made tests fail. A new phone journey plans a trip in the demo, packs it and unpacks it.
+- After a review: the packing list unlocks as soon as a tick is saved, instead of waiting for the other screens; a piece that isn't available to pack is named; and a place that's being changed must be chosen before the trip is made, so a trip can't go to the old one. Undoing each made a test fail (311 app tests pass).
+
+### 2026-12-21, M16: the laundry on the phone
+
+- Built: Laundry (`app/laundry.tsx`), opened from My Week. It lists what's in the wash and what has been worn as often as it goes between washes; tick some and press "Laundry done", or "All clean" for everything; each row opens its item. Changing or deleting an item now refreshes the laundry and the plan too, because both stay open behind an item's page.
+- Checked: 259 app tests pass (250 before); types, lint and format are clean; the Android bundle builds (5.3 MB). Not telling the plan, not refreshing the lists after an item changes, keeping the tick of an item that left, washing everything instead of what's ticked, and leaving the screen open to someone signed out each made a test fail. A new phone journey puts a shirt in the wash and cleans it.
+- After a review: a tick made while another wash is being saved is kept, and an item that's still due a wash afterwards is named instead of being called clean (284 app tests pass).
+
+### 2026-12-21, M16: the wear log on the phone
+
+- Built: the wear log (`app/worn/`, `src/worn/`), opened from the Outfits tab, Home once something was worn, and an item's page. It lists what was worn day by day, opens a worn outfit, changes a wear's day, occasion or note, and deletes one after a confirm. "Log what you wore" searches the wardrobe and logs loose pieces. An outfit's page now lists the days it was worn, and an item's page has "I wore this today" and another day. Deleting a wear also refreshes the plan, because My Week stays open behind the log and a day whose wear is gone can be planned again.
+- Checked: 250 app tests pass (229 before); types, lint and format are clean; expo-doctor passes 20 of 20; the Android bundle builds (5.3 MB). Not refreshing the plan, sending any day as typed, ignoring which outfit was asked for, leaving a screen open to someone signed out, and putting every wear under one day each made a test fail. A new phone journey logs a piece in the demo and deletes the wear.
+- After a review: the "Wear deleted" message always shows (it was lost when the entry left the list first); something worn today can't be logged for today a second time; and a deleted piece is read out as deleted. Undoing each made a test fail (273 app tests pass).
+
 ### 2026-12-21, M16: My Week on the phone
 
 - Built: a My Week tab (`app/(tabs)/week.tsx`, `src/week/`) that works as on the website: seven days with the weather, the occasion and the planned outfit with its reasons; Plan my week and Plan again; lock a day; choose its occasion; swap its outfit from the API's other choices; "I wore this" for today; the usual week and laundry day; and events, added and deleted. The week starts from today each time the tab is opened. Laundry and trips get their buttons when those screens arrive.
