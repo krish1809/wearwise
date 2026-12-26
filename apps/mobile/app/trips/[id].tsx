@@ -26,7 +26,7 @@ import {
   useReplanTrip,
   useTrip,
 } from "../../src/trips/trips";
-import { TripScreen } from "../../src/trips/TripScreen";
+import { BackScreen } from "../../src/components/BackScreen";
 import { DayWeather, PlannedOutfit } from "../../src/week/DayParts";
 
 /** One trip, as on the website: what to pack, and an outfit for every day. */
@@ -73,9 +73,9 @@ export default function TripPage() {
   return (
     <ReferenceData>
       {(reference) => (
-        <TripScreen back="Trips" onBack={back}>
+        <BackScreen back="Trips" onBack={back}>
           <Details trip={data} reference={reference} onGone={back} />
-        </TripScreen>
+        </BackScreen>
       )}
     </ReferenceData>
   );

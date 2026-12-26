@@ -69,6 +69,10 @@ const routes = {
   "trips/index": () => <Text>Trips screen</Text>,
   "trips/new": () => <Text>New trip screen</Text>,
   "trips/[id]": () => <Text>Trip screen</Text>,
+  "shopping/index": () => <Text>Shopping screen</Text>,
+  "shopping/new": () => <Text>New candidate screen</Text>,
+  "shopping/[id]": () => <Text>Candidate screen</Text>,
+  "shopping/edit/[id]": () => <Text>Edit candidate screen</Text>,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
   login: () => <Text>Log-in screen</Text>,
@@ -172,6 +176,10 @@ test.each([
   "/trips",
   "/trips/new",
   "/trips/t1",
+  "/shopping",
+  "/shopping/new",
+  "/shopping/c1",
+  "/shopping/edit/c1",
 ])("someone signed out can't open %s", async (url) => {
   const router = await renderRouter(routes, { initialUrl: url });
 
@@ -192,6 +200,10 @@ test.each([
   ["/trips", "Trips screen"],
   ["/trips/new", "New trip screen"],
   ["/trips/t1", "Trip screen"],
+  ["/shopping", "Shopping screen"],
+  ["/shopping/new", "New candidate screen"],
+  ["/shopping/c1", "Candidate screen"],
+  ["/shopping/edit/c1", "Edit candidate screen"],
 ])(
   "someone who hasn't finished onboarding can't open %s yet",
   async (url, closed) => {

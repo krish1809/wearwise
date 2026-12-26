@@ -58,6 +58,9 @@ export function useSaveProfile() {
       void queryClient.invalidateQueries({ queryKey: ["outfits", "remix"] });
       // The plan goes by the city, the weather setting and the usual week.
       void queryClient.invalidateQueries({ queryKey: ["plan"] });
+      // What a purchase would add goes by the occasions and the budget.
+      for (const key of ["candidates", "candidate", "shopping"])
+        void queryClient.invalidateQueries({ queryKey: [key] });
     },
   });
 }

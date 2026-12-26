@@ -129,6 +129,10 @@ function useRefreshLists() {
         ["outfit"],
         ["laundry"],
         ["plan"],
+        // What a purchase would add goes by what's owned.
+        ["candidates"],
+        ["candidate"],
+        ["shopping"],
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 }

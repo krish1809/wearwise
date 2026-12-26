@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M17: "Should I buy this?" on the phone
+
+- Built: Shopping (`app/shopping/`, `src/shopping/`), opened from the last tab, which is now called More, as in the design system, and still holds Settings. The list shows the staples that would add the most, what's being considered with its verdict and dated price, and "Still want it?" once a waiting day has come. Something new comes from a pasted link or the form. Its page has the verdict with reasons, the numbers, where it adds outfits, trying it with owned pieces, finding it in shops, waiting, and "I bought it", which makes it an item. Changing the wardrobe, the occasions, or the budget refreshes every verdict. Compare, the starter plan, the budget split, and the picks come with the wishlist slice.
+- Checked: 21 new app tests. Moving the person after they'd left, losing a late failure, calling an unread page "from a link", hiding the question about occasions, and counting outfits past ten each made a test fail. A new phone journey describes something in the demo, reads its verdict, and buys it.
+
 ### 2026-12-21, M16: an item's outfits and matching set on the phone
 
 - Built: the item page's last two parts, as on the website. "In your outfits" lists the saved outfits that use the item (hidden when there are none). "Matching set" shows the pieces that belong with it, with Make a set, Add another piece, and Take out of the set. The studio's item picker is now shared (`src/outfits/ItemPicker.tsx`), and a refused choice is explained inside the sheet, where the message can be seen.

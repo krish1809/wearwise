@@ -1,3 +1,5 @@
+import { useRouter } from "expo-router";
+import ShoppingBag from "lucide-react-native/icons/shopping-bag";
 import { type ComponentRef, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -53,10 +55,11 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** Settings, as the website's: the profile sections and photo, brand notes, and the account. */
+/** The More tab: the way to Shopping, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
 export default function SettingsScreen() {
   const { colors, minTarget, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { state } = useAuth();
   const [tab, setTab] = useState<Tab>("profile");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -81,6 +84,12 @@ export default function SettingsScreen() {
           alignSelf: "center",
         }}
       >
+        <Button
+          label="Shopping"
+          variant="secondary"
+          icon={<ShoppingBag size={20} color={colors.ink} />}
+          onPress={() => router.push("/shopping")}
+        />
         <AppText variant="heading" accessibilityRole="header">
           Settings
         </AppText>
