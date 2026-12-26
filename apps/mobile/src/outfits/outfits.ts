@@ -20,7 +20,7 @@ type NewWearLog = components["schemas"]["WearLogCreate"];
 export type WearLog = components["schemas"]["WearLogOut"];
 type WearLogChanges = components["schemas"]["WearLogUpdate"];
 
-const outfitsKey = ["outfits"] as const;
+export const outfitsKey = ["outfits"] as const;
 const outfitKey = (id: string) => ["outfit", id] as const;
 const deletedKey = ["deleted-outfits"] as const;
 

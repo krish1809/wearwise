@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  InfiniteQueryObserver,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Alert as NativeAlert } from "react-native";
@@ -9,6 +13,7 @@ import { AuthProvider, type User, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";
 import { Button, toast } from "../components";
+import { askForMore } from "../lib/askForMore";
 import { todayIso } from "../lib/dates";
 import { json, network } from "../test/network";
 import { REFERENCE } from "../test/profileData";
@@ -275,6 +280,36 @@ test("a failed next page asks once, then waits for the person", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Grey tee")).toBeOnTheScreen();
   expect(more()).toBe(2);
+});
+
+test("a list drawn before its next page failed doesn't ask for it again", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  const queryKey = ["list"];
+  const queryFn = jest.fn(async ({ pageParam }: { pageParam: number }) => {
+    if (pageParam > 1) throw new Error("Down.");
+    return pageParam;
+  });
+  const list = new InfiniteQueryObserver(client, {
+    queryKey,
+    queryFn,
+    initialPageParam: 1,
+    getNextPageParam: (page: number) => page + 1,
+  });
+  await list.refetch();
+  const drawn = list.getCurrentResult();
+
+  askForMore(client, queryKey, drawn);
+  askForMore(client, queryKey, drawn);
+  await waitFor(() =>
+    expect(list.getCurrentResult().isFetchNextPageError).toBe(true),
+  );
+  askForMore(client, queryKey, drawn);
+
+  // The first page, and one try at the second.
+  expect(queryFn).toHaveBeenCalledTimes(2);
+  expect(drawn.isFetchNextPageError).toBe(false);
 });
 
 test("a delete that ends after they left doesn't move them", async () => {
