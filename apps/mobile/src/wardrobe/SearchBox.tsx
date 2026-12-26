@@ -28,6 +28,7 @@ export function SearchBox({ value, onChangeText, placeholder }: Props) {
     >
       <Search size={20} color={colors["ink-soft"]} />
       <TextInput
+        testID="wardrobe-search"
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

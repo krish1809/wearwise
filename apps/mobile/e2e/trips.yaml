@@ -25,9 +25,11 @@ name: Trips
 - extendedWaitUntil:
     visible: "Where to"
     timeout: 20000
-- tapOn:
-    id: "place-name"
-- inputText: "Pune"
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: "place-name"
+      TEXT: "Pune"
 # Return searches, as Find does.
 - pressKey: Enter
 - extendedWaitUntil:

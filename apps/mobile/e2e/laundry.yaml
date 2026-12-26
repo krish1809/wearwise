@@ -17,8 +17,11 @@ name: Laundry
     timeout: 90000
 - runFlow: common/demo_start.yaml
 - runFlow: common/wardrobe_tab.yaml
-- tapOn: "Search your wardrobe"
-- inputText: "white casual"
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: "wardrobe-search"
+      TEXT: "white casual"
 # Return closes the keyboard on both phones.
 - pressKey: Enter
 - extendedWaitUntil:

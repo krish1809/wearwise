@@ -26,8 +26,11 @@ name: Wear log
 - extendedWaitUntil:
     visible: "0 chosen"
     timeout: 20000
-- tapOn: "Search your wardrobe"
-- inputText: "white"
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: "wardrobe-search"
+      TEXT: "white"
 # Return closes the keyboard on both phones.
 - pressKey: Enter
 - extendedWaitUntil:

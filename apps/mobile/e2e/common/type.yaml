@@ -1,0 +1,16 @@
+# Types ${TEXT} into the field with the id ${FIELD}. On a slow simulator the first letters can land
+# while the keyboard is still opening, and come out in the wrong order; then again.
+appId: dev.wearwise.app.dev
+---
+- tapOn:
+    id: "${FIELD}"
+- inputText: "${TEXT}"
+- repeat:
+    times: 3
+    while:
+      notVisible: "${TEXT}"
+    commands:
+      - tapOn:
+          id: "${FIELD}"
+      - eraseText
+      - inputText: "${TEXT}"

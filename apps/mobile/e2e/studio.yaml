@@ -68,9 +68,11 @@ name: Outfit studio and remix
       id: "outfit-name"
     timeout: 90000
     centerElement: true
-- tapOn:
-    id: "outfit-name"
-- inputText: "Studio test"
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: "outfit-name"
+      TEXT: "Studio test"
 - pressKey: Enter
 - scrollUntilVisible:
     element: "Save changes"
