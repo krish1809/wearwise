@@ -69,8 +69,7 @@ function Controls({ found }: { found: DigestSettings }) {
     return (
       <AppText>
         For now the weekly email goes only to WearWise&apos;s owner, while its
-        email is being set up. Your picks are on the website&apos;s Weekly picks
-        page.
+        email is being set up. Your picks are under Weekly picks in More.
       </AppText>
     );
   }

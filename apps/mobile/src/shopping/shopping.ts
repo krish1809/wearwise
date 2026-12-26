@@ -19,6 +19,9 @@ export type Analysis = components["schemas"]["AnalysisOut"];
 export type Staple = components["schemas"]["StapleOut"];
 export type Gap = components["schemas"]["GapOut"];
 export type Gaps = components["schemas"]["GapsOut"];
+export type CapsulePlan = components["schemas"]["CapsuleOut"];
+export type Compared =
+  components["schemas"]["CompareOut"]["candidates"][number];
 export type Purchase = components["schemas"]["Purchase"];
 export type LinkPreview = components["schemas"]["LinkPreviewOut"];
 export type ShopFor = components["schemas"]["ShopOut"];
@@ -73,6 +76,20 @@ export function useAnalysis(id: string) {
       ok(
         api.GET("/api/v1/candidates/{candidate_id}/analysis", {
           params: { path: { candidate_id: id } },
+        }),
+      ),
+  });
+}
+
+/** Two to four things side by side; also "needs_occasions" until occasions are chosen. */
+export function useCompare(ids: string[]) {
+  return useQuery({
+    queryKey: [...candidatesQueryKey, "compare", ids],
+    enabled: ids.length >= 2,
+    queryFn: () =>
+      ok(
+        api.GET("/api/v1/candidates/compare", {
+          params: { query: { id: ids } },
         }),
       ),
   });
@@ -179,6 +196,22 @@ export function usePurchase(id: string) {
           ["insights"],
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
+  });
+}
+
+/** A staged plan of staples, best first, within a budget when there is one. */
+export function useCapsule() {
+  return useMutation({
+    mutationFn: (budget: number | null) =>
+      ok(api.POST("/api/v1/shopping/capsule", { body: { budget } })),
+  });
+}
+
+/** Which things on the list to buy for the most new outfits, without going over. */
+export function useSplit() {
+  return useMutation({
+    mutationFn: (budget: number) =>
+      ok(api.POST("/api/v1/shopping/split", { body: { budget } })),
   });
 }
 

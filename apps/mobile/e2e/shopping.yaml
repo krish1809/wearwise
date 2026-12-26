@@ -33,6 +33,28 @@ name: Shopping
     visible: "Add to list.*"
     timeout: 60000
 - takeScreenshot: shopping-list
+- scrollUntilVisible:
+    element: "Plan a starter wardrobe"
+    timeout: 90000
+    centerElement: true
+- tapOn: "Plan a starter wardrobe"
+- extendedWaitUntil:
+    visible: "Plan it"
+    timeout: 20000
+- tapOn: "Plan it"
+- extendedWaitUntil:
+    visible: "[0-9]+ pieces?.*|Nothing to add.*"
+    timeout: 60000
+- takeScreenshot: shopping-plan
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to Shopping"
+      THERE: "Plan your buying"
+- scrollUntilVisible:
+    element: "Add something"
+    direction: UP
+    timeout: 90000
 - tapOn: "Add something"
 - extendedWaitUntil:
     visible: "From a link"

@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import ShoppingBag from "lucide-react-native/icons/shopping-bag";
+import TrendingUp from "lucide-react-native/icons/trending-up";
 import { type ComponentRef, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -55,7 +56,7 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** The More tab: the way to Shopping, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
+/** The More tab: the ways to Shopping and the weekly picks, then Settings, as the website's: the profile sections and photo, brand notes, and the account. */
 export default function SettingsScreen() {
   const { colors, minTarget, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -89,6 +90,12 @@ export default function SettingsScreen() {
           variant="secondary"
           icon={<ShoppingBag size={20} color={colors.ink} />}
           onPress={() => router.push("/shopping")}
+        />
+        <Button
+          label="Weekly picks"
+          variant="secondary"
+          icon={<TrendingUp size={20} color={colors.ink} />}
+          onPress={() => router.push("/picks")}
         />
         <AppText variant="heading" accessibilityRole="header">
           Settings

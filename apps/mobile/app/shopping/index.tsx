@@ -59,6 +59,7 @@ export default function Shopping() {
           />
           <Gaps />
           <List reference={reference} />
+          <Plans />
         </BackScreen>
       )}
     </ReferenceData>
@@ -67,6 +68,7 @@ export default function Shopping() {
 
 function List({ reference }: { reference: Reference }) {
   const { colors, space } = useTheme();
+  const router = useRouter();
   const candidates = useCandidates();
   const familyHex = new Map(reference.color_families.map((c) => [c.id, c.hex]));
   const rows = candidates.data?.candidates ?? [];
@@ -101,6 +103,13 @@ function List({ reference }: { reference: Reference }) {
         />
       ) : (
         <>
+          {rows.filter((row) => row.status !== "purchased").length >= 2 && (
+            <Button
+              label="Compare side by side"
+              variant="secondary"
+              onPress={() => router.push("/shopping/compare")}
+            />
+          )}
           {due.length > 0 && (
             <Card highlight style={{ gap: space[3] }}>
               <AppText variant="label" color="clay" accessibilityRole="header">
@@ -129,6 +138,36 @@ function List({ reference }: { reference: Reference }) {
           })}
         </>
       )}
+    </View>
+  );
+}
+
+function Plans() {
+  const { space } = useTheme();
+  const router = useRouter();
+  return (
+    <View style={{ gap: space[2] }}>
+      <AppText variant="title" accessibilityRole="header">
+        Plan your buying
+      </AppText>
+      <AppText variant="small" color="ink-soft">
+        A staged plan, best first, for a small wardrobe or starting from
+        nothing.
+      </AppText>
+      <Button
+        label="Plan a starter wardrobe"
+        variant="secondary"
+        onPress={() => router.push("/shopping/plan")}
+      />
+      <AppText variant="small" color="ink-soft">
+        Which things on your list to buy for the most new outfits, without going
+        over.
+      </AppText>
+      <Button
+        label="Split a budget"
+        variant="secondary"
+        onPress={() => router.push("/shopping/budget")}
+      />
     </View>
   );
 }

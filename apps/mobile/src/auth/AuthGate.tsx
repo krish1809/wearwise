@@ -50,10 +50,14 @@ export function AuthGate() {
         <Stack.Screen name="outfit/[id]" />
         <Stack.Screen name="outfit/new" />
         <Stack.Screen name="outfit/edit/[id]" />
+        <Stack.Screen name="picks" />
         <Stack.Screen name="remix" />
         <Stack.Screen name="shopping/index" />
         <Stack.Screen name="shopping/new" />
         <Stack.Screen name="shopping/[id]" />
+        <Stack.Screen name="shopping/budget" />
+        <Stack.Screen name="shopping/compare" />
+        <Stack.Screen name="shopping/plan" />
         <Stack.Screen name="shopping/edit/[id]" />
         <Stack.Screen name="suggest" />
         <Stack.Screen name="trips/index" />

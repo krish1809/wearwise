@@ -286,6 +286,11 @@ M0 code, merged in pull request #1 and deployed:
 
 Add an entry per slice, newest first.
 
+### 2026-12-26, M17: comparing, planning and the weekly picks on the phone
+
+- Built: "Compare side by side" (two to four things, chosen on that page, measure by measure under each other, since a phone is too narrow for the website's columns), "Plan a starter wardrobe", "Split a budget", and Weekly picks, opened from More. The weekly email's card now points to the picks in the app instead of the website.
+- Checked: 9 new app tests, and the routes added to the sign-in gate's. The shopping journey also makes a starter plan.
+
 ### 2026-12-26, M17: "Should I buy this?" on the phone
 
 - Built: Shopping (`app/shopping/`, `src/shopping/`), opened from the last tab, which is now called More, as in the design system, and still holds Settings. The list shows the staples that would add the most, what's being considered with its verdict and dated price, and "Still want it?" once a waiting day has come. Something new comes from a pasted link or the form. Its page has the verdict with reasons, the numbers, where it adds outfits, trying it with owned pieces, finding it in shops, waiting, and "I bought it", which makes it an item. Changing the wardrobe, the occasions, or the budget refreshes every verdict. Compare, the starter plan, the budget split, and the picks come with the wishlist slice.

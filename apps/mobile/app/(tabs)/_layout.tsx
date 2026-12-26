@@ -8,8 +8,8 @@ import Shirt from "lucide-react-native/icons/shirt";
 import { useTheme } from "../../src/theme";
 
 /**
- * The signed-in app's tabs, as the website's phone tab bar. More holds Shopping and the
- * settings; Insights joins it when that screen arrives (M17).
+ * The signed-in app's tabs, as the website's phone tab bar. More holds Shopping, the
+ * weekly picks, and the settings; Insights joins it when that screen arrives (M17).
  */
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
