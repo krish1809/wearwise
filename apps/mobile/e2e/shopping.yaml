@@ -29,8 +29,9 @@ name: Shopping
 - extendedWaitUntil:
     visible: "Add something"
     timeout: 30000
+# The demo has plenty of good outfits everywhere, so the app suggests no staples and says so.
 - extendedWaitUntil:
-    visible: "Add to list.*"
+    visible: "Every occasion and season you dress for already has plenty.*"
     timeout: 60000
 - takeScreenshot: shopping-list
 - scrollUntilVisible:
@@ -97,9 +98,9 @@ name: Shopping
     visible: "Add to wardrobe"
     timeout: 20000
 - tapOn: "Add to wardrobe"
-# It's an item now, on its own page.
+# It's an item now, on its own page (the shopping page has a status too, but never this one).
 - extendedWaitUntil:
-    visible: "Status: .*"
+    visible: "Status: Available"
     timeout: 60000
 - takeScreenshot: shopping-bought
 - stopRecording
