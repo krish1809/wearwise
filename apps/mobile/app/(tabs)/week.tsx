@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
@@ -112,6 +113,7 @@ function Planner({
   onOpen: (sheet: "usual" | "event") => void;
 }) {
   const { colors, space } = useTheme();
+  const router = useRouter();
   const week = useWeek(start);
   const planWeek = usePlanWeek(start);
   const busy = usePlanBusy();
@@ -180,6 +182,16 @@ function Planner({
           variant="secondary"
           icon={<CalendarPlus size={20} color={colors.ink} />}
           onPress={() => onOpen("event")}
+        />
+        <Button
+          label="Laundry"
+          variant="secondary"
+          onPress={() => router.push("/laundry")}
+        />
+        <Button
+          label="Trips"
+          variant="secondary"
+          onPress={() => router.push("/trips")}
         />
       </View>
       {planned && (

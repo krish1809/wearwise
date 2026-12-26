@@ -46,11 +46,17 @@ export function AuthGate() {
         <Stack.Screen name="item/[id]" />
         <Stack.Screen name="item/new" />
         <Stack.Screen name="item/edit/[id]" />
+        <Stack.Screen name="laundry" />
         <Stack.Screen name="outfit/[id]" />
         <Stack.Screen name="outfit/new" />
         <Stack.Screen name="outfit/edit/[id]" />
         <Stack.Screen name="remix" />
         <Stack.Screen name="suggest" />
+        <Stack.Screen name="trips/index" />
+        <Stack.Screen name="trips/new" />
+        <Stack.Screen name="trips/[id]" />
+        <Stack.Screen name="worn/index" />
+        <Stack.Screen name="worn/new" />
       </Stack.Protected>
       {/* Open after it's done too, for Home's "Finish setup" once it was skipped. */}
       <Stack.Protected guard={signedIn} redirectTo={{ name: start }}>

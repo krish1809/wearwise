@@ -74,6 +74,7 @@ function api(overrides: Parameters<typeof network>[0] = {}) {
     "GET /api/v1/outfits": () =>
       json(200, { outfits: [outfit()], next_cursor: null }),
     [`GET ${ONE}`]: () => json(200, outfit()),
+    "GET /api/v1/wear-logs": () => json(200, { logs: [], next_cursor: null }),
     ...overrides,
   });
 }
@@ -268,6 +269,43 @@ test("a favourite shows at once, and goes back if saving fails", async () => {
   );
   await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not saved."));
   expect(await star(false)).toBeOnTheScreen();
+});
+
+test("an outfit's page lists when it was worn, and the tab opens the whole log", async () => {
+  const { fetch } = api({
+    "GET /api/v1/wear-logs": () =>
+      json(200, {
+        logs: [
+          {
+            id: "w1",
+            worn_on: todayIso(),
+            outfit_id: "o1",
+            outfit_name: "White shirt and navy chinos",
+            occasion_id: null,
+            note: "Interview",
+            pieces: [piece("top", "White shirt")],
+          },
+        ],
+        next_cursor: null,
+      }),
+  });
+  await renderSignedIn(
+    <>
+      <OutfitPage />
+      <Outfits />
+    </>,
+  );
+
+  expect(await screen.findByText("Interview")).toBeOnTheScreen();
+  expect(
+    fetch.mock.calls.some(([request]) =>
+      (request as Request).url.includes("/wear-logs?outfit_id=o1"),
+    ),
+  ).toBe(true);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Wear log" }),
+  );
+  expect(mockRouter.push).toHaveBeenCalledWith("/worn");
 });
 
 test("worn today in one tap; then the page says so", async () => {

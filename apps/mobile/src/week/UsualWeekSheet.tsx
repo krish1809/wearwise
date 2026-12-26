@@ -42,6 +42,7 @@ export function UsualWeekSheet({ profile, reference, onClose }: Props) {
         laundry_weekday: laundry === "" ? null : Number(laundry),
       });
     } catch (error) {
+      if (!stillOpen()) toast.error("Couldn't save your usual week.");
       setProblem(problemFrom(error));
       return;
     }

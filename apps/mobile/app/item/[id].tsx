@@ -18,11 +18,14 @@ import {
   Select,
   toast,
 } from "../../src/components";
-import { dayPhrase } from "../../src/lib/dates";
+import { dayPhrase, todayIso } from "../../src/lib/dates";
 import { formatRupees } from "../../src/lib/money";
+import { MarkWorn } from "../../src/outfits/MarkWorn";
 import { type Reference, useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
+import { ItemOutfits } from "../../src/wardrobe/ItemOutfits";
+import { MatchingSet } from "../../src/wardrobe/MatchingSet";
 import {
   type Category,
   type Item,
@@ -64,7 +67,12 @@ export default function ItemPage() {
       </Screen>
     );
   }
-  if (item.isError || reference.isError || categories.isError) {
+  // What's already here stays when only a refresh fails.
+  if (
+    (item.isError && !item.data) ||
+    (reference.isError && !reference.data) ||
+    (categories.isError && !categories.data)
+  ) {
     return (
       <Screen>
         <ErrorState
@@ -359,7 +367,29 @@ function Details({
               : "Not worn yet."}
             {wash ? ` ${wash}` : ""}
           </AppText>
+          {!item.archived && (
+            <MarkWorn
+              what={{ item_ids: [item.id] }}
+              wornToday={item.last_worn_on === todayIso()}
+            />
+          )}
+          <View style={{ alignSelf: "flex-start" }}>
+            <Button
+              label="See the wear log"
+              variant="quiet"
+              onPress={() => router.push("/worn")}
+            />
+          </View>
         </Card>
+        <ItemOutfits itemId={item.id} />
+        <MatchingSet
+          item={item}
+          colourNames={colourNames}
+          categoryNames={categoryNames}
+          familyHex={
+            new Map(reference.color_families.map((c) => [c.id, c.hex ?? null]))
+          }
+        />
       </ScrollView>
     </View>
   );

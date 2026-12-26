@@ -54,6 +54,7 @@ export function SwapSheet({
     const problem = await onChoose(option.item_ids);
     setChoosing(null);
     if (problem) {
+      if (!stillOpen()) toast.error(problem);
       setError(problem);
       return;
     }

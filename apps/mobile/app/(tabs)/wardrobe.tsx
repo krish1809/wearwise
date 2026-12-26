@@ -2,7 +2,6 @@ import { FlashList } from "@shopify/flash-list";
 import { shadowFloat } from "@wearwise/tokens";
 import { useRouter } from "expo-router";
 import Plus from "lucide-react-native/icons/plus";
-import Search from "lucide-react-native/icons/search";
 import Shirt from "lucide-react-native/icons/shirt";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +10,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -49,6 +47,7 @@ import {
   type WardrobeFilters,
   withToggled,
 } from "../../src/wardrobe/wardrobe";
+import { SearchBox } from "../../src/wardrobe/SearchBox";
 
 /** The wardrobe, as on the website: search, filters, sort, and more items as you scroll. */
 export default function Wardrobe() {
@@ -86,7 +85,7 @@ function Grid({
   reference: Reference;
   categories: Category[];
 }) {
-  const { colors, fonts, minTarget, radius, scheme, space } = useTheme();
+  const { colors, scheme, space } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [filters, setFilters] = useState<WardrobeFilters>(NO_FILTERS);
@@ -160,37 +159,11 @@ function Grid({
           </AppText>
         )}
       </View>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space[1],
-          minHeight: minTarget,
-          paddingHorizontal: space[2],
-          borderRadius: radius.control,
-          borderWidth: 1,
-          borderColor: colors["line-strong"],
-          backgroundColor: colors.surface,
-        }}
-      >
-        <Search size={20} color={colors["ink-soft"]} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search name, brand, colour, or type"
-          placeholderTextColor={colors["ink-soft"]}
-          accessibilityLabel="Search your wardrobe"
-          returnKeyType="search"
-          autoCorrect={false}
-          style={{
-            flex: 1,
-            minHeight: minTarget,
-            color: colors.ink,
-            fontFamily: fonts.text,
-            fontSize: 16,
-          }}
-        />
-      </View>
+      <SearchBox
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search name, brand, colour, or type"
+      />
       <View style={{ flexDirection: "row", gap: space[2] }}>
         <View style={{ flex: 1 }}>
           <Button

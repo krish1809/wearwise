@@ -10,22 +10,35 @@ import {
   TextField,
 } from "../components";
 import { useTheme } from "../theme";
-import { NO_FILTERS, useItems } from "../wardrobe/wardrobe";
-import { type ChosenItem, ItemThumb } from "./ItemThumb";
+import { type ItemSummary, NO_FILTERS, useItems } from "../wardrobe/wardrobe";
+import { ItemThumb } from "./ItemThumb";
 
 type Props = {
-  /** The part of the outfit being filled. */
-  slot: { id: string; name: string };
-  statusNames: Map<string, string>;
+  title: string;
+  intro: string;
+  /** Only the items for this part of an outfit. */
+  slotId?: string;
+  /** Items that can't be chosen. */
+  exclude?: string[];
+  /** The line under an item's name. */
+  describe: (item: ItemSummary) => string | undefined;
+  /** What went wrong with the last choice. A message at the top would be behind the sheet. */
+  problem?: string | null;
+  busy?: boolean;
   familyHex: Map<string, string | null>;
   onClose: () => void;
-  onChoose: (item: ChosenItem) => void;
+  onChoose: (item: ItemSummary) => void;
 };
 
-/** Choose one of the person's items for a slot, with search. Mounted only while it's open. */
-export function SlotPicker({
-  slot,
-  statusNames,
+/** Choose one of the person's items, with search. Mounted only while it's open. */
+export function ItemPicker({
+  title,
+  intro,
+  slotId,
+  exclude = [],
+  describe,
+  problem,
+  busy = false,
   familyHex,
   onClose,
   onChoose,
@@ -33,8 +46,14 @@ export function SlotPicker({
   const { space } = useTheme();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
-  const items = useItems({ ...NO_FILTERS, q, slot: [slot.id] });
-  const shown = (items.data?.pages ?? []).flatMap((page) => page.items);
+  const items = useItems({
+    ...NO_FILTERS,
+    q,
+    ...(slotId && { slot: [slotId] }),
+  });
+  const shown = (items.data?.pages ?? [])
+    .flatMap((page) => page.items)
+    .filter((item) => !exclude.includes(item.id));
 
   // Search as the person types, once they pause.
   useEffect(() => {
@@ -50,13 +69,11 @@ export function SlotPicker({
       onRequestClose={onClose}
     >
       <SheetContent
-        title={slot.name}
+        title={title}
         actions={<Button label="Close" variant="secondary" onPress={onClose} />}
       >
-        <AppText color="ink-soft">
-          Choose from your wardrobe. Items in the laundry or lent out are
-          marked.
-        </AppText>
+        <AppText color="ink-soft">{intro}</AppText>
+        {problem && <Alert tone="error">{problem}</Alert>}
         <TextField
           label="Search these items"
           value={search}
@@ -81,7 +98,9 @@ export function SlotPicker({
           <AppText color="ink-soft">
             {q
               ? "Nothing matches. Try another word."
-              : "Nothing in your wardrobe for this slot yet."}
+              : slotId
+                ? "Nothing in your wardrobe for this slot yet."
+                : "No other items in your wardrobe yet."}
           </AppText>
         ) : (
           <View style={{ gap: space[1] }}>
@@ -89,11 +108,8 @@ export function SlotPicker({
               <Choice
                 key={item.id}
                 item={item}
-                status={
-                  item.status === "available"
-                    ? undefined
-                    : (statusNames.get(item.status) ?? item.status)
-                }
+                detail={describe(item)}
+                disabled={busy}
                 familyHex={familyHex}
                 onPress={() => onChoose(item)}
               />
@@ -118,12 +134,14 @@ export function SlotPicker({
 
 function Choice({
   item,
-  status,
+  detail,
+  disabled,
   familyHex,
   onPress,
 }: {
-  item: ChosenItem;
-  status?: string;
+  item: ItemSummary;
+  detail?: string;
+  disabled: boolean;
   familyHex: Map<string, string | null>;
   onPress: () => void;
 }) {
@@ -131,8 +149,10 @@ function Choice({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={[item.display_name, status]
+      accessibilityState={{ disabled }}
+      accessibilityLabel={[item.display_name, detail]
         .filter(Boolean)
         .join(", ")}
       style={({ pressed }) => ({
@@ -149,9 +169,9 @@ function Choice({
         <AppText variant="label" numberOfLines={2}>
           {item.display_name}
         </AppText>
-        {status && (
+        {detail && (
           <AppText variant="small" color="ink-soft">
-            {status}
+            {detail}
           </AppText>
         )}
       </View>

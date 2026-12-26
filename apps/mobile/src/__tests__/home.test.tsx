@@ -203,6 +203,10 @@ test("what was worn today replaces the plan", async () => {
   ).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "I wore this" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Plan my week" })).toBeNull();
+  await fireEvent.press(
+    screen.getByRole("button", { name: "See the wear log" }),
+  );
+  expect(mockPush).toHaveBeenCalledWith("/worn");
 });
 
 test("with nothing planned, Plan my week fills in today's outfit", async () => {

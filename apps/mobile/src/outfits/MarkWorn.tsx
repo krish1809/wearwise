@@ -4,16 +4,18 @@ import { Modal, Platform, View } from "react-native";
 
 import { problemFrom } from "../api/errors";
 import { AppText, Button, SheetContent, TextField, toast } from "../components";
-import { dayPhrase, isPastOrToday, todayIso } from "../lib/dates";
+import { dayPhrase, isPastOrToday, todayIso, yesterdayIso } from "../lib/dates";
+import { useStillOpen } from "../lib/useStillOpen";
 import { useTheme } from "../theme";
 import { useLogWear } from "./outfits";
 
 /** "I wore this today" in one tap, and another day through a small sheet. */
 export function MarkWorn({
-  outfitId,
+  what,
   wornToday,
 }: {
-  outfitId: string;
+  /** A saved outfit, or items on their own. */
+  what: { outfit_id: string } | { item_ids: string[] };
   wornToday: boolean;
 }) {
   const { colors, space } = useTheme();
@@ -21,8 +23,10 @@ export function MarkWorn({
   const [choosing, setChoosing] = useState(false);
 
   async function mark(day: string): Promise<string | null> {
+    // The API would count an item twice for one day.
+    if (wornToday && day === todayIso()) return "Already marked as worn today.";
     try {
-      await log.mutateAsync({ worn_on: day, outfit_id: outfitId });
+      await log.mutateAsync({ worn_on: day, ...what });
       toast.success(`Marked as worn ${dayPhrase(day)}`);
       return null;
     } catch (error) {
@@ -52,22 +56,30 @@ export function MarkWorn({
         onPress={() => setChoosing(true)}
       />
       {choosing && (
-        <AnotherDay onMark={mark} onClose={() => setChoosing(false)} />
+        <AnotherDay
+          first={wornToday ? yesterdayIso() : todayIso()}
+          onMark={mark}
+          onClose={() => setChoosing(false)}
+        />
       )}
     </View>
   );
 }
 
 function AnotherDay({
+  first,
   onMark,
   onClose,
 }: {
+  /** The day filled in to begin with. */
+  first: string;
   onMark: (day: string) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const [day, setDay] = useState(todayIso);
+  const [day, setDay] = useState(first);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const stillOpen = useStillOpen();
 
   async function save() {
     if (saving) return;
@@ -79,7 +91,9 @@ function AnotherDay({
     setSaving(true);
     const problem = await onMark(day.trim());
     setSaving(false);
-    if (problem) setError(problem);
+    if (!stillOpen()) {
+      if (problem) toast.error(problem);
+    } else if (problem) setError(problem);
     else onClose();
   }
 

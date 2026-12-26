@@ -32,6 +32,7 @@ import { ReasonList } from "../../src/outfits/ReasonList";
 import { type Reference, useReference } from "../../src/profile/profile";
 import { Screen, Waiting } from "../../src/startup/StartGate";
 import { useTheme } from "../../src/theme";
+import { WearLogList } from "../../src/worn/WearLogList";
 
 /** One saved outfit, as the website's outfit page: why it works, favourite, worn, copy, delete. */
 export default function OutfitPage() {
@@ -209,7 +210,7 @@ function Details({
         )}
         {outfit.pieces.some((piece) => piece.item) && (
           <MarkWorn
-            outfitId={outfit.id}
+            what={{ outfit_id: outfit.id }}
             wornToday={outfit.last_worn_on === todayIso()}
           />
         )}
@@ -237,6 +238,16 @@ function Details({
             variant="quiet"
             loading={remove.isPending}
             onPress={confirmDelete}
+          />
+        </View>
+        <View style={{ gap: space[2] }}>
+          <AppText variant="title" accessibilityRole="header">
+            When you wore it
+          </AppText>
+          <WearLogList
+            outfitId={outfit.id}
+            reference={reference}
+            empty={<AppText color="ink-soft">Not worn yet.</AppText>}
           />
         </View>
       </ScrollView>

@@ -1,13 +1,7 @@
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import Plus from "lucide-react-native/icons/plus";
 import { type ReactNode, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Switch,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -34,7 +28,7 @@ import { type ChosenItem, ItemThumb } from "./ItemThumb";
 import { type NewOutfit, type Outfit, useOutfitCheck } from "./outfits";
 import { type Drag, PieceTray } from "./PieceTray";
 import { ScoreMeter } from "./ScoreMeter";
-import { SlotPicker } from "./SlotPicker";
+import { ItemPicker } from "./ItemPicker";
 
 type Props = {
   reference: Reference;
@@ -209,10 +203,7 @@ export function OutfitStudio({
   return (
     // The scroll area starts below the status bar, so nothing passes behind the clock.
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -432,9 +423,15 @@ export function OutfitStudio({
       </View>
 
       {picking && (
-        <SlotPicker
-          slot={picking}
-          statusNames={statusNames}
+        <ItemPicker
+          title={picking.name}
+          intro="Choose from your wardrobe. Items in the laundry or lent out are marked."
+          slotId={picking.id}
+          describe={(item) =>
+            item.status === "available"
+              ? undefined
+              : (statusNames.get(item.status) ?? item.status)
+          }
           familyHex={familyHex}
           onClose={() => setPicking(null)}
           onChoose={(item) => {

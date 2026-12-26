@@ -38,9 +38,11 @@ env:
 - scrollUntilVisible:
     element:
       id: "item-brand"
-- tapOn:
-    id: "item-brand"
-- inputText: Plain Co
+- runFlow:
+    file: common/type.yaml
+    env:
+      FIELD: "item-brand"
+      TEXT: "Plain Co"
 # Return closes the keyboard on both phones.
 - pressKey: Enter
 # The form with its details open is long, and each swipe takes seconds on a CI phone.

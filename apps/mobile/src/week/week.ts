@@ -10,6 +10,7 @@ export type Week = components["schemas"]["WeekOut"];
 export type PlanDay = components["schemas"]["PlanDayOut"];
 export type DayChange = components["schemas"]["DayChange"];
 export type NewEvent = components["schemas"]["EventIn"];
+export type Laundry = components["schemas"]["LaundryOut"];
 
 async function ok<T>(
   request: Promise<{ data?: T; error?: unknown }>,
@@ -111,4 +112,29 @@ export const WEEKDAYS = [
 /** The weekday index the API uses: 0 is Monday. */
 export function weekdayOf(iso: string): number {
   return (new Date(`${iso}T00:00:00`).getDay() + 6) % 7;
+}
+
+/** What's in the wash, or worn as often as it goes between washes. */
+export function useLaundry() {
+  return useQuery({
+    queryKey: ["laundry"],
+    queryFn: () => ok(api.GET("/api/v1/laundry")),
+  });
+}
+
+/** Clean again: the plan can use them, and their pages say so. */
+export function useLaundryDone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemIds: string[]) =>
+      ok(api.POST("/api/v1/laundry/done", { body: { item_ids: itemIds } })),
+    onSuccess: async (laundry) => {
+      queryClient.setQueryData(["laundry"], laundry);
+      await Promise.all(
+        [["items"], ["item"], ["plan"]].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
 }
