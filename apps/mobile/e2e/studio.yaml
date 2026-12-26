@@ -1,0 +1,120 @@
+# Build an outfit from the demo's wardrobe: press a piece, let WearWise fill the
+# rest, save it, change it, and remix two pieces.
+appId: dev.wearwise.app.dev
+name: Outfit studio and remix
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: studio
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- scrollUntilVisible:
+    element: "A menswear wardrobe"
+- tapOn: "A menswear wardrobe"
+- extendedWaitUntil:
+    visible: "Suggest outfits"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn: "Outfits(, tab.*)?"
+- extendedWaitUntil:
+    visible: "New outfit"
+    timeout: 20000
+- tapOn: "New outfit"
+- extendedWaitUntil:
+    visible: "Add: .*"
+    timeout: 30000
+- assertVisible: "Start with a top or a one-piece\\."
+# Only pressing: a scripted swipe moves at once, and a piece is picked up by holding it first.
+- tapOn: "Add: .*"
+- extendedWaitUntil:
+    visible: "In the outfit: .*"
+    timeout: 10000
+- takeScreenshot: studio-first-piece
+- scrollUntilVisible:
+    element: "Complete this outfit"
+    centerElement: true
+- assertVisible: "Still needed.*"
+- tapOn: "Complete this outfit"
+- extendedWaitUntil:
+    visible: "Ways to complete it"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Use .*"
+    timeout: 60000
+- tapOn: "Use .*"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Ready to save: .*"
+    timeout: 60000
+- takeScreenshot: studio-complete
+- scrollUntilVisible:
+    element: "Save outfit"
+    timeout: 90000
+- tapOn: "Save outfit"
+- extendedWaitUntil:
+    visible: "Favourite"
+    timeout: 20000
+- runFlow: common/message_gone.yaml
+- scrollUntilVisible:
+    element: "Edit"
+    timeout: 60000
+- tapOn: "Edit"
+- extendedWaitUntil:
+    visible: "Edit outfit"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "outfit-name"
+    timeout: 90000
+    centerElement: true
+- tapOn:
+    id: "outfit-name"
+- inputText: "Studio test"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Save changes"
+    timeout: 90000
+- tapOn: "Save changes"
+- runFlow: common/message_gone.yaml
+- scrollUntilVisible:
+    element: "Studio test"
+    direction: UP
+    timeout: 60000
+- takeScreenshot: studio-edited
+- scrollUntilVisible:
+    element: "Back"
+    direction: UP
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back"
+      THERE: "Remix"
+- tapOn: "Remix"
+- extendedWaitUntil:
+    visible: "Add: .*"
+    timeout: 30000
+- tapOn: "Add: .*"
+- extendedWaitUntil:
+    visible: "Chosen: .*"
+    timeout: 10000
+- tapOn: "Bottom"
+- extendedWaitUntil:
+    notVisible: "Chosen: .*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Add: .*"
+    timeout: 20000
+- tapOn: "Add: .*"
+- scrollUntilVisible:
+    element: ".* from (these )?2 pieces.*"
+    timeout: 60000
+- takeScreenshot: remix
+- stopRecording
