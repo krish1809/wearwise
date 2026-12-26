@@ -1,9 +1,13 @@
-import { receiveShared } from "../src/share/sharedLink";
+import type { Href } from "expo-router";
+
+import { openWhenReady, receiveShared } from "../src/share/opening";
+import shortcuts from "../src/share/shortcuts.json";
 
 /**
- * Sees every address that opens the app. Something shared from another app arrives as
- * wearwise://expo-sharing, which isn't a screen: it's kept until the tabs can open it, so
- * signing in or finishing onboarding first doesn't lose it.
+ * Sees every address that opens the app. Two kinds aren't screens: something shared from
+ * another app (wearwise://expo-sharing) and the icon's shortcuts (wearwise://shortcut/...).
+ * They're kept until the tabs can open them, so signing in or finishing onboarding first
+ * doesn't lose them.
  */
 export function redirectSystemPath({
   path,
@@ -12,8 +16,12 @@ export function redirectSystemPath({
   path: string;
   initial: boolean;
 }): string | null {
-  if (!/^wearwise:\/\/expo-sharing\b/.test(path)) return path;
-  receiveShared();
-  // An open app stays where it is, and the link opens on top.
+  const shortcut = /^wearwise:\/\/shortcut\/([\w-]+)/.exec(path)?.[1];
+  if (shortcut) {
+    const chosen = shortcuts.find(({ id }) => id === shortcut);
+    if (chosen) openWhenReady(chosen.href as Href);
+  } else if (/^wearwise:\/\/expo-sharing\b/.test(path)) receiveShared();
+  else return path;
+  // An open app stays where it is, and the page opens on top.
   return initial ? "/" : null;
 }

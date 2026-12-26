@@ -1,4 +1,4 @@
-# A second link was shared while the app was open (share.sh): it opens on top of the first.
+# A second link was shared while the app was open (from_outside.sh): it opens on top of the first.
 appId: dev.wearwise.app.dev
 name: Share a link into the open app
 ---

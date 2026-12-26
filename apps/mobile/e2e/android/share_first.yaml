@@ -1,4 +1,4 @@
-# A link was shared into the signed-out app (share.sh): it's there once the demo opens.
+# A link was shared into the signed-out app (from_outside.sh): it's there once the demo opens.
 appId: dev.wearwise.app.dev
 name: Share a link into WearWise
 ---

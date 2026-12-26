@@ -85,6 +85,8 @@ const config: ExpoConfig = {
         android: { enabled: true, singleShareMimeTypes: ["text/plain"] },
       },
     ],
+    // The menu from holding the app's icon.
+    "./plugins/withIconShortcuts",
   ],
   experiments: { typedRoutes: true },
 };
