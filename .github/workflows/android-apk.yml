@@ -1,0 +1,66 @@
+# An Android app file (APK) to install on a phone by hand, talking to the live WearWise. For
+# trying the app before it's in the store: it has the development ID, and is signed with the
+# public key every new React Native project comes with, so it's never the store's build.
+# No secrets go in: anyone signed in to GitHub can download it.
+name: Android app file
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Android app file
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      # Phones have ARM chips; the end-to-end build is for the emulator's x86.
+      - name: Release build for phones
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+      - name: Check the file before anyone installs it
+        run: |
+          mkdir out && cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/wearwise.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs out/wearwise.apk
+          "$tools/aapt2" dump badging out/wearwise.apk > badging.txt
+          grep -E "^(package|native-code|minSdkVersion|sdkVersion|targetSdkVersion)" badging.txt
+          grep -q "name='dev.wearwise.app.dev'" badging.txt
+          grep "^native-code" badging.txt | grep -q "arm64-v8a"
+          # The live address is inside, and plain http isn't allowed.
+          unzip -p out/wearwise.apk assets/index.android.bundle > app.bundle
+          grep -aq "https://api.wearwiseweb.me" app.bundle
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml out/wearwise.apk > manifest.txt
+          if grep -i "usesCleartextTraffic.*true" manifest.txt; then exit 1; fi
+          ls -lh out/wearwise.apk && sha256sum out/wearwise.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wearwise-android
+          path: out/wearwise.apk
+          if-no-files-found: error
+          retention-days: 30
