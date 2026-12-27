@@ -31,19 +31,19 @@ appId: dev.wearwise.app.dev
     id: "register-email"
 - inputText: ${EMAIL}
 - runFlow: new_password.yaml
-# On a slow simulator the sheet can come up later still and swallow the typing; then once more.
-- runFlow:
-    when:
-      platform: iOS
-      visible: "Use at least 12 characters\\."
-    file: new_password.yaml
 - runFlow: save_password.yaml
-# On a slow simulator it asks later still, over "Skip all".
+# On a slow simulator both come later still: the strong password sheet, which swallows the typing
+# (then it's typed again), and the question about saving, over "Skip all".
 - repeat:
     times: 3
     while:
       notVisible: "Skip all"
     commands:
+      - runFlow:
+          when:
+            platform: iOS
+            visible: "Use at least 12 characters\\."
+          file: new_password.yaml
       - runFlow: save_password.yaml
 - extendedWaitUntil:
     visible: "Skip all"
