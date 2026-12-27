@@ -2,7 +2,7 @@
 # Opens WearWise from outside, which the other journeys can't do. Two links are shared as another
 # Android app does it: the first starts the app, signed out; the second arrives while it's open.
 # Then the icon's shortcuts: Android has all three, and one opens its page. It also offers the
-# home screen widget.
+# home screen widget. Last, a reminder that's turned on is really waiting in the phone.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 app=dev.wearwise.app.dev
@@ -27,3 +27,7 @@ grep -q "$app/.*TodayProvider" <<< "$widgets" || { echo "Android doesn't have th
 adb shell am force-stop "$app"
 adb shell am start -W -a android.intent.action.VIEW -d wearwise://shortcut/log-wear -n "$app/.MainActivity"
 maestro test "$here/shortcut.yaml" --test-output-dir shortcut
+
+maestro test "$here/../reminders.yaml" --test-output-dir reminders
+alarms="$(adb shell dumpsys alarm)"
+grep -q "expo.modules.notifications.NOTIFICATION_EVENT" <<< "$alarms" || { echo "Android has no reminder waiting"; exit 1; }
