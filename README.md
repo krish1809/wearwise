@@ -4,7 +4,7 @@ Know what to wear, see what your wardrobe is missing, and make every purchase co
 
 WearWise is a personal wardrobe and styling web app. You catalogue what you own, including shoes, accessories, and fragrance. It suggests outfits from those pieces and says why they work, plans your week around the weather and the laundry, and tells you what something would add before you buy it. It is not a store: there is no checkout, and when it points to a product you buy it on the shop's own site.
 
-**Live:** https://wearwise-rouge.vercel.app. Press **Try the demo** for a sample wardrobe of your own, with no sign-up; it's deleted a day later. ([Privacy](https://wearwise-rouge.vercel.app/privacy))
+**Live:** https://wearwiseweb.me. Press **Try the demo** for a sample wardrobe of your own, with no sign-up; it's deleted a day later. ([Privacy](https://wearwiseweb.me/privacy))
 
 <table>
   <tr>
@@ -27,7 +27,7 @@ WearWise is a personal wardrobe and styling web app. You catalogue what you own,
 - **Insights.** What you wear most and least, cost per wear where you've given a price, which pieces go with the most and which are stranded (and what would help), and how many good outfits you have for each occasion and season. A 60-day "wear what you own" challenge, counted from the wear log.
 - **Smart Shopping.** Buy, Consider, or Skip for anything you're thinking of buying, from the outfits it would add and what you already own that's close. Try it on with your own pieces, sleep on it with a reminder, compare candidates, see which staples would add the most, plan a starter wardrobe in stages on a budget, and find real products through shop searches or a pasted link.
 - **Stylist.** A chat that answers from your own items, plans, and shopping list, and changes nothing without your confirmation. Off unless an API key is set.
-- **Your data.** Download everything as a zip, delete your account and every photo at once, and a [privacy page](https://wearwise-rouge.vercel.app/privacy) that says who sees what.
+- **Your data.** Download everything as a zip, delete your account and every photo at once, and a [privacy page](https://wearwiseweb.me/privacy) that says who sees what.
 
 ## How it works
 
@@ -108,7 +108,7 @@ Run `make` to list them all.
 
 ## Security and privacy
 
-Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token signed with Ed25519, and a refresh token that rotates on every use and signs the device out if a replaced one is used again, with only its hash stored. Passwords are hashed with Argon2id. Every change needs a custom header that other sites can't send, and every route that touches a person's data filters by the logged-in person. The web app sends a content security policy and the usual security headers. Uploads are decoded only as JPEG, PNG, or WebP, stripped of location data, and re-encoded. Logins, sign-ups, uploads, and every person's changes are rate-limited. Errors and logs carry a request id but no query strings or IP addresses. Dependencies are audited weekly. What is stored and who sees it: the [privacy page](https://wearwise-rouge.vercel.app/privacy).
+Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token signed with Ed25519, and a refresh token that rotates on every use and signs the device out if a replaced one is used again, with only its hash stored. Passwords are hashed with Argon2id. Every change needs a custom header that other sites can't send, and every route that touches a person's data filters by the logged-in person. The web app sends a content security policy and the usual security headers. Uploads are decoded only as JPEG, PNG, or WebP, stripped of location data, and re-encoded. Logins, sign-ups, uploads, and every person's changes are rate-limited. Errors and logs carry a request id but no query strings or IP addresses. Dependencies are audited weekly. What is stored and who sees it: the [privacy page](https://wearwiseweb.me/privacy).
 
 ## Known limitations
 

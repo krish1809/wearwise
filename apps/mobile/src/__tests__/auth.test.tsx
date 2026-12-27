@@ -316,9 +316,7 @@ test("Google sign-in proves the code is this phone's and signs in", async () => 
   openBrowser.mockImplementation(async (url: string, returnUrl) => {
     const query = new URLSearchParams(url.split("?")[1]);
     expect(
-      url.startsWith(
-        "https://wearwise-rouge.vercel.app/api/v1/auth/google/start?",
-      ),
+      url.startsWith("https://wearwiseweb.me/api/v1/auth/google/start?"),
     ).toBe(true);
     expect(query.get("client")).toBe("app");
     expect(query.get("return")).toBe(returnUrl);

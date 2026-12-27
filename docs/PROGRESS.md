@@ -195,7 +195,7 @@ Live:
 
 | What | Where |
 |---|---|
-| Web app (Vercel) | https://wearwise-rouge.vercel.app |
+| Web app (Vercel) | https://wearwiseweb.me (the old https://wearwise-rouge.vercel.app sends people there; D77) |
 | API (Render, Singapore) | https://api.wearwiseweb.me, also still at https://wearwise-api-kzj4.onrender.com (the website reaches it through `/api/*`; `/docs` shows the API; D74) |
 | Database (Neon, Singapore) | Postgres 18; connection strings live only in Render's environment settings |
 
@@ -401,7 +401,7 @@ Add an entry per slice, newest first.
 
 ### 2026-12-21, M15 slice 8: the phone app's journeys in CI
 
-- Built: "Phone end-to-end" (`.github/workflows/mobile-e2e.yml`) runs a release build of the app on an Android emulator and an iPhone simulator, each against its own API and database on the runner. Six Maestro journeys (`apps/mobile/e2e/`): the demo, a new account, the wardrobe (add, edit, filter), a photo from the gallery, deleting an account, and scrolling through 300 items. Screenshots and videos are kept for 14 days. It runs only when the app, a shared package or the lockfile changes, and isn't a required check.
+- Built: "Phone end-to-end" (`.github/workflows/mobile-e2e.yml`) runs a release build of the app on an Android emulator and an iPhone simulator, each against its own API and database on the runner. Six Maestro journeys (`apps/mobile/e2e/`): the demo, a new account, the wardrobe (add, edit, filter), a photo from the gallery, deleting an account, and scrolling through 300 items. Screenshots and videos are kept for 14 days. It runs only when the app, a shared package or the lockfile changes, and isn't a required check. Since 2026-12-27 it runs on pull requests, or when started by hand, and no longer again on `main` after a merge: Render waits for every check there, so a deploy waited over an hour.
 - Found and fixed: no item or profile photo could be uploaded from a phone. Expo's `fetch` refuses React Native's `{ uri }` form parts, and the tests' stand-in network had accepted them. Uploads now send Expo's `File` (`photoForm` in `src/api/photos.ts`), and a test runs the form through Expo's own code.
 - Review before merging: nothing in the app had to change. The journeys now check more: a colour the wardrobe lacks finds nothing, the filtered item shows, and the saved item shows its photo. Tapping Edit until it worked was hiding the "added" message covering the button; the journey now waits for the message to go, and the overlap is noted to fix.
 - From the failed phone runs: the app did what it should each time, and the journeys were at fault. On Android the test tool doesn't always see a message that's on the screen, so the journeys wait it out and check its effect. On a slow iPhone simulator the "Use Strong Password?" sheet came up after the tap that closes it, and typed letters got mixed up in a hidden password, so signing up waits for the sheet, and a password the form or the API refuses is typed once more. The iPhone job now records what keeps the machine busy. Twice in a row all six iPhone journeys failed because the new simulator, still setting itself up, stopped answering for longer than the test tool's driver waits, and the driver doesn't come back. The simulator now starts before the build, and the journeys run once more only if the tool reports that it lost the simulator.

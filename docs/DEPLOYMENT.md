@@ -96,7 +96,7 @@ See `.env.example` for the full list. Principles:
 ## Request path in production
 
 ```
-browser -> https://<app>.vercel.app/api/v1/...
+browser -> https://wearwiseweb.me/api/v1/...
         -> Next.js rewrite
         -> https://api.wearwiseweb.me/api/v1/...   (Render, through its own address: D74)
 ```
@@ -215,7 +215,7 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 
 - **Variables, on Render only:** `GOOGLE_CLIENT_ID` (not a secret) and `GOOGLE_CLIENT_SECRET` (a secret), from the "WearWise web" client in Google Cloud's console (Google Auth Platform > Clients). Google sign-in is offered only when both are set; with one of them, the API starts with Google off and logs a warning, so adding them one at a time can't stop a deploy. Vercel needs nothing.
 - **Redirect URIs** on the client, matched exactly: `<APP_URL>/api/v1/auth/google/callback` for production and `http://localhost:3000/api/v1/auth/google/callback` for local work. The API builds the same address from `APP_URL`, so changing the site's address means adding the new URI first.
-- **Scopes:** `openid`, `email`, and `profile`, and nothing else. In Testing, only listed test users can sign in, so the consent screen is published ("In production", done 2026-12-17). With only these scopes, publishing needs no Google review, and the 100-user cap doesn't apply. Publishing needs the Branding page filled in: home page, privacy policy link (`/privacy`), the authorized domain (the full `wearwise-rouge.vercel.app`, since `vercel.app` is shared), and a developer contact. No logo, which would need brand verification.
+- **Scopes:** `openid`, `email`, and `profile`, and nothing else. In Testing, only listed test users can sign in, so the consent screen is published ("In production", done 2026-12-17). With only these scopes, publishing needs no Google review, and the 100-user cap doesn't apply. Publishing needs the Branding page filled in: home page, privacy policy link (`/privacy`), the authorized domain (`wearwiseweb.me`), and a developer contact. No logo, which would need brand verification.
 - **Google Cloud console access** needs 2-Step Verification on the Google account (Google's rule since May 2025). The project is `WearWise`.
 - **`DEV_LOGIN_ENABLED`** is for local work and the end-to-end tests. Production refuses to start with it on.
 

@@ -15,7 +15,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     env:
-      E2E_BASE_URL: https://wearwise-rouge.vercel.app
+      E2E_BASE_URL: https://wearwiseweb.me
       API_URL: https://api.wearwiseweb.me
     steps:
       - uses: actions/checkout@v7

@@ -726,3 +726,19 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** sending from the server, for now (above); a repeating "see today's outfit" message without the outfit in it (it would come on days with no plan).
 
 **Revisit if** a message has to reach someone who hasn't opened the app, or the weekly picks should arrive as a notification: that needs the server, and the plan's push tables.
+
+## D77. The website moves to wearwiseweb.me (M18)
+
+**Decided 2026-12-27, by the owner.**
+
+- **Why.** Links that open the phone app need files on a domain we own, and `vercel.app` isn't ours. The domain already carries the API (D74) and the email.
+- **What.** An `A` record for `wearwiseweb.me` at Namecheap points at Vercel, whose certificate is free. `APP_URL`, the live checks, and the phone app's website address use it. Google's client allows both addresses for its way back.
+- **The old address.** `wearwise-rouge.vercel.app` sends every path on to the same one here, so links in old emails and Google sign-in in installed apps still work. It's a 307, which keeps a POST a POST and which browsers don't remember, so the move can be undone. Mail apps' one-click unsubscribe is left out, because RFC 8058 forbids redirecting it: the old address still answers it.
+- **The scheduled jobs** have their own `APP_URL`, a variable in GitHub's production environment, changed with the move.
+- **What people notice.** On the website, everyone signs in once more, because cookies belong to one address. The app renews its sign-in by itself, unless it's open with a token less than 15 minutes old: that token names the old address as its issuer, so the app asks for a sign-in. Demos open on the website can't be reached again; they last a day at most.
+
+**Rejected**
+- **`www` as well:** nothing links to it.
+- **Accepting the old issuer for a while:** more to get wrong in the sign-in code, to save a few people one sign-in.
+
+**Revisit if** the domain isn't renewed (its free year ends about December 2027): put `APP_URL` back and remove the redirect first.

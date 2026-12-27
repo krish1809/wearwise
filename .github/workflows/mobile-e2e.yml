@@ -10,13 +10,7 @@ on:
       - "packages/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/mobile-e2e.yml"
-  push:
-    branches: [main]
-    paths:
-      - "apps/mobile/**"
-      - "packages/**"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/mobile-e2e.yml"
+  # Not again on main after a merge: Render waits for every check there, and this takes over an hour.
   workflow_dispatch:
 
 concurrency:
