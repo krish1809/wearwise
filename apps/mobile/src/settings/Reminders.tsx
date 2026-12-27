@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
-import { AppState, Linking, Switch, View } from "react-native";
+import { AppState, Linking, View } from "react-native";
 
-import { Alert, AppText, Button, Card, Select, toast } from "../components";
+import {
+  Alert,
+  AppText,
+  Button,
+  Card,
+  Select,
+  Switch,
+  toast,
+} from "../components";
 import { askToNotify, mayNotify } from "../reminders/phone";
 import type { Kind } from "../reminders/reminders";
 import {
@@ -112,7 +120,6 @@ export function Reminders() {
                 value={on}
                 onValueChange={(next) => void turn(kind, next)}
                 accessibilityLabel={`${title} reminder`}
-                trackColor={{ true: colors.denim, false: colors.line }}
               />
             </View>
             {on && (

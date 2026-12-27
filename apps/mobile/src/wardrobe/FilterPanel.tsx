@@ -1,9 +1,9 @@
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import { type ReactNode, useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { AppText, FilterChip } from "../components";
+import { AppText, FilterChip, Switch } from "../components";
 import type { ColorFamily, Reference } from "../profile/profile";
 import { useTheme } from "../theme";
 import { type ListFilter, type WardrobeFilters, withToggled } from "./wardrobe";
@@ -109,7 +109,6 @@ export function FilterPanel({ filters, reference, onChange }: Props) {
           accessibilityLabel="Show archived items instead"
           value={filters.archived}
           onValueChange={(archived) => onChange({ ...filters, archived })}
-          trackColor={{ true: colors.denim, false: colors.line }}
         />
       </View>
     </View>
