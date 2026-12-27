@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Opens WearWise from outside, which the other journeys can't do. Two links are shared as another
 # Android app does it: the first starts the app, signed out; the second arrives while it's open.
-# Then the icon's shortcuts: Android has all three, and one opens its page.
+# Then the icon's shortcuts: Android has all three, and one opens its page. It also offers the
+# home screen widget.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 app=dev.wearwise.app.dev
@@ -21,6 +22,8 @@ menu="$(adb shell dumpsys shortcut)"
 for id in add-item today log-wear; do
   grep -q "id=$id\b" <<< "$menu" || { echo "Android doesn't have the $id shortcut"; exit 1; }
 done
+widgets="$(adb shell dumpsys appwidget)"
+grep -q "$app/.*TodayProvider" <<< "$widgets" || { echo "Android doesn't have the widget"; exit 1; }
 adb shell am force-stop "$app"
 adb shell am start -W -a android.intent.action.VIEW -d wearwise://shortcut/log-wear -n "$app/.MainActivity"
 maestro test "$here/shortcut.yaml" --test-output-dir shortcut

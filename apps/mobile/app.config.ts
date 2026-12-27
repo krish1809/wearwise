@@ -87,6 +87,23 @@ const config: ExpoConfig = {
     ],
     // The menu from holding the app's icon.
     "./plugins/withIconShortcuts",
+    // Today's outfit on the home screen. The first has to stay above the second.
+    "./plugins/withWidgetRefresh",
+    [
+      "expo-widgets",
+      {
+        enableAndroid: true,
+        widgets: [
+          {
+            name: "Today",
+            displayName: "Today's outfit",
+            description: "What you've planned to wear today.",
+            ios: { supportedFamilies: ["systemSmall", "systemMedium"] },
+            android: { targetCellWidth: 4, targetCellHeight: 2 },
+          },
+        ],
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 };
