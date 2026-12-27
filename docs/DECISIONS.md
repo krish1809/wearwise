@@ -715,6 +715,18 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 
 **Revisit if** people want to choose a deodorant per outfit after all: move it back to `fragrance` with a migration.
 
+## D76. Reminders are set by the phone, not sent from the server (M18)
+
+**Decided 2026-12-27, with the owner's yes.**
+
+- **Why.** The plan was a job every 15 minutes that finds whose morning has come and sends messages through Expo. That would wake the free database all day and use up its monthly hours, needs a Firebase project for Android, and on iPhone needs Apple's paid account. The app already has the week and the shopping list, so the phone can hold the reminders itself.
+- **What.** Three, each off until turned on in Settings, with a time: the day's planned outfit, "Still want it?" on the day chosen with "Sleep on it", and planning the week on Sundays. No new table, route, or time zone on the profile. iPhone builds leave out Apple's push service (`enableRemoteNotifications: false`).
+- **The limit.** They say what WearWise knew when the app was last opened: a change made on the website shows after that, and the outfit reminders stop about a week after the last visit. Android may show one some minutes late, since the app doesn't ask for exact alarms.
+
+**Rejected:** sending from the server, for now (above); a repeating "see today's outfit" message without the outfit in it (it would come on days with no plan).
+
+**Revisit if** a message has to reach someone who hasn't opened the app, or the weekly picks should arrive as a notification: that needs the server, and the plan's push tables.
+
 ## D77. The website moves to wearwiseweb.me (M18)
 
 **Decided 2026-12-27, by the owner.**

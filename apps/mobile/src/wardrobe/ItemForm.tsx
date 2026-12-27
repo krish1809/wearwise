@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type ApiProblem, problemFrom } from "../api/errors";
@@ -19,6 +19,7 @@ import {
   Fieldset,
   RadioGroup,
   Select,
+  Switch,
   TextField,
   toast,
 } from "../components";
@@ -455,7 +456,6 @@ export function ItemForm({
                 value={showAll}
                 onValueChange={setShowAll}
                 accessibilityLabel="Show all categories"
-                trackColor={{ true: colors.denim, false: colors.line }}
               />
               <AppText>Show all categories</AppText>
             </View>

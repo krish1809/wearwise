@@ -19,6 +19,7 @@ import {
   type SlotInfo,
   Skeleton,
   SwatchStrip,
+  Switch,
   TextField,
   toast,
 } from "../components";
@@ -389,4 +390,25 @@ test("a sample button in the style guide says it is a sample", async () => {
   expect(sonnerToast).toHaveBeenCalledWith(
     "“Edit” is a sample: it does nothing here",
   );
+});
+
+describe("Switch", () => {
+  // Android draws the thumb in its own green when it's given no colour.
+  it.each<[Scheme, string]>([
+    ["light", light["on-ink"]],
+    ["dark", dark["on-ink"]],
+  ])("draws its thumb in our colours in the %s theme", async (scheme, on) => {
+    await renderThemed(
+      <>
+        <Switch accessibilityLabel="On" value />
+        <Switch accessibilityLabel="Off" value={false} />
+      </>,
+      scheme,
+    );
+    expect(screen.getByLabelText("On")).toHaveProp("thumbTintColor", on);
+    expect(screen.getByLabelText("Off")).toHaveProp(
+      "thumbTintColor",
+      light.white,
+    );
+  });
 });

@@ -100,3 +100,32 @@ afterAll(() => {
     .requireActual<typeof import("./src/offline/saved")>("./src/offline/saved")
     .forgetSaved();
 });
+
+// The phone keeps the waiting notifications; tests keep them in memory.
+jest.mock("expo-notifications", () => {
+  const waiting = new Map<string, unknown>();
+  return {
+    AndroidImportance: { DEFAULT: 3 },
+    SchedulableTriggerInputTypes: { DATE: "date", WEEKLY: "weekly" },
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+    requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+    getAllScheduledNotificationsAsync: jest.fn(async () => [
+      ...waiting.values(),
+    ]),
+    scheduleNotificationAsync: jest.fn(
+      async (request: { identifier: string }) => {
+        waiting.set(request.identifier, request);
+        return request.identifier;
+      },
+    ),
+    cancelScheduledNotificationAsync: jest.fn(async (id: string) => {
+      waiting.delete(id);
+    }),
+    cancelAllScheduledNotificationsAsync: jest.fn(async () => waiting.clear()),
+    dismissAllNotificationsAsync: jest.fn(async () => {}),
+    useLastNotificationResponse: jest.fn(() => null),
+    clearLastNotificationResponse: jest.fn(),
+  };
+});

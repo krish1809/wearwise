@@ -19,5 +19,6 @@ export { type RadioOption, RadioGroup } from "./RadioGroup";
 export { Select, type SelectOption } from "./Select";
 export { SheetContent } from "./SheetContent";
 export { Skeleton } from "./Skeleton";
+export { Switch } from "./Switch";
 export { TextField, type TextFieldHandle } from "./TextField";
 export { toast, Toaster } from "./Toaster";

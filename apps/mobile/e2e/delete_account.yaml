@@ -24,6 +24,13 @@ env:
 - tapOn:
     id: "delete-confirm"
 - inputText: ${EMAIL}
+# On a slow simulator the letters land after the typing step ends, and Return does nothing until
+# the whole email is there.
+- extendedWaitUntil:
+    visible:
+      id: "delete-confirm"
+      text: ${EMAIL}
+    timeout: 20000
 - takeScreenshot: delete-account-confirm
 # Return in the field confirms, as the button below the keyboard does.
 - pressKey: Enter

@@ -85,6 +85,16 @@ const config: ExpoConfig = {
         android: { enabled: true, singleShareMimeTypes: ["text/plain"] },
       },
     ],
+    // Reminders the phone shows itself. Nothing is sent from a server, so iPhone builds don't ask
+    // for Apple's push service, which needs a paid account.
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/android-icon-monochrome.png",
+        color: "#2B3F8F",
+        enableRemoteNotifications: false,
+      },
+    ],
     // The menu from holding the app's icon.
     "./plugins/withIconShortcuts",
     // Today's outfit on the home screen. The first has to stay above the second.

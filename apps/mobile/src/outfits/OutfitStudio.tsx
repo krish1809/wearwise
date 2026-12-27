@@ -1,7 +1,7 @@
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import Plus from "lucide-react-native/icons/plus";
 import { type ReactNode, useRef, useState } from "react";
-import { KeyboardAvoidingView, ScrollView, Switch, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,6 +17,7 @@ import {
   OutfitBoard,
   Select,
   SwatchStrip,
+  Switch,
   TextField,
 } from "../components";
 import { type Box, inside, screenBox, type ViewHandle } from "../lib/measure";
@@ -389,7 +390,6 @@ export function OutfitStudio({
                   value={favorite}
                   onValueChange={setFavorite}
                   accessibilityLabel="Favourite"
-                  trackColor={{ true: colors.denim, false: colors.line }}
                 />
                 <AppText>Favourite</AppText>
               </View>

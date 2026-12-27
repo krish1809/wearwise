@@ -25,6 +25,7 @@ import { BrandNotes } from "../../src/settings/BrandNotes";
 import { NameForm } from "../../src/settings/NameForm";
 import { DeleteAccount } from "../../src/settings/DeleteAccount";
 import { ProfilePhoto } from "../../src/settings/ProfilePhoto";
+import { Reminders } from "../../src/settings/Reminders";
 import { SectionCard } from "../../src/settings/SectionCard";
 import { SignedInDevices } from "../../src/settings/SignedInDevices";
 import { SignInMethods } from "../../src/settings/SignInMethods";
@@ -219,6 +220,7 @@ function AccountTab({ user }: { user: User }) {
         </View>
       </Card>
 
+      <Reminders />
       <WeeklyEmail isDemo={user.is_demo} />
       {!user.is_demo && <SignInMethods />}
       <SignedInDevices />

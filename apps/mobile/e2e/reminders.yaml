@@ -1,0 +1,36 @@
+# Turn a reminder on in Settings: the phone is asked, and its time shows.
+appId: dev.wearwise.app.dev
+name: Reminders
+---
+- runFlow:
+    when:
+      platform: iOS
+    # iOS keeps the Keychain through clearState, and with it the last journey's sign-in.
+    commands:
+      - clearKeychain
+- launchApp:
+    clearState: true
+- startRecording: reminders
+- extendedWaitUntil:
+    visible: "Know what to wear\\."
+    # A busy simulator has taken 40 seconds to open the app.
+    timeout: 90000
+- runFlow: common/demo_start.yaml
+- runFlow: common/account_tab.yaml
+- scrollUntilVisible:
+    element: "Plan your week reminder"
+    timeout: 60000
+    centerElement: true
+- assertNotVisible: "Time for .*"
+- takeScreenshot: reminders-off
+- tapOn: "Plan your week reminder"
+# The phone's own question, unless the test tool has already allowed it.
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Time for Plan your week: 6:00 pm"
+    timeout: 20000
+- assertNotVisible: "This phone isn't letting WearWise.*"
+- takeScreenshot: reminders-on
+- stopRecording

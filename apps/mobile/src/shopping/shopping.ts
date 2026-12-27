@@ -49,9 +49,10 @@ async function ok<T>(
   throw new ApiRequestError(readApiError(error));
 }
 
-export function useCandidates() {
+export function useCandidates(enabled = true) {
   return useQuery({
     queryKey: candidatesQueryKey,
+    enabled,
     queryFn: () => ok(api.GET("/api/v1/candidates")),
   });
 }

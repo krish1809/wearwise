@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
 import { router, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -11,6 +12,7 @@ import { Text } from "react-native";
 
 import TabsLayout from "../../app/(tabs)/_layout";
 import { redirectSystemPath } from "../../app/+native-intent";
+import { queryClient } from "../api/query";
 import { AuthGate } from "../auth/AuthGate";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
@@ -38,9 +40,11 @@ function share(value: string, initial: boolean) {
 function Layout() {
   return (
     <ThemeProvider initialPreference="light">
-      <AuthProvider>
-        <AuthGate />
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AuthGate />
+        </AuthProvider>
+      </QueryClientProvider>
     </ThemeProvider>
   );
 }

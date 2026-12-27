@@ -5,6 +5,7 @@ import House from "lucide-react-native/icons/house";
 import Layers from "lucide-react-native/icons/layers";
 import Shirt from "lucide-react-native/icons/shirt";
 
+import { useReminders } from "../../src/reminders/useReminders";
 import { useOpenWaiting } from "../../src/share/opening";
 import { useTheme } from "../../src/theme";
 
@@ -14,6 +15,7 @@ import { useTheme } from "../../src/theme";
  */
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
+  useReminders();
   useOpenWaiting();
   return (
     <Tabs
