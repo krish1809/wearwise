@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  SITE_URL: https://wearwise-rouge.vercel.app
+  SITE_URL: https://wearwiseweb.me
   API_URL: https://api.wearwiseweb.me
 
 jobs:
@@ -96,3 +96,9 @@ jobs:
             echo "$path: $code"
             [ "$code" = "200" ] || { echo "::error::$SITE_URL$path answered $code."; exit 1; }
           done
+
+      - name: The old address leads to the new one
+        run: |
+          to=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 30 "https://wearwise-rouge.vercel.app/privacy?from=smoke")
+          echo "$to"
+          [ "$to" = "307 $SITE_URL/privacy?from=smoke" ] || { echo "::error::The old address doesn't lead to $SITE_URL."; exit 1; }

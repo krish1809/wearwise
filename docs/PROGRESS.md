@@ -195,7 +195,7 @@ Live:
 
 | What | Where |
 |---|---|
-| Web app (Vercel) | https://wearwise-rouge.vercel.app |
+| Web app (Vercel) | https://wearwiseweb.me (the old https://wearwise-rouge.vercel.app sends people there; D77) |
 | API (Render, Singapore) | https://api.wearwiseweb.me, also still at https://wearwise-api-kzj4.onrender.com (the website reaches it through `/api/*`; `/docs` shows the API; D74) |
 | Database (Neon, Singapore) | Postgres 18; connection strings live only in Render's environment settings |
 

@@ -14,7 +14,7 @@ export const API_URL = (
  * a new password from the emailed link, open there.
  */
 export const WEB_URL = (
-  process.env.EXPO_PUBLIC_WEB_URL || "https://wearwise-rouge.vercel.app"
+  process.env.EXPO_PUBLIC_WEB_URL || "https://wearwiseweb.me"
 ).replace(/\/+$/, "");
 
 /** This app's version, from app.config.ts, compared with the API's minimum (D72). */
