@@ -68,6 +68,21 @@ const nextConfig: NextConfig = {
       { source: "/confirm-email", headers: noReferrer },
     ];
   },
+  // The site's address until D77. Links in old emails and installed apps still use it, so every
+  // path goes on to the same one here; the browser keeps what follows a #, such as a token.
+  // Except mail apps' one-click unsubscribe, which must not be redirected (RFC 8058): the old
+  // address still answers that itself.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/v1/email/unsubscribe/one-click$).*)",
+        has: [{ type: "host", value: "wearwise-rouge.vercel.app" }],
+        destination: "https://wearwiseweb.me/:path",
+        // 307, which browsers don't remember, so the move can be undone.
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {
