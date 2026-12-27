@@ -19,8 +19,10 @@ env:
 - scrollUntilVisible:
     element: "Choose a category|Category: not chosen"
 - tapOn: "Choose a category|Category: not chosen"
-- scrollUntilVisible:
-    element: "T-shirt"
+# The first in the list. A busy simulator can take seconds to open it, and a swipe goes past it.
+- extendedWaitUntil:
+    visible: "T-shirt"
+    timeout: 60000
 - tapOn: "T-shirt"
 - takeScreenshot: wardrobe-form
 - scrollUntilVisible:

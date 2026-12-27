@@ -72,14 +72,13 @@ name: Suggestions and saved outfits
     element: "Back to Home"
     direction: UP
     timeout: 60000
-# A tap while the screen is still settling can be lost, so both taps repeat until they work.
-- repeat:
-    times: 5
-    while:
-      visible: "Back to Home"
-    commands:
-      - tapOn: "Back to Home"
-      - waitForAnimationToEnd
+# The tab bar shows on Home, not on the suggestions.
+- runFlow:
+    file: common/back.yaml
+    env:
+      BACK: "Back to Home"
+      THERE: "Outfits(, tab.*)?"
+# A tap while the screen is still settling can be lost, so tap until it opens.
 - repeat:
     times: 5
     while:

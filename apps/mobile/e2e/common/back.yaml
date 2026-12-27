@@ -1,5 +1,5 @@
 # Presses the link named ${BACK} until ${THERE} shows. On an iPhone a link that's half scrolled
-# away still counts as visible, and the tap lands on the clock, which scrolls to the top.
+# away still counts as visible, and the tap misses it; then pull the page down to its top first.
 appId: dev.wearwise.app.dev
 ---
 - repeat:
@@ -11,6 +11,13 @@ appId: dev.wearwise.app.dev
           text: "${BACK}"
           optional: true
       - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible: "${THERE}"
+          commands:
+            - swipe:
+                direction: DOWN
+            - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "${THERE}"
     timeout: 20000
