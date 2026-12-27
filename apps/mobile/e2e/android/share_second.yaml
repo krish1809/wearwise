@@ -1,0 +1,11 @@
+# A second link was shared while the app was open (share.sh): it opens on top of the first.
+appId: dev.wearwise.app.dev
+name: Share a link into the open app
+---
+- extendedWaitUntil:
+    visible: "https://shop.example.com/p/2"
+    timeout: 30000
+- tapOn: "Back to Shopping"
+- extendedWaitUntil:
+    visible: "https://shop.example.com/p/1"
+    timeout: 30000

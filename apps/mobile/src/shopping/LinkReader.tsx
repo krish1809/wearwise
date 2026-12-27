@@ -10,13 +10,15 @@ const NOT_A_LINK = "Paste a link that starts with https://.";
 
 /** Paste a product link; the page's own preview data fills the form, to be checked. */
 export function LinkReader({
+  initialUrl = "",
   onRead,
 }: {
+  initialUrl?: string;
   onRead: (preview: LinkPreview) => void;
 }) {
   const { space } = useTheme();
   const previewLink = usePreviewLink();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl);
   const [error, setError] = useState<string | undefined>();
   const [result, setResult] = useState<LinkPreview | null>(null);
 

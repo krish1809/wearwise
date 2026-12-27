@@ -1,4 +1,4 @@
-import { useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -15,6 +15,8 @@ import { ItemFormData } from "../../src/wardrobe/ItemFormData";
 /** Something the person is thinking of buying, as the website's /shopping/new. */
 export default function NewCandidateScreen() {
   const router = useRouter();
+  // Shared from another app.
+  const { link } = useLocalSearchParams<{ link?: string }>();
   const navigation = useNavigation();
   const create = useCreateCandidate();
   const [preview, setPreview] = useState<LinkPreview>();
@@ -46,7 +48,7 @@ export default function NewCandidateScreen() {
                   A colour and a category are enough to see what it would add.
                 </AppText>
               </View>
-              <LinkReader onRead={setPreview} />
+              <LinkReader initialUrl={link} onRead={setPreview} />
             </>
           }
           onSubmit={async (body) => {

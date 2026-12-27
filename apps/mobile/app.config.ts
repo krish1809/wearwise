@@ -74,6 +74,17 @@ const config: ExpoConfig = {
         microphonePermission: false,
       },
     ],
+    // WearWise in other apps' share sheets, for a product's link ("Should I buy this?").
+    [
+      "expo-sharing",
+      {
+        ios: {
+          enabled: true,
+          activationRule: { supportsWebUrlWithMaxCount: 1, supportsText: true },
+        },
+        android: { enabled: true, singleShareMimeTypes: ["text/plain"] },
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 };
