@@ -1,0 +1,5 @@
+[
+  { "id": "add-item", "label": "Add an item", "href": "/item/new" },
+  { "id": "today", "label": "Today's outfit", "href": "/" },
+  { "id": "log-wear", "label": "Log what I wore", "href": "/worn/new" }
+]

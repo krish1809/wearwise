@@ -1,16 +1,22 @@
 import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { toast } from "../components";
 
-// What another app shared, until someone signed in can be shown it.
-let waiting: { link: string | null } | null = null;
+// What the app was opened for (a shared link, an icon shortcut), until someone signed in can be
+// shown it.
+type Waiting = { href: Href } | "no-link";
+let waiting: Waiting | null = null;
 const listeners = new Set<() => void>();
 
-function setWaiting(next: typeof waiting) {
+function setWaiting(next: Waiting | null) {
   waiting = next;
   listeners.forEach((listener) => listener());
+}
+
+export function openWhenReady(href: Href): void {
+  setWaiting({ href });
 }
 
 /** The first web link in shared text: shops often share a product's name along with its link. */
@@ -30,16 +36,18 @@ export function receiveShared(): void {
     if (shared.length === 0) return;
     // Handled once: opening the app again later mustn't bring it back.
     clearSharedPayloads();
-    setWaiting({ link: linkIn(shared.map(({ value }) => value).join("\n")) });
+    const link = linkIn(shared.map(({ value }) => value).join("\n"));
+    if (link) openWhenReady({ pathname: "/shopping/new", params: { link } });
+    else setWaiting("no-link");
   } catch {
-    setWaiting({ link: null });
+    setWaiting("no-link");
   }
 }
 
-/** Opens "Should I buy this?" with the shared link. For the tabs, which only the signed-in see. */
-export function useOpenSharedLink(): void {
+/** Opens what the app was opened for. For the tabs, which only the signed-in see. */
+export function useOpenWaiting(): void {
   const router = useRouter();
-  const shared = useSyncExternalStore(
+  const next = useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -47,16 +55,14 @@ export function useOpenSharedLink(): void {
     () => waiting,
   );
   useEffect(() => {
-    if (!shared) return;
+    if (!next) return;
     setWaiting(null);
-    if (shared.link)
-      router.push({
-        pathname: "/shopping/new",
-        params: { link: shared.link },
-      });
-    else
+    if (next === "no-link")
       toast.error(
         "No link came with that. Share a product's page, or paste its link in Shopping.",
       );
-  }, [shared, router]);
+    // Home is already there, under everything else.
+    else if (next.href === "/") router.dismissTo("/");
+    else router.push(next.href);
+  }, [next, router]);
 }

@@ -135,7 +135,7 @@ jobs:
             adb shell input keyevent KEYCODE_HOME && sleep 20
             adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out" && maestro test "$GITHUB_WORKSPACE/apps/mobile/e2e" --format junit --output report.xml --test-output-dir . || (adb logcat -d -s ReactNativeJS:V ReactNative:V AndroidRuntime:E > logcat.txt; exit 1)
-            bash "$GITHUB_WORKSPACE/apps/mobile/e2e/android/share.sh" "$RUNNER_TEMP/out/share"
+            bash "$GITHUB_WORKSPACE/apps/mobile/e2e/android/from_outside.sh" "$RUNNER_TEMP/out/from-outside"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

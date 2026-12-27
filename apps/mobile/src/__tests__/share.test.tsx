@@ -16,7 +16,7 @@ import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { refreshStore } from "../auth/refreshStore";
 import { resetSession, startSession } from "../auth/session";
 import { toast } from "../components";
-import { linkIn } from "../share/sharedLink";
+import { linkIn } from "../share/opening";
 import { ThemeProvider } from "../theme";
 
 jest.mock("expo-sharing", () => ({
@@ -73,9 +73,11 @@ const routes = {
   "(tabs)/index": () => <Text>Home screen</Text>,
   "(tabs)/wardrobe": blank,
   "(tabs)/outfits": blank,
-  "(tabs)/week": blank,
+  "(tabs)/week": () => <Text>Week screen</Text>,
   "(tabs)/settings": blank,
   "item/[id]": () => <Text>Item screen</Text>,
+  "item/new": () => <Text>Add item screen</Text>,
+  "worn/new": () => <Text>Log wear screen</Text>,
   "shopping/new": ShoppingNew,
   onboarding: OnboardingStandIn,
   welcome: () => <Text>Welcome screen</Text>,
@@ -193,4 +195,41 @@ test("text with no link says so, and opens nothing", async () => {
     ),
   );
   expect(app.getPathname()).toBe("/");
+});
+
+const choose = (id: string, initial: boolean) =>
+  redirectSystemPath({ path: `wearwise://shortcut/${id}`, initial });
+
+test.each([
+  ["add-item", "Add item screen"],
+  ["log-wear", "Log wear screen"],
+  ["today", "Home screen"],
+])("the icon's %s shortcut starts the app on its page", async (id, page) => {
+  await signedIn();
+  expect(choose(id, true)).toBe("/");
+  await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText(page)).toBeOnTheScreen();
+});
+
+test("the shortcuts work while the app is open, and Today's outfit goes back to Home", async () => {
+  await signedIn();
+  const app = await renderRouter(routes, { initialUrl: "/week" });
+  expect(await screen.findByText("Week screen")).toBeOnTheScreen();
+
+  await act(() => {
+    expect(choose("add-item", false)).toBeNull();
+  });
+  expect(await screen.findByText("Add item screen")).toBeOnTheScreen();
+
+  await act(() => {
+    choose("today", false);
+  });
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+  expect(app.getPathname()).toBe("/");
+  expect(screen.queryByText("Add item screen")).toBeNull();
+});
+
+test("a shortcut this version doesn't know just opens the app", () => {
+  expect(choose("something-newer", true)).toBe("/");
+  expect(choose("something-newer", false)).toBeNull();
 });

@@ -6,7 +6,7 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 - **Last updated:** 2026-12-27
 - **Current milestone:** M18, what only phones can do. M14 (the monorepo and an API for apps), M15 (the core on phones) and M16 (outfits and planning, finished with #55) are done, apart from M15's day on the phone. M17 (shopping, insights, the style guide and the stylist) is built, in #57. M13 stays open for the hand checks (below).
-- **Current slice:** M18, the app without a connection, in #58, then links shared from other apps into "Should I buy this?". Next in M18: icon shortcuts, the widget, push notifications, and links that open the app (which need the domain).
+- **Current slice:** M18, the app without a connection, in #58, then links shared from other apps into "Should I buy this?" in #59, and the icon's shortcuts. Next in M18: the widget, push notifications, and links that open the app (which need the domain).
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.

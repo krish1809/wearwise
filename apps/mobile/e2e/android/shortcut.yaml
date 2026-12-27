@@ -1,0 +1,8 @@
+# "Log what I wore" was chosen from the icon's menu while the app was closed (from_outside.sh).
+appId: dev.wearwise.app.dev
+name: Open a page from the app's icon
+---
+- extendedWaitUntil:
+    visible: "Log what you wore"
+    timeout: 90000
+- takeScreenshot: icon-shortcut
