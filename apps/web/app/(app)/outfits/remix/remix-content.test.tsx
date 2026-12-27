@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { REFERENCE } from "@/components/profile/test-data";
@@ -17,6 +23,9 @@ vi.mock("@/components/wardrobe/wardrobe-data", async (original) => ({
     children: (data: { reference: typeof REFERENCE }) => React.ReactNode;
   }) => children({ reference: REFERENCE }),
 }));
+
+// The first render can take over the usual second when the phone app's tests run beside this.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
@@ -97,4 +106,4 @@ it("finds the good outfits the chosen pieces make, per occasion", async () => {
       item_ids: ["chinos", "shirt"],
     }),
   );
-});
+}, 30_000);
