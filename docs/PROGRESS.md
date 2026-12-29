@@ -4,11 +4,11 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-29
-- **Current milestone:** M18, what only phones can do, is built and merged except for links that open the app. M14 to M17 are done, apart from M15's day on the phone. M13 stays open for the hand checks (below).
+- **Last updated:** 2026-12-30
+- **Current milestone:** M19, the store release. M18, what only phones can do, is built, except for links that open the app, which moved to M19. M14 to M17 are done, apart from M15's day on the phone. M13 stays open for the hand checks (below).
 - **M18 so far:** the app without a connection (#58), links shared from other apps into "Should I buy this?" (#59), the icon's shortcuts (#60), the home screen widget (#61), reminders set by the phone (#63, D76), and the website on wearwiseweb.me (#64, D77). Every phone journey passed on Android and iPhone in CI. The widget and an arriving reminder haven't been tried on a real phone yet.
 - **From trying the app (2026-12-29):** someone in the demo couldn't find how to log out: it was at the bottom of Settings' last section. Home now has "Leave the demo", and Log out is under the Settings heading, above the sections.
-- **Next:** M19, the store release. The app's permanent ID is `me.wearwiseweb.app` (the owner's yes, 2026-12-29). Links that open the app are part of M19, because they need the app's own signing key.
+- **M19 so far:** store builds have the permanent ID, `me.wearwiseweb.app` (D78). Next: the icon and splash, the store material, Android's signing key, and links that open the app, which need that key. The store accounts, which cost money, come after those.
 - **The live server:** pings keep it awake by day, but they can't wake it, so a second job restarts it at 6:55 each morning, first on 30 December (D61). Check that first morning.
 - **Known package warnings (2026-12-29):** the weekly dependency audit fails on `orjson` 3.12.0 and `pillow` 13.0.0. No fixed release of either is out. The live app doesn't reach the faults: it never uses Pillow's ImageMath, and `orjson` only comes in with the agent packages. The website's half of the audit has 27 more, all in the phone app's packages and build tools, none in the website.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.

@@ -1,0 +1,42 @@
+import type { ExpoConfig } from "expo/config";
+
+/** The app's settings, as a build with this environment reads them. */
+function configFor(env: Record<string, string>): ExpoConfig {
+  const before = process.env;
+  process.env = { ...before, STORE: undefined, E2E: undefined, ...env };
+  try {
+    let config: ExpoConfig | undefined;
+    jest.isolateModules(() => {
+      config = (
+        jest.requireActual("../../app.config") as { default: ExpoConfig }
+      ).default;
+    });
+    return config!;
+  } finally {
+    process.env = before;
+  }
+}
+
+const ids = (config: ExpoConfig) => [
+  config.android?.package,
+  config.ios?.bundleIdentifier,
+];
+
+test("only a store build has the permanent ID", () => {
+  expect(ids(configFor({ STORE: "1" }))).toEqual([
+    "me.wearwiseweb.app",
+    "me.wearwiseweb.app",
+  ]);
+  expect(ids(configFor({}))).toEqual([
+    "dev.wearwise.app.dev",
+    "dev.wearwise.app.dev",
+  ]);
+  expect(ids(configFor({ E2E: "1" }))).toEqual([
+    "dev.wearwise.app.dev",
+    "dev.wearwise.app.dev",
+  ]);
+});
+
+test("the build that allows plain http can't be a store build", () => {
+  expect(() => configFor({ STORE: "1", E2E: "1" })).toThrow(/store build/);
+});

@@ -121,7 +121,7 @@ export default function SettingsScreen() {
         <AppText variant="heading" accessibilityRole="header">
           Settings
         </AppText>
-        {/* Above the sections, so it's never a scroll away. */}
+        {/* Above the sections, so it shows whichever one is open. */}
         <View
           style={{
             flexDirection: "row",
@@ -133,7 +133,7 @@ export default function SettingsScreen() {
         >
           <AppText variant="small" color="ink-soft" style={{ flexShrink: 1 }}>
             {state.user.is_demo
-              ? "You're using the demo."
+              ? "You're using the demo. Logging out closes it for good."
               : `Logged in as ${state.user.email}`}
           </AppText>
           <LogOutButton label="Log out" />

@@ -748,3 +748,16 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 - **Accepting the old issuer for a while:** more to get wrong in the sign-in code, to save a few people one sign-in.
 
 **Revisit if** the domain isn't renewed (its free year ends about December 2027): put `APP_URL` back and remove the redirect first.
+
+## D78. The app's permanent ID is me.wearwiseweb.app (M19)
+
+**Decided 2026-12-29, by the owner.**
+
+- **Why.** Both stores know an app by its ID, and it can never change after the first release. By custom it's a domain the owner holds, written backwards: `wearwiseweb.me` (D77).
+- **What.** Store builds (`STORE=1`, set in `eas.json`'s production profile) are `me.wearwiseweb.app` on Android and iPhone. Every other build, by hand or in CI, stays `dev.wearwise.app.dev`.
+- **Why two.** A hand-installed build is signed with a public key, so it must never pass for the store's app. With an ID of its own it also sits beside the store's app on one phone, instead of blocking it.
+- **What people notice.** Someone moving from a hand-installed build to the store's logs in once more, then removes the old one. While both are installed they share the `wearwise://` address, so Android may ask which one should finish a Google sign-in.
+
+**Rejected:** `me.wearwise.app`, the plan's example: `wearwise.me` isn't ours. One ID for every build: a phone with a hand-installed build would refuse the store's, because their keys differ.
+
+**Revisit if:** it can't be, once released. If the domain isn't renewed, the ID still works.
