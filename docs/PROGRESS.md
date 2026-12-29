@@ -4,9 +4,12 @@ The running state of the project, updated at the end of every slice. Keep it sho
 
 ## Now
 
-- **Last updated:** 2026-12-27
-- **Current milestone:** M18, what only phones can do. M14 (the monorepo and an API for apps), M15 (the core on phones) and M16 (outfits and planning, finished with #55) are done, apart from M15's day on the phone. M17 (shopping, insights, the style guide and the stylist) is built, in #57. M13 stays open for the hand checks (below).
-- **Current slice:** M18, the app without a connection, in #58, then links shared from other apps into "Should I buy this?" in #59, the icon's shortcuts in #60, the home screen widget in #61, and reminders set by the phone. Next in M18: links that open the app (which need the website on the domain).
+- **Last updated:** 2026-12-29
+- **Current milestone:** M18, what only phones can do, is built and merged except for links that open the app. M14 to M17 are done, apart from M15's day on the phone. M13 stays open for the hand checks (below).
+- **M18 so far:** the app without a connection (#58), links shared from other apps into "Should I buy this?" (#59), the icon's shortcuts (#60), the home screen widget (#61), reminders set by the phone (#63, D76), and the website on wearwiseweb.me (#64, D77). Every phone journey passed on Android and iPhone in CI. The widget and an arriving reminder haven't been tried on a real phone yet.
+- **Next:** the owner chooses the app's permanent ID, then M19, the store release. Links that open the app are proposed for M19, because they need the app's own signing key.
+- **The live server:** pings keep it awake by day, but they can't wake it, so a second job restarts it at 6:55 each morning, first on 30 December (D61). Check that first morning.
+- **Known package warnings (2026-12-29):** the weekly dependency audit fails on `orjson` 3.12.0 and `pillow` 13.0.0. No fixed release of either is out. The live app doesn't reach the faults: it never uses Pillow's ImageMath, and `orjson` only comes in with the agent packages. The website's half of the audit has 27 more, all in the phone app's packages and build tools, none in the website.
 - **Your answers (2026-12-10):** every M13 decision as recommended: a free domain from the GitHub Student Developer Pack, with the site moving to it; an identities table for Google; a table of its own for the profile photo, and no photo for demo accounts; security events in the existing error log; a ruleset on `main` with auto-merge; and fixes for the two problems the quiet-server check found.
 - **Next action (owner):**
   1. For email to every inbox: claim the free domain, verify it in Resend (its DNS records, then DMARC), and remove the `EMAIL_ALLOWLIST` secret from GitHub's production environment.

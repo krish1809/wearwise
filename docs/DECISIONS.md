@@ -577,11 +577,17 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 - **Checks wake it directly too.** The smoke test and the daily end-to-end run call Render first, then check through the site.
 
 **Rejected:**
-- A pinger to keep the server awake: it would use up the free hours of the server and the database (see Cold starts in `DEPLOYMENT.md`).
+- A pinger around the clock: it would use up the free hours of the server and the database.
 - Retrying in TanStack Query only: it retries each query on its own and gives up after a few seconds, and doesn't cover form posts.
 - A paid instance: against the free-only rule.
 
-**Revisit if:** the backend moves to a host or plan that doesn't sleep; then the direct wake-up and its CSP entry can go.
+**Changed 2026-12-27, with the owner's yes: pings by day.** Render had started refusing to wake the server at all, sometimes for hours, so waiting and retrying wasn't enough.
+
+- **What.** A free cron-job.org job asks for `/docs` every 10 minutes from 7:00 to 22:50, India time. `/docs` opens no database connection, so the database's free hours are safe, and the server's come to about 496 of 750 a month. Two other free services in the workspace were paused to make room.
+- **What it does.** On 27 December, from 22:06 to 22:49, the pings were the server's only visitors and it stayed up.
+- **What it doesn't do.** It can't wake a server that is already asleep. On 29 December it refused every ping from 7:00 with a 503, until cron-job.org switched the job off after the 26th, at 11:10. It was still asleep at 15:29, and refused all six of the daily check's tries over 25 minutes. A redeploy does start it, so a second job calls Render's deploy hook at 6:55 each morning, from 30 December (`DEPLOYMENT.md`, Cold starts).
+
+**Revisit if:** the backend moves to a host or plan that doesn't sleep; then the pings, the direct wake-up, and its CSP entry can go.
 
 ## D62. Signed access tokens and rotating refresh tokens replace the session table (M13)
 
