@@ -15,6 +15,10 @@ const E2E = process.env.E2E === "1";
 if (STORE && E2E) {
   throw new Error("A store build can't be an end-to-end build (plain http).");
 }
+// The project on Expo's servers (not a secret). EXPO_GO=1 publishes an update for Expo Go, which
+// opens whatever was made for its own Expo SDK; no other build asks for updates.
+const PROJECT_ID = "204c998c-6875-4eb8-9229-c69135eafe11";
+const EXPO_GO = process.env.EXPO_GO === "1";
 const APP_ID = STORE ? "me.wearwiseweb.app" : "dev.wearwise.app.dev";
 
 // The end-to-end tests (E2E=1, CI only) build a release app that talks to an API on the
@@ -56,7 +60,9 @@ const config: ExpoConfig = {
     },
   },
   // An over-the-air update only reaches builds whose native code it matches.
-  runtimeVersion: { policy: "fingerprint" },
+  runtimeVersion: { policy: EXPO_GO ? "sdkVersion" : "fingerprint" },
+  ...(EXPO_GO && { updates: { url: `https://u.expo.dev/${PROJECT_ID}` } }),
+  extra: { eas: { projectId: PROJECT_ID } },
   plugins: [
     "expo-router",
     // The splash screen is the page colour of each theme, so opening the app doesn't flash.

@@ -29,6 +29,7 @@ import {
   savedUser,
 } from "../offline/saved";
 import { thisDevice } from "./device";
+import { googleReturn } from "./googleReturn";
 import { challengeFor, makeVerifier } from "./pkce";
 import { refreshStore } from "./refreshStore";
 import {
@@ -96,9 +97,7 @@ const STORAGE_ERROR =
 const offline = (): Result =>
   failed({ code: "network", message: NETWORK_ERROR, fields: {} });
 
-// Where Google hands the app its one-time code (D71). `wearwise://auth/google` in a build of
-// the app; Expo Go's own address while developing.
-const GOOGLE_RETURN = Linking.createURL("auth/google");
+const GOOGLE_RETURN = googleReturn();
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "checking" });

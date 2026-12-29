@@ -232,7 +232,14 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
 ## The phone apps (M14)
 
 - **Calls go straight to Render**, not through Vercel: an app has no cookies to keep first-party, and sends its access token in the `Authorization` header (D70).
-- **Google in the apps** uses the website's Google client and redirect URI, so Google Cloud needs nothing new. `APP_RETURN_URLS` (default `wearwise://auth/google`) lists where the callback may hand an app its one-time code; setting it empty switches Google off for the apps at once, without touching the website.
+- **Expo Go (the owner's iPhone, D79).** Publish from `apps/mobile`, signed in to Expo as the project's owner:
+
+  ```sh
+  EXPO_GO=1 npx eas-cli@28.5.0 update --channel expo-go --platform ios --environment production --message "What changed"
+  ```
+
+  It opens at `exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11?channel-name=expo-go&runtime-version=exposdk%3A58.0.0`, the same for every update. A Shortcut opens "Should I buy this?" at `exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11/--/shopping/new?channel-name=expo-go&runtime-version=exposdk%3A58.0.0&link=` followed by the product's address, URL-encoded. After an Expo SDK upgrade, change the version in both.
+- **Google in the apps** uses the website's Google client and redirect URI, so Google Cloud needs nothing new. `APP_RETURN_URLS` lists where the callback may hand an app its one-time code (by default `wearwise://auth/google`, and WearWise's own project in Expo Go, D79); setting it empty switches Google off for the apps at once, without touching the website.
 - **What the apps read first** (`GET /api/v1/app/config`) comes from Render settings, all optional: `APP_MIN_VERSION_ANDROID`, `APP_MIN_VERSION_IOS`, `APP_LATEST_VERSION_ANDROID`, `APP_LATEST_VERSION_IOS` (like `1.4.0`), `APP_STORE_URL_ANDROID`, `APP_STORE_URL_IOS` (https, once the apps are in the stores), and `APP_MESSAGE` (up to 300 characters). A malformed value stops the start, and the error names it. Changing one restarts the API; no deploy is needed. To make old apps update, raise the minimum version.
 
 ## If the project becomes commercial
