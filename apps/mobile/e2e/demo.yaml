@@ -39,4 +39,13 @@ name: The demo
 - tapOn: "Show \\d+ items?"
 - assertVisible: "Filters \\(1\\)"
 - takeScreenshot: demo-wardrobe-black
+# Out of the demo from Home, to where an account is made.
+- tapOn: "Home(, tab.*)?"
+- extendedWaitUntil:
+    visible: "Leave the demo"
+    timeout: 20000
+- tapOn: "Leave the demo"
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 20000
 - stopRecording

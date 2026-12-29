@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemFrom } from "../../src/api/errors";
 import { useUser } from "../../src/auth/AuthProvider";
+import { LogOutButton } from "../../src/auth/LogOutButton";
 import {
   Alert,
   AppText,
@@ -65,6 +66,21 @@ export default function Home() {
             ? "A sample wardrobe, yours for a day. Start with an outfit for today: everything works as it would with your own clothes."
             : `You're logged in as ${user.email}.`}
         </AppText>
+        {user.demo_ends_at && (
+          <View
+            style={{
+              alignItems: "flex-start",
+              gap: space[1],
+              marginTop: space[1],
+            }}
+          >
+            <AppText variant="small" color="ink-soft">
+              To log in or make your own account, leave the demo first. This one
+              then closes for good, but you can start another.
+            </AppText>
+            <LogOutButton label="Leave the demo" />
+          </View>
+        )}
       </View>
       <Today />
       <Button

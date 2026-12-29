@@ -324,3 +324,37 @@ test("Home opens outfit suggestions", async () => {
   );
   expect(mockPush).toHaveBeenCalledWith("/suggest");
 });
+
+test("a demo can be left from Home, which signs the phone out", async () => {
+  const { bodies } = api({
+    "GET /api/v1/auth/me": () =>
+      json(200, {
+        ...USER,
+        is_demo: true,
+        demo_ends_at: "2026-12-30T10:00:00Z",
+      }),
+    "POST /api/v1/auth/app/logout": () => new Response(null, { status: 204 }),
+  });
+  await renderHome();
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Leave the demo" }),
+  );
+
+  await waitFor(() =>
+    expect(screen.queryByText("Hello, Sam")).not.toBeOnTheScreen(),
+  );
+  expect(await refreshStore.get()).toBeNull();
+  await waitFor(() =>
+    expect(bodies("POST /api/v1/auth/app/logout")).toEqual([
+      { refresh_token: "refresh-1" },
+    ]),
+  );
+});
+
+test("an account of your own has no Leave the demo on Home", async () => {
+  api();
+  await renderHome();
+  expect(await screen.findByText("Hello, Sam")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Leave the demo" })).toBeNull();
+});
