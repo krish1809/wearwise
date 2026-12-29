@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.google_oidc import FakeGoogle, pkce_challenge
-from app.core.config import ConfigError, get_settings, load_settings
+from app.core.config import ConfigError, Settings, get_settings, load_settings
 from app.core.tokens import verify_flow_token
 from app.models import AppSignInCode, User
 from app.services import app_sign_in_codes, auth
@@ -157,6 +157,56 @@ def test_expo_go_may_return_only_outside_production(app: FastAPI, browser: TestC
     assert response.json()["error"]["code"] == "app_return_invalid"
     # The app's own address still works in production.
     assert start(browser, new_verifier()).status_code == 303
+
+
+EXPO_PROJECT = "exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11"
+
+
+def in_production(app: FastAPI) -> None:
+    """Production, with the list of addresses the code ships with."""
+    shipped = Settings.model_fields["app_return_urls"].default
+    settings = get_settings().model_copy(
+        update={"app_env": "production", "app_return_urls": shipped}
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+
+
+def test_wearwise_published_for_expo_go_gets_its_code_in_production(
+    app: FastAPI, browser: TestClient, google: FakeGoogle
+) -> None:
+    in_production(app)
+    address = f"{EXPO_PROJECT}/--/auth/google"
+
+    assert start(browser, new_verifier(), address).status_code == 303
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        # Someone else's project on the same server would run their code, and be handed ours.
+        "exp://u.expo.dev/00000000-0000-4000-8000-000000000000/--/auth/google",
+        "exp://u.expo.dev/--/auth/google",
+        f"{EXPO_PROJECT}x/--/auth/google",
+        f"{EXPO_PROJECT}/../other/--/auth/google",
+        f"{EXPO_PROJECT}/--/auth/google/",
+        f"{EXPO_PROJECT}/--/elsewhere",
+        f"{EXPO_PROJECT}/group/1/--/auth/google",
+        f"{EXPO_PROJECT}/--/auth/google?channel-name=other",
+        f"{EXPO_PROJECT}.evil.example/--/auth/google",
+        EXPO_PROJECT.replace("u.expo.dev", "u.expo.dev.evil.example") + "/--/auth/google",
+        EXPO_PROJECT.replace("exp://", "exp://u.expo.dev@evil.example/") + "/--/auth/google",
+        EXPO_PROJECT.replace("exp://", "https://") + "/--/auth/google",
+    ],
+)
+def test_no_other_expo_address_gets_the_code_in_production(
+    app: FastAPI, browser: TestClient, google: FakeGoogle, other: str
+) -> None:
+    in_production(app)
+
+    response = start(browser, new_verifier(), other)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "app_return_invalid"
 
 
 @pytest.mark.parametrize(

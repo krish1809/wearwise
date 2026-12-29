@@ -137,8 +137,13 @@ class Settings(BaseSettings):
     google_client_secret: str | None = None
     # Where Google sign-in may hand a phone app its one-time code (M14), comma-separated. Empty
     # turns Google off for the apps, at once. Outside production, Expo Go's addresses
-    # (exp://<host>:<port>/--/auth/google) are allowed too.
-    app_return_urls: str = "wearwise://auth/google"
+    # (exp://<host>:<port>/--/auth/google) are allowed too. In production, Expo Go is allowed for
+    # one address only: WearWise's own project on Expo's update server (D79). Anyone can publish
+    # a project there, so never allow that server in general.
+    app_return_urls: str = (
+        "wearwise://auth/google,"
+        "exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11/--/auth/google"
+    )
     # What the phone apps read before anything else (GET /app/config, M14). Changing one on
     # Render restarts the API, with no deploy. A version below the minimum must update first.
     # Versions are like 1.4.0; store links stay empty until the apps are in the stores (M19).
