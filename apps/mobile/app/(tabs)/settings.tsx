@@ -9,6 +9,7 @@ import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type User, useAuth } from "../../src/auth/AuthProvider";
+import { LogOutButton } from "../../src/auth/LogOutButton";
 import {
   AppText,
   Button,
@@ -120,6 +121,23 @@ export default function SettingsScreen() {
         <AppText variant="heading" accessibilityRole="header">
           Settings
         </AppText>
+        {/* Above the sections, so it's never a scroll away. */}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: space[2],
+          }}
+        >
+          <AppText variant="small" color="ink-soft" style={{ flexShrink: 1 }}>
+            {state.user.is_demo
+              ? "You're using the demo."
+              : `Logged in as ${state.user.email}`}
+          </AppText>
+          <LogOutButton label="Log out" />
+        </View>
         <SectionTabs
           label="Settings sections"
           tabs={TABS}
@@ -203,9 +221,7 @@ function ProfileTab({ sectionIds }: { sectionIds: readonly string[] }) {
 
 function AccountTab({ user }: { user: User }) {
   const { space } = useTheme();
-  const { logOut } = useAuth();
   const [theme, setTheme] = useThemePreference();
-  const [leaving, setLeaving] = useState(false);
 
   return (
     <View style={{ gap: space[4] }}>
@@ -236,19 +252,6 @@ function AccountTab({ user }: { user: User }) {
           onChange={(value) => setTheme(value as ThemePreference)}
         />
       </Card>
-
-      <View style={{ alignItems: "flex-start" }}>
-        <Button
-          label="Log out"
-          variant="secondary"
-          loading={leaving}
-          onPress={() => {
-            setLeaving(true);
-            // Signed out at once; the gate moves to Welcome.
-            logOut().catch(() => setLeaving(false));
-          }}
-        />
-      </View>
 
       <DeleteAccount email={user.email} />
     </View>

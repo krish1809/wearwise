@@ -25,6 +25,7 @@ env:
 - runFlow: common/account_tab.yaml
 - scrollUntilVisible:
     element: "Log out"
+- takeScreenshot: new-account-more
 - tapOn: "Log out"
 - extendedWaitUntil:
     visible: "Know what to wear\\."

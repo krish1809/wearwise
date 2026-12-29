@@ -280,6 +280,17 @@ describe("where you're logged in", () => {
     await expectSignedOut();
   });
 
+  test("Log out is there on every section, without opening Account", async () => {
+    api({
+      "POST /api/v1/auth/app/logout": () => new Response(null, { status: 204 }),
+    });
+    await renderSignedIn();
+
+    expect(screen.getByText("Logged in as sam@example.com")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
+    await expectSignedOut();
+  });
+
   test("Log out everywhere asks first, then signs the phone out", async () => {
     const { bodies } = api({
       "POST /api/v1/auth/app/logout-all": () =>
