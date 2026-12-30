@@ -283,6 +283,20 @@ test("a demo that can't start says why", async () => {
   expect(status()).toHaveTextContent("signed-out");
 });
 
+test("the privacy page opens before there's an account", async () => {
+  network({});
+  jest.mocked(WebBrowser.openBrowserAsync).mockResolvedValue({
+    type: "opened" as WebBrowser.WebBrowserResultType,
+  });
+  await renderSignedOut(<Welcome />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Privacy" }));
+
+  expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+    "https://wearwiseweb.me/privacy",
+  );
+});
+
 test("forgot password confirms without saying whether the account exists", async () => {
   const { sent } = network({
     "/api/v1/auth/password-reset": () => new Response(null, { status: 202 }),

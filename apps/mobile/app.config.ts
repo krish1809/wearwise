@@ -47,6 +47,45 @@ const config: ExpoConfig = {
     bundleIdentifier: APP_ID,
     // Phones only at first (decision 6).
     supportsTablet: false,
+    // Only the phone's own encryption (https, the Keychain), which Apple doesn't ask about.
+    config: { usesNonExemptEncryption: false },
+    // Expo allows plain http to anywhere. The app needs it only for an API on this computer.
+    infoPlist: {
+      NSAppTransportSecurity: {
+        NSAllowsArbitraryLoads: false,
+        NSAllowsLocalNetworking: true,
+      },
+    },
+    // What leaves the phone and is kept, as docs/STORE_LISTING.md explains. The build adds the
+    // packages' own reasons; sharing and the widget use storage shared with the app (1C8F.1)
+    // and don't say so themselves.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [
+        "Name",
+        "EmailAddress",
+        "UserID",
+        "CoarseLocation",
+        "PurchaseHistory",
+        "PhotosorVideos",
+        "OtherUserContent",
+        "OtherDataTypes",
+      ].map((type) => ({
+        NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: [
+          "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+        ],
+      })),
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1", "1C8F.1"],
+        },
+      ],
+    },
   },
   android: {
     package: APP_ID,

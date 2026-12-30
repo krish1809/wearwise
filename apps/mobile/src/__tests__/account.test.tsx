@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react-native";
 import { ImageManipulator } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+import * as WebBrowser from "expo-web-browser";
 import type { ReactElement } from "react";
 import { Alert as NativeAlert } from "react-native";
 
@@ -646,4 +647,22 @@ describe("the profile photo", () => {
 afterEach(() => {
   // The app's shared cache, used by one test, starts empty for the next.
   queryClient.clear();
+});
+
+test("the account says what's stored, and a page that can't open says so", async () => {
+  api();
+  jest
+    .mocked(WebBrowser.openBrowserAsync)
+    .mockRejectedValue(new Error("no browser"));
+  const said = jest.spyOn(toast, "error");
+  await renderSignedIn();
+  await openAccount();
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "What's stored, and who sees it" }),
+  );
+
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith("Couldn't open that page."),
+  );
 });

@@ -18,6 +18,7 @@ import {
   RadioGroup,
   Skeleton,
 } from "../../src/components";
+import { PrivacyLink } from "../../src/auth/PrivacyLink";
 import { SectionTabs } from "../../src/components/SectionTabs";
 import { isSavedCopy } from "../../src/offline/saved";
 import { useProfile, useReference } from "../../src/profile/profile";
@@ -250,6 +251,20 @@ function AccountTab({ user }: { user: User }) {
           options={THEMES}
           value={theme}
           onChange={(value) => setTheme(value as ThemePreference)}
+        />
+      </Card>
+
+      <Card style={{ gap: space[3] }}>
+        <AppText variant="title" accessibilityRole="header">
+          Your data
+        </AppText>
+        <AppText color="ink-soft">
+          To download everything stored for your account, open Settings on the
+          website.
+        </AppText>
+        <PrivacyLink
+          label="What's stored, and who sees it"
+          variant="secondary"
         />
       </Card>
 

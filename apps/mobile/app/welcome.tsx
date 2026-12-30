@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { AuthScreen } from "../src/auth/AuthScreen";
 import { DemoChoices } from "../src/auth/DemoChoices";
+import { PrivacyLink } from "../src/auth/PrivacyLink";
 import { AppText, Button } from "../src/components";
 import { useTheme } from "../src/theme";
 
@@ -29,6 +30,7 @@ export default function Welcome() {
       <View style={{ marginTop: space[3] }}>
         <DemoChoices />
       </View>
+      <PrivacyLink label="Privacy" variant="quiet" />
       {/* The style guide is for checking the design; release builds don't have it. */}
       {__DEV__ && (
         <View style={{ marginTop: space[4] }}>
