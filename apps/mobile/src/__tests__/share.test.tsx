@@ -135,6 +135,34 @@ test("other addresses that open the app are left alone", () => {
   expect(getSharedPayloads).not.toHaveBeenCalled();
 });
 
+const EXPO_GO =
+  "exp://u.expo.dev/project-1/--/shopping/new?channel-name=expo-go&runtime-version=exposdk%3A58.0.0";
+
+test.each([
+  ["a build", `wearwise://shopping/new?link=${encodeURIComponent(LINK)}`],
+  ["Expo Go", `${EXPO_GO}&link=${encodeURIComponent(LINK)}`],
+  [
+    "a link with words around it",
+    `${EXPO_GO}&link=${encodeURIComponent(`Slim navy chinos ${LINK}`)}`,
+  ],
+])("a Shortcut's address opens the link: %s", async (_name, path) => {
+  await signedIn();
+  expect(redirectSystemPath({ path, initial: true })).toBe("/");
+  await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText(`Buying ${LINK}`)).toBeOnTheScreen();
+});
+
+test.each([EXPO_GO, `${EXPO_GO}&link=javascript%3Aalert(1)`])(
+  "an address without a web link says so: %s",
+  async (path) => {
+    await signedIn();
+    expect(redirectSystemPath({ path, initial: true })).toBe("/");
+    await renderRouter(routes, { initialUrl: "/" });
+    expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+  },
+);
+
 test("a share that starts the app opens with the link, once", async () => {
   await signedIn();
   const start = share(`Slim navy chinos ${LINK}`, true);

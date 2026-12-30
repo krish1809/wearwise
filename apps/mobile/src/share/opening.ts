@@ -44,6 +44,14 @@ export function receiveShared(): void {
   }
 }
 
+/** Opens "Should I buy this?" with the web link in an address's `link`; nothing is read yet. */
+export function openProductLink(address: string): void {
+  const query = new URLSearchParams(address.slice(address.indexOf("?") + 1));
+  const link = linkIn(query.get("link") ?? "");
+  if (link) openWhenReady({ pathname: "/shopping/new", params: { link } });
+  else setWaiting("no-link");
+}
+
 /** Opens what the app was opened for. For the tabs, which only the signed-in see. */
 export function useOpenWaiting(): void {
   const router = useRouter();

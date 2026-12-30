@@ -671,7 +671,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 
 **Why:** RFC 8252's pattern for native apps, on the flow the website already uses (D63). The app opens `/auth/google/start?client=app&return=…&challenge=…` in the system browser, where the person may already be signed in to Google and the app can't see the password. The callback hands the app a one-time code at its return address instead of setting cookies, and the app swaps the code with its PKCE verifier for tokens.
 - **The code** is 256 random bits, works once, lasts 60 seconds, and only with the verifier whose challenge started the flow. Only its hash is stored, in `app_sign_in_codes`. "Works once" needs a record that it was used, so a signed token alone wasn't enough.
-- **Return addresses** come from `APP_RETURN_URLS` (`wearwise://auth/google`); Expo Go's `exp://` addresses work only outside production, and only from this machine or the local network.
+- **Return addresses** come from `APP_RETURN_URLS`: `wearwise://auth/google`, and since D79 the one address of WearWise's own project in Expo Go. Any other `exp://` address works only outside production, and only from this machine or the local network.
 - **The known limit of custom schemes:** PKCE protects a flow the real app starts. If someone gets a person to open a start link carrying the attacker's own challenge, and an app the attacker installed on that phone has claimed `wearwise://`, that app could receive the code. The fix is a verified https return address (Android App Links, iOS Universal Links), which needs WearWise's own domain and is planned with M18's links that open the app. A confirmation page before handing over the code was considered and left out: new UI for a weaker fix.
 - This replaces D63's note that the apps would send Google's ID token to the API: that needs a second Google client per platform and a native sign-in library, and the system browser works on both phones with one route.
 
@@ -748,3 +748,30 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 - **Accepting the old issuer for a while:** more to get wrong in the sign-in code, to save a few people one sign-in.
 
 **Revisit if** the domain isn't renewed (its free year ends about December 2027): put `APP_URL` back and remove the redirect first.
+
+## D78. The app's permanent ID is me.wearwiseweb.app (M19)
+
+**Decided 2026-12-29, by the owner.**
+
+- **Why.** Both stores know an app by its ID, and it can never change after the first release. By custom it's a domain the owner holds, written backwards: `wearwiseweb.me` (D77).
+- **What.** Store builds (`STORE=1`, set in `eas.json`'s production profile) are `me.wearwiseweb.app` on Android and iPhone. Every other build, by hand or in CI, stays `dev.wearwise.app.dev`.
+- **Why two.** A hand-installed build is signed with a public key, so it must never pass for the store's app. With an ID of its own it also sits beside the store's app on one phone, instead of blocking it.
+- **What people notice.** Someone moving from a hand-installed build to the store's logs in once more, then removes the old one. While both are installed they share the `wearwise://` address, so Android may ask which one should finish a Google sign-in.
+
+**Rejected:** `me.wearwise.app`, the plan's example: `wearwise.me` isn't ours. One ID for every build: a phone with a hand-installed build would refuse the store's, because their keys differ.
+
+**Revisit if:** it can't be, once released. If the domain isn't renewed, the ID still works.
+
+## D79. The iPhone runs WearWise in Expo Go, through EAS Update (M19)
+
+**Decided 2026-12-30, by the owner.**
+
+- **Why.** Putting the app on a real iPhone needs Apple's paid account, or a free one whose installs stop after a week. Expo Go is free, and opens an update published from this repo. It's for the owner's own use: Expo Go opens only projects that belong to the account signed in on the phone.
+- **What.** `EXPO_GO=1` makes an update for Expo Go's own SDK, on the channel `expo-go` of the Expo project `@krish1809/wearwise` (`DEPLOYMENT.md`, Expo Go). `expo-updates` is a new dependency; builds of the app have no update address, so they never ask for one.
+- **Google sign-in.** Expo's linking library gives a published update no dependable address, so the app uses its project's own, `exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11/--/auth/google`, and the API allows exactly that, compared word for word. Anyone can publish on that server, so allowing the server in general would let another project collect sign-ins. The phone is looser than the API: iOS hands the answer to whichever app or project opened the sign-in page, going by the start of the address (`exp://`) alone. That's D71's known limit of custom schemes, no worse here than with `wearwise://`: it needs the attacker's own app or project on the phone, and the same https address fixes both.
+- **A link into "Should I buy this?"** `.../--/shopping/new?...&link=<the product's address>` fills in the link and waits; nothing is read or saved until the person presses. It works in every build (`wearwise://shopping/new?link=...`), so an iPhone Shortcut can put WearWise in the share menu. In Expo Go the product's address goes to Expo's server along with the request for the app.
+- **What it can't do.** The widget, WearWise's own entry in the share menu, and the icon's shortcuts belong to an installed app.
+
+**Rejected:** allowing `exp://` or all of `u.expo.dev` in production; a build signed with a free Apple account (it expires every week).
+
+**Revisit if** Expo Go stops opening published updates, or the app is in the App Store: then take the address off the list. Expo Go follows Expo's newest SDK, so each new SDK needs an upgrade here and a new link.

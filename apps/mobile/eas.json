@@ -17,7 +17,8 @@
       "android": { "buildType": "apk" }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": { "STORE": "1" }
     }
   }
 }
