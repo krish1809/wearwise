@@ -66,7 +66,10 @@ jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(async () => {}) }));
 jest.mock("expo-device", () => ({ modelName: "Pixel 9" }));
 
 // The system browser opens for Google sign-in; each test says how it comes back.
-jest.mock("expo-web-browser", () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock("expo-web-browser", () => ({
+  openAuthSessionAsync: jest.fn(),
+  openBrowserAsync: jest.fn(),
+}));
 
 // The app's own address scheme comes from its manifest, which Jest doesn't have.
 jest.mock("expo-linking", () => ({

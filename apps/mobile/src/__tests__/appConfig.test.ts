@@ -40,3 +40,9 @@ test("only a store build has the permanent ID", () => {
 test("the build that allows plain http can't be a store build", () => {
   expect(() => configFor({ STORE: "1", E2E: "1" })).toThrow(/store build/);
 });
+
+test("the iPhone app refuses plain http, except to an API on this computer", () => {
+  expect(
+    configFor({ STORE: "1" }).ios?.infoPlist?.NSAppTransportSecurity,
+  ).toEqual({ NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true });
+});

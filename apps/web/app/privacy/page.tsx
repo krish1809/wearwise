@@ -94,7 +94,8 @@ export default function PrivacyPage() {
             <li>
               Each browser or phone you&apos;re logged in on: a rough name such
               as &ldquo;Chrome on Android&rdquo;, made from what the browser
-              says about itself, and when it was last used. Never its IP
+              says about itself, or in the phone app the phone&apos;s model and
+              the app&apos;s version, and when it was last used. Never its IP
               address. You can see the list, and log any of them out, in
               Settings. A login unused for 30 days ends and is deleted.
             </li>
@@ -157,6 +158,33 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="In the phone app">
+          <p>The app keeps these on your phone:</p>
+          <ul className="mt-3 list-disc space-y-2 pl-5">
+            <li>
+              What keeps you logged in, in the phone&apos;s secure storage.
+            </li>
+            <li>
+              A copy of what you last saw (your name and email address, profile
+              answers, wardrobe, outfits, and week), so the app still opens
+              without a connection. Logging out deletes it.
+            </li>
+            <li>
+              Your reminders. The phone shows them itself, with the names of the
+              clothes you planned, and nobody else is told. They stop when you
+              log out.
+            </li>
+            <li>The light or dark theme you choose.</li>
+          </ul>
+          <p className="mt-3">
+            If you add the home screen widget, it shows the outfits you&apos;ve
+            planned to anyone who can see your screen. The app opens the camera
+            or your photos only when you ask it to, and sends only the photo you
+            choose. It never asks where you are: the forecast uses the city you
+            pick. There are no ads and no tracking in it.
+          </p>
+        </Section>
+
         <Section title="Who else sees what">
           <dl className="flex flex-col gap-4">
             {SERVICES.map((service) => (
@@ -168,15 +196,20 @@ export default function PrivacyPage() {
           </dl>
         </Section>
 
-        <Section title="Taking it with you, or deleting it">
+        <Section title="Taking it with you, or deleting it" id="delete">
           <p>
-            In Settings, under Account, &quot;Download my data&quot; gives you a
-            zip file with everything stored for your account, including every
-            photo. &quot;Delete account&quot; removes your account, every row of
-            your data, and every photo straight away. The database host keeps a
-            short history for restoring from mistakes; after that window,
-            nothing is left. A demo started with &quot;Try the demo&quot; is
-            deleted, with anything added to it, a day after it starts.
+            On this website, log in and open Settings, then Account.
+            &quot;Download my data&quot; gives you a zip file with everything
+            stored for your account, including every photo.
+          </p>
+          <p className="mt-3">
+            To delete your account, open the same place, here or in the phone
+            app (More, then Account), and press &quot;Delete account&quot;. It
+            removes your account, every row of your data, and every photo
+            straight away. The database host keeps a short history for restoring
+            from mistakes; after that window, nothing is left. A demo started
+            with &quot;Try the demo&quot; is deleted, with anything added to it,
+            a day after it starts.
           </p>
         </Section>
 
@@ -199,13 +232,15 @@ export default function PrivacyPage() {
 
 function Section({
   title,
+  id,
   children,
 }: {
   title: string;
+  id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10 max-w-prose">
+    <section id={id} className="mt-10 max-w-prose">
       <h2 className="text-lg font-medium">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>

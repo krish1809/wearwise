@@ -74,6 +74,16 @@ def test_a_trend_like_something_owned_becomes_already_in_your_wardrobe() -> None
     assert found.analysis is None
 
 
+def test_a_piece_in_the_laundry_still_counts_as_owned() -> None:
+    jacket = replace(make("denim_jacket", "denim_blue"), status="laundry")
+
+    [found] = picks(
+        [option("denim-jackets", "denim_jacket", "denim_blue")], items=[*owned(), jacket]
+    )
+
+    assert (found.kind, found.item.id) == ("owned", jacket.id)
+
+
 def test_a_new_piece_is_judged_like_a_purchase_and_scored_mostly_on_what_it_adds() -> None:
     [found] = picks([option("olive-chinos", "chinos", "olive", fabric="cotton")])
 
@@ -207,7 +217,8 @@ def test_picks_keep_every_rule_on_random_wardrobes(
         assert found_pick.item.color_family not in avoided
         if found_pick.kind == "owned":
             # Only the person's own pieces are named, never someone else's in the wardrobe.
-            assert found_pick.item in mine
+            # By id: the pick has the piece as if it were clean, whatever its status.
+            assert found_pick.item.id in {item.id for item in mine}
         else:
             # Never a near-copy of something owned: that would have been "owned".
             _, likeness = closest(found_pick.item, mine)
