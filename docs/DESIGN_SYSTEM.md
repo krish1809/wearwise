@@ -81,6 +81,17 @@ Rules:
 - Hit targets at least 44 px.
 - Grid: 2 columns on phones, 3 at 640 px, 4 at 1024 px, 5 or 6 at 1440 px.
 
+## The app icon
+
+A white shirt on denim, chosen by the owner on 2026-12-30. The drawing is `apps/web/app/icon.svg`: a 32-unit square with the shirt in the middle. The app's images in `apps/mobile/assets/` are the same shirt:
+
+| Image | Drawing |
+|---|---|
+| `icon.png` | White on denim to the edges, with no transparency: the phones round the corners themselves |
+| `android-icon-foreground.png`, `android-icon-monochrome.png` | White on nothing, in a 48-unit square, because Android crops the outer third. The second is for themed icons |
+| `notification-icon.png` | White on nothing, in a 22-unit square, so it's readable at 24 dp |
+| `splash-icon.png`, `splash-icon-dark.png` | Denim, and dark mode's denim, on nothing, in a 24-unit square. The page colour of each theme is behind it |
+
 ## The signature: the outfit board
 
 One element carries the personality. An outfit is shown as a **flat-lay board**: its items arranged on one `tile` the way they would be laid out on a bed.
