@@ -53,9 +53,8 @@ const config: ExpoConfig = {
     // The saved copy for a start without a connection stays on this phone, as the sign-in does.
     allowBackup: false,
     adaptiveIcon: {
-      backgroundColor: "#F7F4EF",
+      backgroundColor: "#2B3F8F",
       foregroundImage: "./assets/android-icon-foreground.png",
-      backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
     },
   },
@@ -72,7 +71,10 @@ const config: ExpoConfig = {
         image: "./assets/splash-icon.png",
         imageWidth: 160,
         backgroundColor: "#F7F4EF",
-        dark: { backgroundColor: "#14151B" },
+        dark: {
+          image: "./assets/splash-icon-dark.png",
+          backgroundColor: "#14151B",
+        },
       },
     ],
     // What the phone shows when WearWise first asks. Photos are of clothes, never video.
@@ -102,7 +104,7 @@ const config: ExpoConfig = {
     [
       "expo-notifications",
       {
-        icon: "./assets/android-icon-monochrome.png",
+        icon: "./assets/notification-icon.png",
         color: "#2B3F8F",
         enableRemoteNotifications: false,
       },
