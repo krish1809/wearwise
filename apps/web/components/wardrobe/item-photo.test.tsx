@@ -21,7 +21,9 @@ const PHOTO = {
 it("loads a photo once more after refreshing the sign-in, and no more than that", async () => {
   const refresh = vi.fn(async () => new Response(null, { status: 204 }));
   vi.stubGlobal("fetch", refresh);
-  render(<ItemPhoto photo={PHOTO} alt="Blue shirt" hex="#1f3a5f" />);
+  render(
+    <ItemPhoto photo={PHOTO} alt="Blue shirt" kind={null} hex="#1f3a5f" />,
+  );
 
   fireEvent.error(screen.getByRole("img", { name: "Blue shirt" }));
 
@@ -42,6 +44,7 @@ it("leaves a shop's own picture alone", () => {
       photo={null}
       imageUrl="https://shop.example/shirt.jpg"
       alt="Blue shirt"
+      kind={null}
       hex={null}
     />,
   );
@@ -49,4 +52,33 @@ it("leaves a shop's own picture alone", () => {
   fireEvent.error(screen.getByRole("img", { name: "Blue shirt" }));
 
   expect(refresh).not.toHaveBeenCalled();
+});
+
+it("draws the garment in its colour when there's no photo", () => {
+  render(
+    <ItemPhoto
+      photo={null}
+      alt="Navy chinos"
+      kind={{ category_id: "chinos", slot: "bottom" }}
+      hex="#1f2a44"
+    />,
+  );
+
+  const image = screen.getByRole("img", { name: "Navy chinos, no photo" });
+  expect(image.querySelector('path[fill="#1f2a44"]')).not.toBeNull();
+});
+
+it("shows a block of its colour for a kind with no drawing", () => {
+  render(
+    <ItemPhoto
+      photo={null}
+      alt="Brooch"
+      kind={{ category_id: "custom_1", slot: "other_accessory" }}
+      hex="#1f2a44"
+    />,
+  );
+
+  const image = screen.getByRole("img", { name: "Brooch, no photo" });
+  expect(image.style.background).toBe("rgb(31, 42, 68)");
+  expect(image.querySelector("svg")).toBeNull();
 });

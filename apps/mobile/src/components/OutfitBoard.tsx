@@ -15,6 +15,7 @@ export type BoardPiece = {
   name: string;
   removed: boolean;
   item: {
+    category_id: string;
     color_primary: string;
     color_hex: string | null;
     photo: PhotoSource | null;
@@ -155,7 +156,12 @@ function Laid({
             Removed
           </AppText>
         ) : (
-          <ItemPhoto photo={piece.item?.photo} alt={piece.name} hex={hex} />
+          <ItemPhoto
+            photo={piece.item?.photo}
+            alt={piece.name}
+            kind={{ category_id: piece.item?.category_id, slot: piece.slot }}
+            hex={hex}
+          />
         )}
       </View>
       {large && (

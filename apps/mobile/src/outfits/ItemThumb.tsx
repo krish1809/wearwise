@@ -8,6 +8,7 @@ import { useTheme } from "../theme";
 export type ChosenItem = {
   id: string;
   display_name: string;
+  category_id: string;
   slot: string;
   color_primary: string;
   color_hex: string | null;
@@ -41,7 +42,14 @@ export function ItemThumb({ item, familyHex, size }: Props) {
       {item?.photo ? (
         <Photo photoId={item.photo.id} alt={item.display_name} hex={hex} />
       ) : (
-        item && <ItemPhoto photo={null} alt={item.display_name} hex={hex} />
+        item && (
+          <ItemPhoto
+            photo={null}
+            alt={item.display_name}
+            kind={item}
+            hex={hex}
+          />
+        )
       )}
     </View>
   );
@@ -57,5 +65,7 @@ function Photo({
   hex: string | null | undefined;
 }) {
   const source = usePhotoSource(photoId, "thumb");
-  return <ItemPhoto photo={source as PhotoSource} alt={alt} hex={hex} />;
+  return (
+    <ItemPhoto photo={source as PhotoSource} alt={alt} kind={null} hex={hex} />
+  );
 }

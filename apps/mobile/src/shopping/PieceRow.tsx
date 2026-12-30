@@ -5,10 +5,12 @@ import { AppText, ItemPhoto } from "../components";
 import { ItemThumb } from "../outfits/ItemThumb";
 import { useTheme } from "../theme";
 
-/** What a row's picture is made from: a photo, a shop's own picture, or a colour. */
+/** What a row's picture is made from: a photo, a shop's own picture, or a drawing. */
 export type Pictured = {
   photo?: { id: string } | null;
   image_url?: string | null;
+  category_id?: string;
+  slot?: string;
   color_primary: string;
   color_hex?: string | null;
 };
@@ -42,7 +44,12 @@ export function Picture({
         }}
       >
         {/* The shop's own picture, from its address; nothing is copied. */}
-        <ItemPhoto photo={{ uri: piece.image_url }} alt={name} hex={null} />
+        <ItemPhoto
+          photo={{ uri: piece.image_url }}
+          alt={name}
+          kind={null}
+          hex={null}
+        />
       </View>
     );
   }
@@ -52,7 +59,8 @@ export function Picture({
       familyHex={familyHex}
       item={{
         id: "",
-        slot: "",
+        category_id: piece.category_id ?? "",
+        slot: piece.slot ?? "",
         display_name: name,
         color_primary: piece.color_primary,
         color_hex: piece.color_hex ?? null,

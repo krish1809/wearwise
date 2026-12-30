@@ -151,6 +151,7 @@ function LogForm({ reference }: { reference: Reference }) {
                     <ItemPhoto
                       photo={item.photo}
                       alt=""
+                      kind={item}
                       hex={item.color_hex ?? familyHex.get(item.color_primary)}
                     />
                     {on && (

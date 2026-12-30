@@ -167,6 +167,7 @@ function Rows({
             name={row.display_name}
             photo={row.photo}
             imageUrl={row.image_url}
+            kind={row}
             hex={row.color_hex ?? familyHex.get(row.color_primary)}
             href={`/shopping/${row.id}`}
           >

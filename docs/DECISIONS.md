@@ -775,3 +775,16 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** allowing `exp://` or all of `u.expo.dev` in production; a build signed with a free Apple account (it expires every week).
 
 **Revisit if** Expo Go stops opening published updates, or the app is in the App Store: then take the address off the list. Expo Go follows Expo's newest SDK, so each new SDK needs an upgrade here and a new link.
+
+## D80. A piece without a photo is drawn, not shown as a block of colour (M19)
+
+**Decided 2026-12-31, by the owner.**
+
+- **Why.** Adding a photo is optional, and the demo has none, so a new wardrobe and every outfit in the demo were grids of plain squares. An outfit couldn't be read without its names, and the store's pictures come from the demo.
+- **What.** One drawing for each kind of garment, filled with the piece's own colour, on the website and in the apps. A photo, or a shop's own picture, always comes first. Screen readers still hear "no photo".
+- **Where.** `packages/tokens/src/garments.ts`, as plain path data keyed by the category's ID. It's how a category looks, not a list of categories: those still come from `seed/`, and a test fails if one there has no drawing. The API is unchanged.
+- **Honest about what it knows.** It shows the kind and the main colour. The pattern, the fabric, and a second colour aren't drawn.
+
+**Rejected:** stock photos of clothes (they'd look like the person's own, and need licences); a column on the category table (a migration and an API field for something only the screens use).
+
+**Revisit if** most people add photos, or patterns are worth drawing.

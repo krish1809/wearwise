@@ -215,6 +215,7 @@ function List({ reference }: { reference: Reference }) {
                       name={row.display_name}
                       photo={row.photo}
                       imageUrl={row.image_url}
+                      kind={row}
                       hex={row.color_hex ?? familyHex.get(row.color_primary)}
                       href={`/shopping/${row.id}`}
                     />
@@ -303,6 +304,7 @@ function CandidateRow({
         name={candidate.display_name}
         photo={candidate.photo}
         imageUrl={candidate.image_url}
+        kind={candidate}
         hex={candidate.color_hex ?? familyHex.get(candidate.color_primary)}
         href={`/shopping/${candidate.id}`}
       >

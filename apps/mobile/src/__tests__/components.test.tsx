@@ -44,19 +44,34 @@ const PIECES: BoardPiece[] = [
     slot: "layer",
     name: "Jacket",
     removed: false,
-    item: { color_primary: "navy", color_hex: "#223355", photo: null },
+    item: {
+      category_id: "casual_jacket",
+      color_primary: "navy",
+      color_hex: "#223355",
+      photo: null,
+    },
   },
   {
     slot: "bottom",
     name: "Trousers",
     removed: false,
-    item: { color_primary: "beige", color_hex: null, photo: null },
+    item: {
+      category_id: "chinos",
+      color_primary: "beige",
+      color_hex: null,
+      photo: null,
+    },
   },
   {
     slot: "top",
     name: "Shirt",
     removed: false,
-    item: { color_primary: "navy", color_hex: null, photo: null },
+    item: {
+      category_id: "casual_shirt",
+      color_primary: "navy",
+      color_hex: null,
+      photo: null,
+    },
   },
 ];
 
@@ -87,7 +102,12 @@ const gallery = (
       <></>
     </Card>
     <PhotoTile name="Shirt" detail="Navy · Shirt">
-      <ItemPhoto photo={null} alt="Shirt, navy shirt" hex="#1f2a44" />
+      <ItemPhoto
+        photo={null}
+        alt="Shirt, navy shirt"
+        kind={{ category_id: "casual_shirt" }}
+        hex="#1f2a44"
+      />
     </PhotoTile>
     <EmptyState title="Your wardrobe is empty" message="Add your first item." />
     <ErrorState title="Couldn't load your wardrobe" message="Try again." />
@@ -232,6 +252,19 @@ describe("Chips", () => {
   });
 });
 
+/** The colours the drawing under this label is filled with. */
+function fills(label: string): string[] {
+  return screen
+    .getByLabelText(label)
+    .queryAll((node) => node.type === "RNSVGPath")
+    .map((path) => path.props.fill)
+    .filter((fill) => fill !== null)
+    .map(({ payload }) => {
+      const rgb = (payload & 0xffffff).toString(16).padStart(6, "0");
+      return `#${rgb}`;
+    });
+}
+
 describe("OutfitBoard", () => {
   test("core pieces go down the left in slot order; the layer and accessories down the right", async () => {
     await renderThemed(
@@ -246,15 +279,25 @@ describe("OutfitBoard", () => {
     expect(right.getByText("Removed")).toBeOnTheScreen();
   });
 
-  test("a piece without a photo is a block of its colour, named for screen readers", async () => {
+  test("a piece without a photo is drawn in its colour, named for screen readers", async () => {
     await renderThemed(
       <OutfitBoard pieces={PIECES} slots={SLOTS} familyHex={FAMILY_HEX} />,
     );
-    expect(screen.getByLabelText("Trousers, no photo")).toHaveStyle({
-      backgroundColor: "#d8c7a8",
-    });
+    expect(fills("Trousers, no photo")).toEqual(["#d8c7a8"]);
     // A measured colour wins over the family's.
-    expect(screen.getByLabelText("Jacket, no photo")).toHaveStyle({
+    expect(fills("Jacket, no photo")).toEqual(["#223355"]);
+  });
+
+  test("a kind with no drawing is a block of its colour", async () => {
+    await renderThemed(
+      <ItemPhoto
+        photo={null}
+        alt="Brooch"
+        kind={{ category_id: "custom_1", slot: "other_accessory" }}
+        hex="#223355"
+      />,
+    );
+    expect(screen.getByLabelText("Brooch, no photo")).toHaveStyle({
       backgroundColor: "#223355",
     });
   });
@@ -348,7 +391,7 @@ describe("States", () => {
     const onPress = jest.fn();
     await renderThemed(
       <PhotoTile name="Shirt" detail="Navy · Shirt" onPress={onPress}>
-        <ItemPhoto photo={null} alt="Shirt" hex={null} />
+        <ItemPhoto photo={null} alt="Shirt" kind={null} hex={null} />
       </PhotoTile>,
     );
     await fireEvent.press(

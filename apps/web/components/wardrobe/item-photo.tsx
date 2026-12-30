@@ -1,5 +1,8 @@
 "use client";
 
+import { garmentDrawing, type GarmentKind } from "@wearwise/tokens/garments";
+
+import { GarmentDrawing } from "@/components/wardrobe/garment-drawing";
 import { useApiPhoto } from "@/lib/api-photo";
 import { cn } from "@/lib/utils";
 import type { PhotoRef } from "@/lib/wardrobe";
@@ -8,7 +11,9 @@ type ItemPhotoProps = {
   photo: PhotoRef | null | undefined;
   /** Built from the item's name, colour, and category. */
   alt: string;
-  /** Shown as a plain colour block when there's no photo. */
+  /** Its category and slot (the item itself will do): which garment to draw without a photo. */
+  kind: GarmentKind | null | undefined;
+  /** The colour it's drawn in. */
   hex: string | null | undefined;
   /** A shop's own picture (a shopping candidate), used when there's no photo. */
   imageUrl?: string | null;
@@ -17,12 +22,13 @@ type ItemPhotoProps = {
 };
 
 /**
- * The item's photo, or, without one, a block of its colour so the grid still reads by colour.
+ * The item's photo, or, without one, a drawing of that kind of garment in its colour.
  * Photos come from the API, which checks they belong to the person.
  */
 export function ItemPhoto({
   photo,
   alt,
+  kind,
   hex,
   imageUrl,
   size = "thumb",
@@ -61,6 +67,19 @@ export function ItemPhoto({
       />
     );
   }
+  const drawing = garmentDrawing(kind);
+  if (drawing) {
+    return (
+      <div
+        role="img"
+        aria-label={`${alt}, no photo`}
+        className={cn("size-full", className)}
+      >
+        <GarmentDrawing drawing={drawing} hex={hex} />
+      </div>
+    );
+  }
+  // A kind with no drawing, such as an accessory someone named themselves: a block of colour.
   return (
     <div
       role="img"

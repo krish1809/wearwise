@@ -176,6 +176,7 @@ wearwise/
     api-client/         the OpenAPI schema, the types made from it, and createClient (make api-types)
     tokens/             colours (light and dark), type scale, shadow; their contrast test. The website's
                         app/tokens.css is written from it (pnpm --filter web tokens)
+                        garments.ts: the drawings of clothes for pieces without a photo (D80)
   backend/
     app/                see module list above
     alembic/            migrations

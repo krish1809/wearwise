@@ -1,5 +1,5 @@
-// Simple drawings of garments, for decoration and the style guide. They stand in for
-// photos only where no real wardrobe is shown; real tiles show the person's own photos.
+// Simple drawings of garments, for decoration and the style guide, where no real wardrobe is
+// shown. A real piece without a photo uses the shared set (wardrobe/garment-drawing.tsx).
 
 export function GarmentShirt() {
   return (
