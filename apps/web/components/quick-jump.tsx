@@ -120,6 +120,13 @@ const ENTRIES: Entry[] = [
     also: "new clothes photo",
   },
   {
+    id: "add-several",
+    label: "Add several items",
+    group: "Do",
+    href: "/wardrobe/add-several",
+    also: "new clothes photos many bulk",
+  },
+  {
     id: "suggest",
     label: "Suggest an outfit",
     group: "Do",

@@ -19,6 +19,7 @@ const PUBLIC = [
 const SIGNED_IN = [
   "/home",
   "/wardrobe",
+  "/wardrobe/add-several",
   "/wardrobe/colours",
   "/outfits",
   "/outfits/new",

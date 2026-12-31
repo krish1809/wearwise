@@ -13,7 +13,15 @@ appId: dev.wearwise.app.dev
     visible: "Know what to wear\\."
     # A busy simulator has taken 40 seconds to open the app.
     timeout: 90000
-- tapOn: "Create an account"
+# A tap while the app is still starting can be lost, so tap until the form opens.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "register-name"
+    commands:
+      - tapOn: "Create an account"
+      - waitForAnimationToEnd
 - tapOn:
     id: "register-name"
 - inputText: ${NAME}

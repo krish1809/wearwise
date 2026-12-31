@@ -13,9 +13,16 @@ appId: dev.wearwise.app.dev
 - extendedWaitUntil:
     visible: "Profile"
     timeout: 20000
-# The last section tab starts partly off the screen.
-- swipe:
-    from:
-      text: "Brands"
-    direction: LEFT
-- tapOn: "Account"
+# The last section tab starts partly off the screen. A busy simulator can lose the swipe or the tap.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "settings-name"
+    commands:
+      - swipe:
+          from:
+            text: "Brands"
+          direction: LEFT
+      - tapOn: "Account"
+      - waitForAnimationToEnd

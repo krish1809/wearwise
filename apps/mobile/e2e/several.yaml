@@ -1,0 +1,77 @@
+# Add items from several photos at once: the picker that takes more than one, then the list.
+appId: dev.wearwise.app.dev
+name: Several items from their photos
+env:
+  NAME: Mira Sen
+  FIRST_NAME: Mira
+  EMAIL: mira@example.com
+  PASSWORD: e2e passphrase long
+---
+- startRecording: several
+- addMedia:
+    - assets/tshirt.jpg
+- runFlow: common/register.yaml
+- runFlow: common/wardrobe_tab.yaml
+- tapOn: "Add several"
+- tapOn: "Choose photos"
+# The system's photo picker: pick the newest photo, the one just added, then its Add button.
+- extendedWaitUntil:
+    visible: "Photo taken on.*|Photo, .*"
+    # A busy simulator has shown "Loading..." for more than 20 seconds.
+    timeout: 90000
+- waitForAnimationToEnd
+- tapOn:
+    text: "Photo taken on.*|Photo, .*"
+    index: 0
+# A press can be missed while the picker is still loading. A second press on the photo takes
+# the choice back, so Add is tried twice before the photo is pressed again.
+- repeat:
+    times: 4
+    while:
+      visible: "Photo taken on.*|Photo, .*"
+    commands:
+      - repeat:
+          times: 2
+          while:
+            visible: "Photo taken on.*|Photo, .*"
+          commands:
+            - tapOn:
+                text: "Add( \\(1\\))?|Done"
+                optional: true
+            - extendedWaitUntil:
+                notVisible: "Photo taken on.*|Photo, .*"
+                timeout: 10000
+                optional: true
+      - tapOn:
+          text: "Photo taken on.*|Photo, .*"
+          index: 0
+          optional: true
+# On iPhone, Expo prepares the photo at the lowest priority, which a busy test Mac gets to late.
+- extendedWaitUntil:
+    visible: "1 item on the list, 0 ready to add\\."
+    timeout: 120000
+- takeScreenshot: several-chosen
+- tapOn: "Remove all backgrounds"
+- scrollUntilVisible:
+    element: "Use the original.*"
+    timeout: 120000
+# iPhone gives a box's spoken label, Android the text inside it.
+- tapOn: "Choose a category|Category for piece 1: not chosen"
+- extendedWaitUntil:
+    visible: "T-shirt"
+    timeout: 60000
+- tapOn: "T-shirt"
+- scrollUntilVisible:
+    element: "Add 1 item"
+- takeScreenshot: several-ready
+- tapOn: "Add 1 item"
+- extendedWaitUntil:
+    visible: "Search your wardrobe"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*t-shirt.*"
+    timeout: 20000
+# Saved with its photo, not a drawing of a T-shirt.
+- assertNotVisible: ".*, no photo"
+- takeScreenshot: several-added
+- stopRecording

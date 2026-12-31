@@ -156,6 +156,15 @@ export function useCreateItem() {
   });
 }
 
+/** For adding several: `create` each, then `refresh` the lists once. */
+export function useCreateItems() {
+  const refresh = useRefreshLists();
+  return {
+    create: (body: NewItem) => ok(api.POST("/api/v1/items", { body })),
+    refresh,
+  };
+}
+
 export function useUpdateItem(id: string) {
   const saved = useItemSaved();
   return useMutation({
