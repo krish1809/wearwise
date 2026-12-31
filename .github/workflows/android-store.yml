@@ -1,0 +1,85 @@
+# The Android file for Google Play (an AAB), unsigned. It has the permanent ID and talks to the
+# live WearWise. The upload key is never on GitHub: sign the file with
+# apps/mobile/scripts/sign-android.sh, on the computer that holds the key.
+name: Android store build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/android-store.yml"
+
+concurrency:
+  group: android-store-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  STORE: "1"
+  # Google Play refuses a number it has seen before. This one goes up with every run.
+  VERSION_CODE: ${{ github.run_number }}
+
+jobs:
+  aab:
+    name: Android store build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Release bundle for phones
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+      # New React Native projects sign release builds with a public key. Take that off, so the
+      # file can't be mistaken for a signed one.
+      - name: Remove the public key's signature
+        run: |
+          mkdir out && cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab out/wearwise-unsigned.aab
+          zip -q -d out/wearwise-unsigned.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          if unzip -l out/wearwise-unsigned.aab | grep -E 'META-INF/.*\.(SF|RSA|DSA|EC)$'; then exit 1; fi
+      - name: Check what Google Play checks
+        run: |
+          manifest=$(find apps/mobile/android/app/build/intermediates/merged_manifests/release -name AndroidManifest.xml | head -1)
+          grep -oE '(package|android:versionCode|android:versionName|android:minSdkVersion|android:targetSdkVersion)="[^"]*"' "$manifest" | sort -u
+          grep -q 'package="me.wearwiseweb.app"' "$manifest"
+          grep -q "android:versionCode=\"$VERSION_CODE\"" "$manifest"
+          target=$(grep -oP 'android:targetSdkVersion="\K[0-9]+' "$manifest")
+          test "$target" -ge 36
+          if grep -iE 'usesCleartextTraffic="true"|android:debuggable="true"' "$manifest"; then exit 1; fi
+          # The live address is inside.
+          unzip -p out/wearwise-unsigned.aab base/assets/index.android.bundle > app.bundle
+          grep -aq "https://api.wearwiseweb.me" app.bundle
+          # Newer phones load native code in 16 KB pages.
+          mkdir libs && unzip -q out/wearwise-unsigned.aab 'base/lib/arm64-v8a/*' -d libs
+          count=0
+          for lib in libs/base/lib/arm64-v8a/*.so; do
+            count=$((count + 1))
+            for align in $(readelf -lW "$lib" | awk '$1 == "LOAD" { print $NF }'); do
+              if (( align < 16384 )); then echo "$lib is aligned to $align"; exit 1; fi
+            done
+          done
+          echo "$count native libraries fit 16 KB pages"
+          test "$count" -gt 0
+          ls -lh out && sha256sum out/wearwise-unsigned.aab
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wearwise-android-store-unsigned
+          path: out/wearwise-unsigned.aab
+          if-no-files-found: error
+          retention-days: 30
