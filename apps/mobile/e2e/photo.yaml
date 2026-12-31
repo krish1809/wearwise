@@ -29,9 +29,10 @@ env:
     when:
       platform: iOS
     commands:
+      # A busy simulator has shown "Loading..." for more than 20 seconds.
       - extendedWaitUntil:
           visible: "Photo, .*"
-          timeout: 20000
+          timeout: 90000
       # The picker can miss a press while it's still loading; then again, while it's open.
       - repeat:
           times: 3

@@ -17,7 +17,8 @@ env:
 # The system's photo picker: pick the newest photo, the one just added, then its Add button.
 - extendedWaitUntil:
     visible: "Photo taken on.*|Photo, .*"
-    timeout: 20000
+    # A busy simulator has shown "Loading..." for more than 20 seconds.
+    timeout: 90000
 - waitForAnimationToEnd
 - tapOn:
     text: "Photo taken on.*|Photo, .*"
