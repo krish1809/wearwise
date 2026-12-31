@@ -167,6 +167,7 @@ function Demo({ products }: { products: CatalogProduct[] }) {
           <Picture
             name={product.title}
             piece={{
+              category_id: product.category_id,
               color_primary: "",
               color_hex: product.hex,
               image_url: product.image_url,

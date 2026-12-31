@@ -154,6 +154,7 @@ function Demo({ products }: { products: CatalogProduct[] }) {
             <li key={product.id}>
               <PieceRow
                 name={product.title}
+                kind={product}
                 hex={product.hex}
                 imageUrl={product.image_url}
               >

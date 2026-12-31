@@ -126,6 +126,7 @@ export function CompareContent() {
                     photo={entry.candidate.photo}
                     imageUrl={entry.candidate.image_url}
                     alt=""
+                    kind={entry.candidate}
                     hex={
                       entry.candidate.color_hex ??
                       familyHex.get(entry.candidate.color_primary)

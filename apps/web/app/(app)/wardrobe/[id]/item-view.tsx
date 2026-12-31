@@ -209,6 +209,7 @@ function ItemDetails({
           <ItemPhoto
             photo={item.photo}
             alt={`${item.display_name}, ${detail}`}
+            kind={item}
             hex={hex}
             size="full"
           />
@@ -289,6 +290,9 @@ function ItemDetails({
               item={item}
               colourNames={colourNames}
               categoryNames={categoryNames}
+              familyHex={
+                new Map(reference.color_families.map((c) => [c.id, c.hex]))
+              }
             />
           </Card>
         </div>

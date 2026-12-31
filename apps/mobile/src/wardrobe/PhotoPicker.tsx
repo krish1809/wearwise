@@ -139,5 +139,7 @@ export function PhotoPicker({ photo, alt, onUploaded, onRemove }: Props) {
 
 function ChosenPhoto({ id, alt }: { id: string; alt: string }) {
   const source = usePhotoSource(id, "thumb");
-  return <ItemPhoto photo={source as PhotoSource} alt={alt} hex={null} />;
+  return (
+    <ItemPhoto photo={source as PhotoSource} alt={alt} kind={null} hex={null} />
+  );
 }

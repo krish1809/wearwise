@@ -45,6 +45,7 @@ export function StapleList({
         <li key={staple.id}>
           <PieceRow
             name={staple.name}
+            kind={staple}
             hex={staple.hex}
             label={
               <ShopPanel

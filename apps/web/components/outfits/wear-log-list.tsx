@@ -153,6 +153,7 @@ function Entry({
               <ItemPhoto
                 photo={piece.item.photo}
                 alt={piece.name}
+                kind={piece.item}
                 hex={
                   piece.item.color_hex ??
                   familyHex.get(piece.item.color_primary)

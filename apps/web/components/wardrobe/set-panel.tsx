@@ -24,10 +24,17 @@ type SetPanelProps = {
   item: Item;
   colourNames: Map<string, string>;
   categoryNames: Map<string, string>;
+  /** Colour family id to its hex, for pieces without a measured colour. */
+  familyHex: Map<string, string | null>;
 };
 
 /** The other pieces in the item's matching set, and adding or leaving one. */
-export function SetPanel({ item, colourNames, categoryNames }: SetPanelProps) {
+export function SetPanel({
+  item,
+  colourNames,
+  categoryNames,
+  familyHex,
+}: SetPanelProps) {
   const link = useSetLink(item.id);
   const [open, setOpen] = useState(false);
 
@@ -55,7 +62,10 @@ export function SetPanel({ item, colourNames, categoryNames }: SetPanelProps) {
                   <ItemPhoto
                     photo={member.photo}
                     alt={`${member.display_name}, ${itemDetail(member, colourNames, categoryNames)}`}
-                    hex={null}
+                    kind={member}
+                    hex={
+                      member.color_hex ?? familyHex.get(member.color_primary)
+                    }
                   />
                 </div>
                 <p className="mt-1 truncate text-sm">{member.display_name}</p>
@@ -83,6 +93,7 @@ export function SetPanel({ item, colourNames, categoryNames }: SetPanelProps) {
                 exclude={[item.id, ...item.set_members.map((m) => m.id)]}
                 colourNames={colourNames}
                 categoryNames={categoryNames}
+                familyHex={familyHex}
                 busy={link.isPending}
                 onChoose={(id) => void change(id)}
               />
@@ -107,12 +118,14 @@ function ItemChooser({
   exclude,
   colourNames,
   categoryNames,
+  familyHex,
   busy,
   onChoose,
 }: {
   exclude: string[];
   colourNames: Map<string, string>;
   categoryNames: Map<string, string>;
+  familyHex: Map<string, string | null>;
   busy: boolean;
   onChoose: (id: string) => void;
 }) {
@@ -161,7 +174,12 @@ function ItemChooser({
               )}
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-tile p-1 *:max-h-full *:max-w-full">
-                <ItemPhoto photo={choice.photo} alt="" hex={choice.color_hex} />
+                <ItemPhoto
+                  photo={choice.photo}
+                  alt=""
+                  kind={choice}
+                  hex={choice.color_hex ?? familyHex.get(choice.color_primary)}
+                />
               </span>
               <span className="min-w-0">
                 <span className="block truncate font-medium">

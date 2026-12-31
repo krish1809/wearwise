@@ -313,7 +313,12 @@ export function CandidateForm({
                   backgroundColor: colors.tile,
                 }}
               >
-                <ItemPhoto photo={{ uri: imageUrl }} alt={alt} hex={null} />
+                <ItemPhoto
+                  photo={{ uri: imageUrl }}
+                  alt={alt}
+                  kind={null}
+                  hex={null}
+                />
               </View>
               <AppText variant="small" color="ink-soft">
                 The shop&apos;s picture, shown from its site.

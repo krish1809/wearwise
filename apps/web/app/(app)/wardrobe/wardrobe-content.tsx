@@ -354,6 +354,7 @@ function Wardrobe({
                         <ItemPhoto
                           photo={item.photo}
                           alt={`${item.display_name}, ${detail}`}
+                          kind={item}
                           hex={
                             item.color_hex ?? colourHex.get(item.color_primary)
                           }

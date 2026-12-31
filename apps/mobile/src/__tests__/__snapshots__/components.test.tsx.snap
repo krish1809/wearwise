@@ -1198,15 +1198,99 @@ exports[`in dark the primitives look as they did 1`] = `
         accessible={true}
         style={
           {
-            "aspectRatio": 1,
-            "backgroundColor": "#1f2a44",
-            "borderColor": "#7d8590",
-            "borderRadius": 12,
-            "borderWidth": 1,
-            "width": "60%",
+            "height": "100%",
+            "width": "100%",
           }
         }
-      />
+      >
+        <RNSVGSvgView
+          align="xMidYMid"
+          bbHeight="100%"
+          bbWidth="100%"
+          focusable={false}
+          height="100%"
+          meetOrSlice={0}
+          minX={-2}
+          minY={-2}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "borderWidth": 0,
+              },
+              {
+                "flex": 0,
+                "height": "100%",
+                "width": "100%",
+              },
+            ]
+          }
+          vbHeight={104}
+          vbWidth={104}
+          width="100%"
+        >
+          <RNSVGGroup
+            fill={
+              {
+                "payload": 4278190080,
+                "type": 0,
+              }
+            }
+          >
+            <RNSVGPath
+              d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+              fill={
+                {
+                  "payload": 4280232516,
+                  "type": 0,
+                }
+              }
+              propList={
+                [
+                  "fill",
+                  "stroke",
+                  "strokeWidth",
+                  "strokeLinecap",
+                  "strokeLinejoin",
+                ]
+              }
+              stroke={
+                {
+                  "payload": 4286416272,
+                  "type": 0,
+                }
+              }
+              strokeLinecap={1}
+              strokeLinejoin={1}
+              strokeWidth={1.2}
+            />
+            <RNSVGPath
+              d="M38 12 L40 27 L50 19 L60 27 L62 12 M50 19 L50 88 M53 32 h.01 M53 45 h.01 M53 58 h.01 M53 71 h.01 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M58 40 L69 40 L69 51 L63.5 54 L58 51 Z"
+              fill={null}
+              propList={
+                [
+                  "fill",
+                  "stroke",
+                  "strokeWidth",
+                  "strokeOpacity",
+                  "strokeLinecap",
+                  "strokeLinejoin",
+                ]
+              }
+              stroke={
+                {
+                  "payload": 4294967295,
+                  "type": 0,
+                }
+              }
+              strokeLinecap={1}
+              strokeLinejoin={1}
+              strokeOpacity={0.45}
+              strokeWidth={1.4}
+            />
+          </RNSVGGroup>
+        </RNSVGSvgView>
+      </View>
     </View>
     <View
       style={
@@ -1551,15 +1635,99 @@ exports[`in dark the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#1f2a44",
-                "borderColor": "#7d8590",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+                  fill={
+                    {
+                      "payload": 4280232516,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4286416272,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M38 12 L40 27 L50 19 L60 27 L62 12 M50 19 L50 88 M53 32 h.01 M53 45 h.01 M53 58 h.01 M53 71 h.01 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M58 40 L69 40 L69 51 L63.5 54 L58 51 Z"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4294967295,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}
@@ -1614,15 +1782,99 @@ exports[`in dark the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#d8c7a8",
-                "borderColor": "#7d8590",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M32 6 L68 6 L74 94 L55 94 L50 36 L45 94 L26 94 L32 6 Z"
+                  fill={
+                    {
+                      "payload": 4292396968,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4286416272,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M31.5 13 L68.5 13 M50 13 L50 36 M37 13 L33 26 M63 13 L67 26"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4280032806,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}
@@ -1687,15 +1939,99 @@ exports[`in dark the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#223355",
-                "borderColor": "#7d8590",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+                  fill={
+                    {
+                      "payload": 4280431445,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4286416272,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M38 12 L41 24 L50 18 L59 24 L62 12 M50 18 L50 88 M33 58 L38 72 M67 58 L62 72 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M26 82 L74 82"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4294967295,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}
@@ -3045,15 +3381,99 @@ exports[`in light the primitives look as they did 1`] = `
         accessible={true}
         style={
           {
-            "aspectRatio": 1,
-            "backgroundColor": "#1f2a44",
-            "borderColor": "#8c857b",
-            "borderRadius": 12,
-            "borderWidth": 1,
-            "width": "60%",
+            "height": "100%",
+            "width": "100%",
           }
         }
-      />
+      >
+        <RNSVGSvgView
+          align="xMidYMid"
+          bbHeight="100%"
+          bbWidth="100%"
+          focusable={false}
+          height="100%"
+          meetOrSlice={0}
+          minX={-2}
+          minY={-2}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "borderWidth": 0,
+              },
+              {
+                "flex": 0,
+                "height": "100%",
+                "width": "100%",
+              },
+            ]
+          }
+          vbHeight={104}
+          vbWidth={104}
+          width="100%"
+        >
+          <RNSVGGroup
+            fill={
+              {
+                "payload": 4278190080,
+                "type": 0,
+              }
+            }
+          >
+            <RNSVGPath
+              d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+              fill={
+                {
+                  "payload": 4280232516,
+                  "type": 0,
+                }
+              }
+              propList={
+                [
+                  "fill",
+                  "stroke",
+                  "strokeWidth",
+                  "strokeLinecap",
+                  "strokeLinejoin",
+                ]
+              }
+              stroke={
+                {
+                  "payload": 4287399291,
+                  "type": 0,
+                }
+              }
+              strokeLinecap={1}
+              strokeLinejoin={1}
+              strokeWidth={1.2}
+            />
+            <RNSVGPath
+              d="M38 12 L40 27 L50 19 L60 27 L62 12 M50 19 L50 88 M53 32 h.01 M53 45 h.01 M53 58 h.01 M53 71 h.01 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M58 40 L69 40 L69 51 L63.5 54 L58 51 Z"
+              fill={null}
+              propList={
+                [
+                  "fill",
+                  "stroke",
+                  "strokeWidth",
+                  "strokeOpacity",
+                  "strokeLinecap",
+                  "strokeLinejoin",
+                ]
+              }
+              stroke={
+                {
+                  "payload": 4294967295,
+                  "type": 0,
+                }
+              }
+              strokeLinecap={1}
+              strokeLinejoin={1}
+              strokeOpacity={0.45}
+              strokeWidth={1.4}
+            />
+          </RNSVGGroup>
+        </RNSVGSvgView>
+      </View>
     </View>
     <View
       style={
@@ -3398,15 +3818,99 @@ exports[`in light the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#1f2a44",
-                "borderColor": "#8c857b",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+                  fill={
+                    {
+                      "payload": 4280232516,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4287399291,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M38 12 L40 27 L50 19 L60 27 L62 12 M50 19 L50 88 M53 32 h.01 M53 45 h.01 M53 58 h.01 M53 71 h.01 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M58 40 L69 40 L69 51 L63.5 54 L58 51 Z"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4294967295,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}
@@ -3461,15 +3965,99 @@ exports[`in light the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#d8c7a8",
-                "borderColor": "#8c857b",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M32 6 L68 6 L74 94 L55 94 L50 36 L45 94 L26 94 L32 6 Z"
+                  fill={
+                    {
+                      "payload": 4292396968,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4287399291,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M31.5 13 L68.5 13 M50 13 L50 36 M37 13 L33 26 M63 13 L67 26"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4280032806,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}
@@ -3534,15 +4122,99 @@ exports[`in light the primitives look as they did 1`] = `
             accessible={true}
             style={
               {
-                "aspectRatio": 1,
-                "backgroundColor": "#223355",
-                "borderColor": "#8c857b",
-                "borderRadius": 12,
-                "borderWidth": 1,
-                "width": "60%",
+                "height": "100%",
+                "width": "100%",
               }
             }
-          />
+          >
+            <RNSVGSvgView
+              align="xMidYMid"
+              bbHeight="100%"
+              bbWidth="100%"
+              focusable={false}
+              height="100%"
+              meetOrSlice={0}
+              minX={-2}
+              minY={-2}
+              style={
+                [
+                  {
+                    "backgroundColor": "transparent",
+                    "borderWidth": 0,
+                  },
+                  {
+                    "flex": 0,
+                    "height": "100%",
+                    "width": "100%",
+                  },
+                ]
+              }
+              vbHeight={104}
+              vbWidth={104}
+              width="100%"
+            >
+              <RNSVGGroup
+                fill={
+                  {
+                    "payload": 4278190080,
+                    "type": 0,
+                  }
+                }
+              >
+                <RNSVGPath
+                  d="M38 12 C42 18 58 18 62 12 L75 17 C81 20 83 26 84 32 L93 80 L81 83 L74 46 L74 88 L26 88 L26 46 L19 83 L7 80 L16 32 C17 26 19 20 25 17 Z"
+                  fill={
+                    {
+                      "payload": 4280431445,
+                      "type": 0,
+                    }
+                  }
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4287399291,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeWidth={1.2}
+                />
+                <RNSVGPath
+                  d="M38 12 L41 24 L50 18 L59 24 L62 12 M50 18 L50 88 M33 58 L38 72 M67 58 L62 72 M8.4 73 L20.8 76 M91.6 73 L79.2 76 M26 82 L74 82"
+                  fill={null}
+                  propList={
+                    [
+                      "fill",
+                      "stroke",
+                      "strokeWidth",
+                      "strokeOpacity",
+                      "strokeLinecap",
+                      "strokeLinejoin",
+                    ]
+                  }
+                  stroke={
+                    {
+                      "payload": 4294967295,
+                      "type": 0,
+                    }
+                  }
+                  strokeLinecap={1}
+                  strokeLinejoin={1}
+                  strokeOpacity={0.45}
+                  strokeWidth={1.4}
+                />
+              </RNSVGGroup>
+            </RNSVGSvgView>
+          </View>
         </View>
         <Text
           numberOfLines={1}

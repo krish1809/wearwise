@@ -88,6 +88,7 @@ export function PieceTray({
             const piece: ChosenItem = {
               id: item.id,
               display_name: item.display_name,
+              category_id: item.category_id,
               slot: item.slot,
               color_primary: item.color_primary,
               color_hex: item.color_hex,
@@ -123,6 +124,7 @@ export function PieceTray({
                     <ItemPhoto
                       photo={item.photo}
                       alt=""
+                      kind={item}
                       hex={item.color_hex ?? familyHex.get(item.color_primary)}
                     />
                   </span>

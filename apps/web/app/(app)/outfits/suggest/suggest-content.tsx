@@ -321,6 +321,7 @@ function AnchorPiece({
         <ItemPhoto
           photo={piece.photo}
           alt=""
+          kind={piece}
           hex={piece.color_hex ?? familyHex.get(piece.color_primary)}
         />
       </span>

@@ -18,7 +18,7 @@ const piece = (
   slot,
   name,
   removed: false,
-  item: { color_primary: "navy", color_hex: hex, photo: null },
+  item: { category_id: "", color_primary: "navy", color_hex: hex, photo: null },
 });
 
 it("lays core pieces down the left and the layer and accessories down the right", () => {

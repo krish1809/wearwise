@@ -127,6 +127,7 @@ export function LaundryContent() {
                     <ItemPhoto
                       photo={row.item.photo}
                       alt=""
+                      kind={row.item}
                       hex={
                         row.item.color_hex ??
                         familyHex.get(row.item.color_primary)

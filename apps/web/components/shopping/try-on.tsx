@@ -93,6 +93,7 @@ export function TryOn({
                   name: candidate.display_name,
                   removed: false,
                   item: {
+                    category_id: candidate.category_id,
                     color_primary: candidate.color_primary,
                     color_hex: candidate.color_hex,
                     photo: candidate.photo,
