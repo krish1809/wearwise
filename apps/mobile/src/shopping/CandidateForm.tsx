@@ -143,6 +143,9 @@ export function CandidateForm({
   const [imageUrl, setImageUrl] = useState(candidate?.image_url ?? null);
   const [photo, setPhoto] = useState<PhotoRef | null>(candidate?.photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // The measured colour from before the newest photo, for going back to the one before it.
+  const [hexBefore, setHexBefore] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState(Boolean(candidate));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -338,10 +341,19 @@ export function CandidateForm({
             onUploaded={(uploaded) => {
               setPhoto(uploaded);
               setPhotoChanged(true);
+              setHexBefore(latest.current.color_hex);
               set("color_hex", uploaded.dominant_hex);
-              if (uploaded.suggested_color && !latest.current.color_primary)
+              if (uploaded.suggested_color && !latest.current.color_primary) {
                 set("color_primary", uploaded.suggested_color);
+              }
             }}
+            onRestored={(original) => {
+              setPhoto(original);
+              // The candidate's own photo again is no change, and isn't sent.
+              setPhotoChanged(original.id !== candidate?.photo?.id);
+              set("color_hex", hexBefore);
+            }}
+            onBusyChange={setPhotoBusy}
             onRemove={() => {
               setPhoto(null);
               setPhotoChanged(true);
@@ -562,6 +574,7 @@ export function CandidateForm({
         <Button
           label={candidate ? "Save changes" : "Add to shopping list"}
           loading={saving}
+          disabled={photoBusy}
           onPress={() => void submit()}
         />
       </ScrollView>

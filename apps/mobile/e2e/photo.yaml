@@ -51,6 +51,12 @@ env:
     visible: "Choose another"
     timeout: 120000
 - takeScreenshot: photo-chosen
+# The model on the server finds the shirt, and the clean photo is the one saved.
+- tapOn: "Remove background"
+- extendedWaitUntil:
+    visible: "Use the original"
+    timeout: 120000
+- takeScreenshot: photo-clean
 - tapOn: "Black"
 # iPhone gives a box's spoken label, Android the text inside it.
 - scrollUntilVisible:

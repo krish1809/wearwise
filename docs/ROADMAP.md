@@ -391,7 +391,7 @@ Pick by interest, one at a time:
 
 - Learned compatibility model trained on a public outfit dataset, compared against the rule engine.
 - Installable PWA with camera capture.
-- Background removal for item photos.
+- Background removal for item photos. *Built 2026-12-31 (D82).*
 - Visual try-on, on a body photo the person chooses to add (D66).
 - Price-drop tracking (needs a live product source).
 - Repeat guard by social group.

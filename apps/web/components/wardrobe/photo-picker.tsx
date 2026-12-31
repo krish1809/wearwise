@@ -1,32 +1,51 @@
 "use client";
 
-import { Camera, ImagePlus } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { Camera, Eraser, ImagePlus, Undo2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ItemPhoto } from "@/components/wardrobe/item-photo";
 import { cn } from "@/lib/utils";
 import { PhotoProblem } from "@/lib/photo-upload";
-import { type Photo, type PhotoRef, useUploadPhoto } from "@/lib/wardrobe";
+import {
+  type Photo,
+  type PhotoRef,
+  useRemoveBackground,
+  useUploadPhoto,
+} from "@/lib/wardrobe";
 
 type PhotoPickerProps = {
   photo: PhotoRef | null;
   alt: string;
+  /** A new photo: just uploaded, or without its background. */
   onUploaded: (photo: Photo) => void;
+  /** The photo from before its background was removed is wanted after all. */
+  onRestored: (photo: PhotoRef) => void;
   onRemove: () => void;
+  /** Told while a photo is on its way: saving then would leave it out, or put it on the next item. */
+  onBusyChange: (busy: boolean) => void;
 };
+
+/** The photo as it was before its background was removed, and the one that replaced it. */
+type CutOut = { original: PhotoRef; cleanId: string };
 
 /** Choose or take a photo; it uploads straight away so its colour can be suggested. */
 export function PhotoPicker({
   photo,
   alt,
   onUploaded,
+  onRestored,
   onRemove,
+  onBusyChange,
 }: PhotoPickerProps) {
   const inputId = useId();
   const errorId = useId();
   const input = useRef<HTMLInputElement>(null);
   const upload = useUploadPhoto();
+  const removeBackground = useRemoveBackground();
+  const [cutOut, setCutOut] = useState<CutOut | null>(null);
+  const cutOutButton = useRef<HTMLButtonElement>(null);
+  const cleaning = removeBackground.isPending;
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -44,6 +63,31 @@ export function PhotoPicker({
     });
   }
 
+  function clean(original: PhotoRef) {
+    setError(null);
+    removeBackground.mutate(original.id, {
+      onSuccess: (cleaned) => {
+        setCutOut({ original, cleanId: cleaned.id });
+        onUploaded(cleaned);
+      },
+      onError: (failure) =>
+        setError(
+          failure instanceof PhotoProblem
+            ? failure.message
+            : "Couldn't remove the background. Check your connection and try again.",
+        ),
+      // A button that's working can't hold the keyboard's focus; give it back afterwards.
+      onSettled: () =>
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) {
+            cutOutButton.current?.focus();
+          }
+        }),
+    });
+  }
+
+  const busy = upload.isPending || cleaning;
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
   const picker = (
     <input
       ref={input}
@@ -64,22 +108,57 @@ export function PhotoPicker({
     <div className="flex flex-col gap-2">
       {photo ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex aspect-3/4 w-40 items-center justify-center rounded-xl bg-tile p-3 *:max-h-full *:max-w-full">
+          <div className="flex aspect-3/4 w-40 shrink-0 items-center justify-center rounded-xl bg-tile p-3 *:max-h-full *:max-w-full">
             <ItemPhoto photo={photo} alt={alt} kind={null} hex={null} />
           </div>
           <div className="flex flex-wrap gap-2">
             {picker}
+            {cutOut?.cleanId === photo.id ? (
+              <Button
+                ref={cutOutButton}
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => onRestored(cutOut.original)}
+              >
+                <Undo2 aria-hidden />
+                Use the original
+              </Button>
+            ) : (
+              <Button
+                ref={cutOutButton}
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                loading={cleaning}
+                onClick={() => clean(photo)}
+              >
+                <Eraser aria-hidden />
+                Remove background
+              </Button>
+            )}
             <Button
               type="button"
               variant="secondary"
+              disabled={busy}
               loading={upload.isPending}
               onClick={() => input.current?.click()}
             >
               Change photo
             </Button>
-            <Button type="button" variant="quiet" onClick={onRemove}>
+            <Button
+              type="button"
+              variant="quiet"
+              disabled={busy}
+              onClick={onRemove}
+            >
               Remove photo
             </Button>
+            {cleaning && (
+              <p role="status" className="w-full text-sm text-ink-soft">
+                Removing the background. This can take half a minute.
+              </p>
+            )}
           </div>
         </div>
       ) : (

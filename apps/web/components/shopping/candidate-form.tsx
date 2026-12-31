@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { RadioRow } from "@/components/profile/radio-row";
 import { toggle } from "@/components/profile/choices";
@@ -115,11 +115,20 @@ export function CandidateForm({
   );
   const [photo, setPhoto] = useState<PhotoRef | null>(candidate?.photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // The measured colour from before the newest photo, for going back to the one before it.
+  const [hexBefore, setHexBefore] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState(Boolean(candidate || prefill));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const showAllId = useId();
+
+  // A photo arrives later; by then the person may have picked a colour themselves.
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -239,11 +248,19 @@ export function CandidateForm({
           onUploaded={(uploaded) => {
             setPhoto(uploaded);
             setPhotoChanged(true);
+            setHexBefore(latest.current.color_hex);
             set("color_hex", uploaded.dominant_hex);
-            if (uploaded.suggested_color && !draft.color_primary) {
+            if (uploaded.suggested_color && !latest.current.color_primary) {
               set("color_primary", uploaded.suggested_color);
             }
           }}
+          onRestored={(original) => {
+            setPhoto(original);
+            // The candidate's own photo again is no change, and isn't sent.
+            setPhotoChanged(original.id !== candidate?.photo?.id);
+            set("color_hex", hexBefore);
+          }}
+          onBusyChange={setPhotoBusy}
           onRemove={() => {
             setPhoto(null);
             setPhotoChanged(true);
@@ -516,7 +533,7 @@ export function CandidateForm({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} disabled={photoBusy}>
           {candidate ? "Save changes" : "Add to shopping list"}
         </Button>
       </div>

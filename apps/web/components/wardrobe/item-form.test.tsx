@@ -147,3 +147,114 @@ it("shows why a photo was refused", async () => {
     "That file isn't a photo WearWise can read.",
   );
 });
+
+const photoCalled = (id: string) => ({
+  id,
+  url: `/api/v1/photos/${id}/full`,
+  thumb_url: `/api/v1/photos/${id}/thumb`,
+  width: 600,
+  height: 800,
+  dominant_hex: "#1F2A44",
+  suggested_color: "navy",
+});
+
+async function uploadPhoto() {
+  fireEvent.change(document.querySelector("input[type=file]")!, {
+    target: { files: [new File(["x"], "shirt.jpg", { type: "image/jpeg" })] },
+  });
+  return screen.findByRole("button", { name: "Remove background" });
+}
+
+it("doesn't save while the background is being removed", async () => {
+  let finish: (answer: never) => void = () => {};
+  vi.spyOn(api, "POST")
+    .mockResolvedValueOnce(apiAnswer(201, photoCalled("original")) as never)
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+  renderForm();
+  const save = (name: string) =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  fireEvent.click(await uploadPhoto());
+
+  await waitFor(() => expect(save("Add item").disabled).toBe(true));
+  expect(save("Add and start another").disabled).toBe(true);
+  finish(apiAnswer(201, photoCalled("clean")) as never);
+  await waitFor(() => expect(save("Add item").disabled).toBe(false));
+});
+
+it("takes the clean photo's colour, and gives the first one back with the original", async () => {
+  const white = { dominant_hex: "#EEEEEE", suggested_color: "white" };
+  vi.spyOn(api, "POST")
+    .mockResolvedValueOnce(
+      apiAnswer(201, { ...photoCalled("original"), ...white }) as never,
+    )
+    .mockResolvedValueOnce(apiAnswer(201, photoCalled("clean")) as never);
+  const onSubmit = renderForm();
+  chooseCategory("tshirt");
+
+  fireEvent.click(await uploadPhoto());
+  const back = await screen.findByRole("button", { name: "Use the original" });
+  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0]).toMatchObject({
+    color_primary: "navy",
+    color_hex: "#1F2A44",
+  });
+
+  fireEvent.click(back);
+  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+  expect(onSubmit.mock.calls[1][0]).toMatchObject({
+    color_primary: "white",
+    color_hex: "#EEEEEE",
+  });
+});
+
+it("removes the background, and can go back to the original", async () => {
+  const post = vi
+    .spyOn(api, "POST")
+    .mockResolvedValueOnce(apiAnswer(201, photoCalled("original")) as never)
+    .mockResolvedValueOnce(apiAnswer(201, photoCalled("clean")) as never);
+  const onSubmit = renderForm();
+
+  fireEvent.click(await uploadPhoto());
+  const back = await screen.findByRole("button", { name: "Use the original" });
+  expect(post).toHaveBeenLastCalledWith("/api/v1/photos/{photo_id}/cutout", {
+    params: { path: { photo_id: "original" } },
+  });
+  chooseCategory("tshirt");
+  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  expect(onSubmit.mock.calls[0][0].photo_id).toBe("clean");
+
+  fireEvent.click(back);
+  expect(
+    screen.getByRole("button", { name: "Remove background" }),
+  ).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+  expect(onSubmit.mock.calls[1][0].photo_id).toBe("original");
+});
+
+it("keeps the photo and says why when the background can't be removed", async () => {
+  vi.spyOn(api, "POST")
+    .mockResolvedValueOnce(apiAnswer(201, photoCalled("original")) as never)
+    .mockResolvedValueOnce(
+      apiAnswer(422, {
+        error: {
+          code: "nothing_found",
+          message: "Couldn't tell the piece from its background.",
+        },
+      }) as never,
+    );
+  renderForm();
+
+  fireEvent.click(await uploadPhoto());
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Couldn't tell the piece from its background.",
+  );
+  expect(
+    screen.getByRole("button", { name: "Remove background" }),
+  ).toBeDefined();
+});

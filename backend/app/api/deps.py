@@ -10,6 +10,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from sqlalchemy.orm import Session
 
 from app.adapters.ai import AIProvider, get_ai
+from app.adapters.cutout import Cutout, get_cutout
 from app.adapters.email import EmailSender, get_email_sender
 from app.adapters.google_oidc import GoogleSignIn, get_google
 from app.adapters.products import PageReader, get_page_reader
@@ -29,6 +30,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 SessionsDep = Annotated[Sessions, Depends(get_sessions)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 StorageDep = Annotated[Storage, Depends(get_storage)]
+CutoutDep = Annotated[Cutout, Depends(get_cutout)]
 WeatherDep = Annotated[WeatherProvider, Depends(get_weather)]
 PagesDep = Annotated[PageReader, Depends(get_page_reader)]
 # None when AI features are off.

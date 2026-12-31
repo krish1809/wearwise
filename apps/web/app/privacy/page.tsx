@@ -107,7 +107,9 @@ export default function PrivacyPage() {
             <li>
               Photos are cleaned when they arrive: location and every other
               hidden detail are removed. A photo uploaded but never saved with
-              an item is deleted after about a day.
+              an item is deleted after about a day. Removing a photo&apos;s
+              background happens on WearWise&apos;s own server; the photo
+              isn&apos;t sent to anyone else.
             </li>
             <li>
               The outfits suggested to you, and whether you liked them, so the

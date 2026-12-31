@@ -120,6 +120,7 @@ Signing in sets two `httpOnly`, `SameSite=Lax` cookies: a 15-minute access token
 - Dragging pieces onto the board works with a mouse; on a phone, pieces are pressed instead.
 - iPhone HEIC photos upload from Safari, which converts them; other browsers may not.
 - Photos aren't backed up, and outfits suggested to you are kept with your account to measure how well suggestions work.
+- "Remove background" works best on a plain background that isn't the piece's own colour. A wrong cut can be undone until the item is saved.
 - Demo wardrobes have no photos: each piece shows its colour instead.
 - The `make` commands assume Linux or macOS; on Windows, use WSL.
 

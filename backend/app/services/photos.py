@@ -1,15 +1,20 @@
 """Photo uploads: check the file, clean it, resize it, store it, and suggest a colour."""
 
 import io
+import threading
 import uuid
 import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.adapters.cutout import Cutout
 from app.adapters.storage import Storage
 from app.engine.color import dominant_color, hex_to_rgb, nearest_family, rgb_to_hex
 from app.models import ColorFamily, ItemImage, User
@@ -28,6 +33,48 @@ THUMB_SIZE = 400
 UNATTACHED_FOR = timedelta(days=1)
 # How many of those one upload clears, so an upload never waits on a big cleanup.
 CLEANUP_BATCH = 50
+
+
+# A cut-out keeps this much room around the piece, as a share of its longest side.
+CUTOUT_MARGIN = 0.03
+# Less of the photo than this, and there was no piece to find.
+SMALLEST_PIECE = 0.01
+
+
+# Photos are worked on one at a time: a few at once don't fit in the free server's 512 MB, and
+# running out stops the whole API (D82). Others wait this long, then are told to try again.
+WAIT_SECONDS = 60.0
+_working = threading.Lock()
+# One being worked on and four waiting; more are turned away at once, since each one waiting holds
+# one of the server's 40 threads.
+_places = threading.BoundedSemaphore(5)
+
+
+class PhotosBusy(Exception):
+    """Too many photos are waiting, or the wait was too long."""
+
+
+@contextmanager
+def one_at_a_time() -> Iterator[None]:
+    if not _places.acquire(blocking=False):
+        raise PhotosBusy
+    try:
+        if not _working.acquire(timeout=WAIT_SECONDS):
+            raise PhotosBusy
+        try:
+            yield
+        finally:
+            _working.release()
+    finally:
+        _places.release()
+
+
+class AccountGone(Exception):
+    """The account was deleted while its photo was being worked on."""
+
+
+class NothingFound(Exception):
+    """No piece stands out from the background."""
 
 
 class PhotoRejected(Exception):
@@ -95,6 +142,62 @@ def process(data: bytes, max_mb: int) -> ProcessedPhoto:
     )
 
 
+def cut_out(data: bytes, cutout: Cutout) -> ProcessedPhoto:
+    """A stored photo without its background, cropped to the piece, at two sizes. Raises
+    NothingFound when no piece stands out."""
+    image = _flatten(Image.open(io.BytesIO(data), formats=["WEBP"]))
+    # Firm up the edge: faint leftovers of the background go, and the piece is solid.
+    mask = cutout.mask(image).point(lambda value: max(0, min(255, (value - 64) * 2)))
+    piece = mask.point(lambda value: 255 if value > 127 else 0)
+    box = piece.getbbox()
+    if box is None or piece.histogram()[255] < SMALLEST_PIECE * image.width * image.height:
+        raise NothingFound
+
+    margin = round(max(box[2] - box[0], box[3] - box[1]) * CUTOUT_MARGIN)
+    box = (
+        max(0, box[0] - margin),
+        max(0, box[1] - margin),
+        min(image.width, box[2] + margin),
+        min(image.height, box[3] + margin),
+    )
+    image, mask = image.crop(box), mask.crop(box)
+
+    # A thin light edge around the piece, or a black shirt would vanish on dark mode's tiles.
+    edge = mask.filter(ImageFilter.GaussianBlur(max(1, max(image.size) * 0.006)))
+    full = Image.new("RGBA", image.size, (255, 255, 255, 0))
+    full.putalpha(edge.point(lambda value: min(255, value * 3) * 150 // 255))
+    solid = image.convert("RGBA")
+    solid.putalpha(mask)
+    full.alpha_composite(solid)
+    thumb = full.copy()
+    thumb.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
+
+    # The colour is measured from the piece alone, so the background can't be mistaken for it.
+    sample = solid.resize((64, 64), Image.Resampling.NEAREST)
+    kept = sample.getchannel("A").tobytes()
+    pixels = [
+        pixel
+        for pixel, alpha in zip(_rgb_pixels(sample.convert("RGB")), kept, strict=True)
+        if alpha > 200
+    ]
+    if not pixels:
+        raise NothingFound
+    return ProcessedPhoto(
+        full=webp(full, quality=82),
+        thumb=webp(thumb, quality=78),
+        width=full.width,
+        height=full.height,
+        # One row: with no middle or border, the most common colour wins.
+        dominant_hex=rgb_to_hex(dominant_color(pixels, len(pixels), 1)),
+    )
+
+
+def on_white(data: bytes) -> bytes:
+    """A stored photo with any transparency laid on white."""
+    image = Image.open(io.BytesIO(data), formats=["WEBP"])
+    return data if image.mode == "RGB" else webp(_flatten(image), quality=78)
+
+
 _NOT_A_PHOTO = "That file isn't a photo WearWise can read. Use a JPEG, PNG, or WebP image."
 _TOO_MANY_PIXELS = "That photo has too many pixels to process. Use one under 50 megapixels."
 
@@ -129,7 +232,8 @@ def suggest_family(db: Session, dominant_hex: str) -> str | None:
 
 def save_upload(db: Session, storage: Storage, user: User, photo: ProcessedPhoto) -> ItemImage:
     """Store both sizes, then record them. The files are written before the database row, so a
-    failed write leaves no row pointing at nothing."""
+    failed write leaves no row pointing at nothing. Raises AccountGone, with the files deleted
+    again, if the account was deleted meanwhile."""
     image_id = uuid.uuid7()
     prefix = f"users/{user.id}/{image_id}"
     storage.put(f"{prefix}/full.webp", photo.full, "image/webp")
@@ -144,7 +248,13 @@ def save_upload(db: Session, storage: Storage, user: User, photo: ProcessedPhoto
         dominant_hex=photo.dominant_hex,
     )
     db.add(image)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as error:
+        # Deleting the account couldn't see these files yet, and no row will point to them.
+        db.rollback()
+        storage.delete([f"{prefix}/full.webp", f"{prefix}/thumb.webp"])
+        raise AccountGone from error
     return image
 
 

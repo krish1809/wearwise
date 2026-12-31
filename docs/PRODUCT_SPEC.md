@@ -87,7 +87,7 @@ Fit advice is always labelled as guidance. Sizes vary by brand, so the app never
 | Custom categories and tags | Core |
 | Quick add *(new)*: upload several photos, then fill details one by one from a queue | Next |
 | AI auto-tagging: a vision model proposes category, colour, pattern, and fabric for the user to confirm | Next (M10) |
-| Background removal for clean cut-out images | Stretch |
+| Background removal for clean cut-out images | Stretch (built, D82) |
 
 ### D. Outfit Studio (M4)
 
