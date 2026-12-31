@@ -51,7 +51,9 @@ It doesn't mention the stylist, filling in from a photo, or the weekly email: th
 
 - **Google:** an icon of 512×512, a feature graphic of 1024×500 with no transparency, and 2 to 8 phone screenshots, 1080×1920 or taller, the long side at most 2.3 times the short one.
 - **Apple:** 1 to 10 iPhone screenshots, at 1179×2556 or 1206×2622, with no transparency.
-- They show the demo wardrobe, never anyone's own clothes: Home, the wardrobe, a suggested outfit with its reasons, the week, "Should I buy this?", and insights.
+- They show the demo wardrobe, never anyone's own clothes: a suggested outfit with its reasons, the wardrobe, the week, "Should I buy this?", insights, and Home, numbered in the order to upload them.
+
+They're in `docs/store/`: `icon-512.png` and `feature-graphic.png` for Google, `android/` (1080×2400) and `iphone/` (1206×2622). The screenshots are unedited pictures the phone journeys take (artifacts `android-journeys` and `iphone-journeys` of the "Phone end-to-end" run). When a screen changes, take the new ones from there.
 
 ## What the app collects
 
