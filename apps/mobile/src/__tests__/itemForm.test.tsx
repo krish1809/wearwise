@@ -624,3 +624,97 @@ test("a colour picked while the photo uploads isn't replaced by the suggestion",
     disabled: false,
   });
 });
+
+test("the background is removed, and the clean photo is the one saved", async () => {
+  const { bodies } = api({
+    "POST /api/v1/photos/p1/cutout": () => json(201, { ...PHOTO, id: "p2" }),
+  });
+  await renderSignedIn(<NewItemScreen />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Choose a photo" }),
+  );
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Remove background" }),
+  );
+
+  expect(
+    await screen.findByRole("button", { name: "Use the original" }),
+  ).toBeOnTheScreen();
+  await choose("Category", "Shirt");
+  await fireEvent.press(screen.getByRole("button", { name: "Add item" }));
+  await waitFor(() =>
+    expect(bodies("POST /api/v1/items")[0]).toMatchObject({ photo_id: "p2" }),
+  );
+});
+
+test("going back to an item's own photo sends no change of photo", async () => {
+  const { bodies } = api({
+    "GET /api/v1/items/i1": () => json(200, item({ photo: PHOTO })),
+    "POST /api/v1/photos/p1/cutout": () =>
+      json(201, { ...PHOTO, id: "p2", dominant_hex: "#C0FFEE" }),
+    "PATCH /api/v1/items/i1": () => json(200, item({ photo: PHOTO })),
+  });
+  await renderSignedIn(<EditItemScreen />);
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Remove background" }),
+  );
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Use the original" }),
+  );
+  await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+
+  await waitFor(() => expect(bodies("PATCH /api/v1/items/i1")).toHaveLength(1));
+  const sent = bodies("PATCH /api/v1/items/i1")[0] as { color_hex: string };
+  expect(sent).not.toHaveProperty("photo_id");
+  expect(sent.color_hex).toBe(item().color_hex);
+});
+
+test("nothing is saved while the background is being removed", async () => {
+  let finish: (response: Response) => void = () => {};
+  api({
+    "POST /api/v1/photos/p1/cutout": () =>
+      new Promise<Response>((resolve) => (finish = resolve)),
+  });
+  await renderSignedIn(<NewItemScreen />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Choose a photo" }),
+  );
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Remove background" }),
+  );
+
+  for (const name of ["Add item", "Add and start another"])
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+  finish(json(201, { ...PHOTO, id: "p2" }));
+  await screen.findByRole("button", { name: "Use the original" });
+  expect(screen.getByRole("button", { name: "Add item" })).toBeEnabled();
+});
+
+test("when no piece is found, the photo stays and the reason is shown", async () => {
+  api({
+    "POST /api/v1/photos/p1/cutout": () =>
+      json(422, {
+        error: {
+          code: "nothing_found",
+          message: "Couldn't tell the piece from its background.",
+        },
+      }),
+  });
+  await renderSignedIn(<NewItemScreen />);
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Choose a photo" }),
+  );
+
+  await fireEvent.press(
+    await screen.findByRole("button", { name: "Remove background" }),
+  );
+
+  expect(
+    await screen.findByText("Couldn't tell the piece from its background."),
+  ).toBeOnTheScreen();
+  expect(
+    screen.getByRole("button", { name: "Remove background" }),
+  ).toBeOnTheScreen();
+});

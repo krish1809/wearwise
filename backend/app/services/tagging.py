@@ -76,7 +76,8 @@ def tag(
     # Nothing is held open while the model looks at the photo.
     db.commit()
     try:
-        tagged = ai.tag_image(image, "image/webp", shape, INSTRUCTIONS)
+        # A cut-out is see-through, which a model may take for black.
+        tagged = ai.tag_image(photos.on_white(image), "image/webp", shape, INSTRUCTIONS)
     except AIUnavailable:
         raise
     ai_usage.record(db, user, tagged.usage, images=1)

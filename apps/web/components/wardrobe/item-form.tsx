@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Plus, Sparkles } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { RadioRow } from "@/components/profile/radio-row";
 import { Alert } from "@/components/ui/alert";
@@ -122,6 +122,11 @@ export function ItemForm({
   const [draft, setDraft] = useState<Draft>(() => draftFrom(item));
   const [photo, setPhoto] = useState<PhotoRef | null>(item?.photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // The colours from before the newest photo, for going back to the one before it.
+  const [coloursBefore, setColoursBefore] = useState<
+    Partial<Pick<Draft, "color_hex" | "color_primary">>
+  >({});
   const [suggested, setSuggested] = useState<string | null>(null);
   // Fields the stylist's photo tagging filled in, for the person to check.
   const [tagged, setTagged] = useState<Set<string>>(new Set());
@@ -136,6 +141,12 @@ export function ItemForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const showAllId = useId();
+
+  // A photo arrives later; by then the person may have picked a colour themselves.
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -277,13 +288,29 @@ export function ItemForm({
           onUploaded={(uploaded) => {
             setPhoto(uploaded);
             setPhotoChanged(true);
+            const { color_hex, color_primary } = latest.current;
+            setColoursBefore({ color_hex, color_primary });
             set("color_hex", uploaded.dominant_hex);
-            if (uploaded.suggested_color && !draft.color_primary) {
-              set("color_primary", uploaded.suggested_color);
-              setSuggested(uploaded.suggested_color);
+            // A colour the person chose stays; one an earlier photo suggested doesn't.
+            const suggestion = uploaded.suggested_color;
+            if (suggestion && (!color_primary || color_primary === suggested)) {
+              set("color_primary", suggestion);
+              setSuggested(suggestion);
               setAllColours(false);
             }
           }}
+          onRestored={(original) => {
+            setPhoto(original);
+            // The item's own photo again is no change, and isn't sent.
+            setPhotoChanged(original.id !== item?.photo?.id);
+            set("color_hex", coloursBefore.color_hex ?? null);
+            // Only a suggestion is taken back, not a colour chosen since.
+            if (suggested && draft.color_primary === suggested) {
+              set("color_primary", coloursBefore.color_primary ?? "");
+              setSuggested(coloursBefore.color_primary || null);
+            }
+          }}
+          onBusyChange={setPhotoBusy}
           onRemove={() => {
             setPhoto(null);
             setPhotoChanged(true);
@@ -768,14 +795,14 @@ export function ItemForm({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} disabled={photoBusy}>
           {item ? "Save changes" : "Add item"}
         </Button>
         {!item && (
           <Button
             type="button"
             variant="secondary"
-            disabled={saving}
+            disabled={saving || photoBusy}
             onClick={() => void submit(true)}
           >
             Add and start another

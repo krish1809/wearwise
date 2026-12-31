@@ -801,3 +801,17 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** the key in GitHub's secrets (a public repo, where one bad workflow or package could take it); signing on Expo's servers (another company holding the key, and a limited number of free builds).
 
 **Revisit if** releases become frequent, or someone else needs to make them.
+
+## D82. The API removes a photo's background itself, with a small open model (M19)
+
+**Decided 2026-12-31, by the owner.** Background removal was on the "after launch" list; it comes now because the owner is photographing a wardrobe.
+
+- **Why on the server.** One build serves the website and both apps, Expo Go included. The phones' own tools (Apple's Vision, Google's ML Kit) need native code, which Expo Go can't load, and a model in the browser would be a large download for the website only. No photo leaves WearWise, and it costs nothing.
+- **The model.** U²-Net's small version (4.6 MB, Apache 2.0), run by ONNX Runtime (MIT). On 28 public-domain photos of clothes taken at home it did as well as a model ten times its size. Two changes make it need less memory, and its numbers stay the same; they're in the README next to it.
+- **What the person gets.** "Remove background" makes a new photo, cropped to the piece, and "Use the original" goes back until the item is saved. Then the original is deleted, as for any replaced photo. A thin light edge is drawn into the picture, or black clothes would vanish on dark mode's tiles. The colour is measured from the piece alone.
+- **Memory was the risk.** Render's free server stops the API at 512 MB, and the first version died with several photos at once. Now photos are worked on one at a time, every upload included, with at most four waiting, and Linux's allocator is told to give memory back at once (`app/core/memory.py`). The worst case measured fell from 1,449 MB to 389 MB: six cut-outs, three uploads, and three week plans together, with photos of 2000 px, which is what the website and the apps send.
+- **The cost.** About 1.4 seconds of a full processor for each photo, so perhaps 15 on the free server's share of one. The button says it can take half a minute.
+
+**Rejected:** paid or outside services (D60, and photos would leave WearWise); BiRefNet, IS-Net, and the full U²-Net (over 170 MB of model, too big for the server); doing it to every upload by itself (it sometimes cuts wrongly, and the person should choose).
+
+**Revisit if** the server gets more memory (a bigger model has finer edges), or cut-outs often need undoing.

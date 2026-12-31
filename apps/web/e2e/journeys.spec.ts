@@ -59,6 +59,11 @@ test("they add an item with a photo", async () => {
     "aria-pressed",
     "true",
   );
+  // The real model cuts the shirt out.
+  await page.getByRole("button", { name: "Remove background" }).click();
+  await expect(
+    page.getByRole("button", { name: "Use the original" }),
+  ).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("Category").selectOption("casual_shirt");
   await page.getByRole("button", { name: "Add item" }).click();
   await expect(page).toHaveURL(/\/wardrobe\/[0-9a-f-]{36}$/);

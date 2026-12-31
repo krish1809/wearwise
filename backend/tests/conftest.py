@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from langgraph.checkpoint.postgres import PostgresSaver
 
     from app.adapters.ai.fake import FakeAI
+    from app.adapters.cutout import FakeCutout
     from app.adapters.email import FakeEmail
     from app.adapters.google_oidc import FakeGoogle
     from app.adapters.products import FakePageReader
@@ -131,6 +132,14 @@ def durable_checkpointer(migrated_database: str) -> Iterator[PostgresSaver]:
 
 
 @pytest.fixture
+def cutout() -> FakeCutout:
+    """Finds the piece in the middle of a photo, without the real model."""
+    from app.adapters.cutout import FakeCutout
+
+    return FakeCutout()
+
+
+@pytest.fixture
 def storage() -> MemoryStorage:
     """Photo storage in memory, so a test can see exactly which files exist."""
     from app.adapters.storage import MemoryStorage
@@ -183,6 +192,7 @@ def google() -> FakeGoogle:
 def app(
     db: Session,
     storage: MemoryStorage,
+    cutout: FakeCutout,
     weather: FakeWeather,
     pages: FakePageReader,
     ai: FakeAI,
@@ -191,6 +201,7 @@ def app(
     durable_checkpointer: PostgresSaver,
 ) -> Iterator[FastAPI]:
     from app.adapters.ai import get_ai
+    from app.adapters.cutout import get_cutout
     from app.adapters.email import get_email_sender
     from app.adapters.google_oidc import get_google
     from app.adapters.products import get_page_reader
@@ -205,6 +216,7 @@ def app(
     # Background tasks share the test's session too, so their work is rolled back with it.
     application.dependency_overrides[get_sessions] = lambda: lambda: nullcontext(db)
     application.dependency_overrides[get_storage] = lambda: storage
+    application.dependency_overrides[get_cutout] = lambda: cutout
     application.dependency_overrides[get_weather] = lambda: weather
     application.dependency_overrides[get_page_reader] = lambda: pages
     application.dependency_overrides[get_ai] = lambda: ai

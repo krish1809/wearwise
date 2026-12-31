@@ -213,6 +213,20 @@ export function useUploadPhoto() {
   });
 }
 
+/** A new photo of the piece without its background; the original isn't changed. */
+export function useRemoveBackground() {
+  return useMutation({
+    mutationFn: async (photoId: string): Promise<Photo> => {
+      const { data, error } = await api.POST(
+        "/api/v1/photos/{photo_id}/cutout",
+        { params: { path: { photo_id: photoId } } },
+      );
+      if (data) return data;
+      throw new PhotoProblem(readApiError(error).message);
+    },
+  });
+}
+
 export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({

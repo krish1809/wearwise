@@ -1,26 +1,38 @@
 import Camera from "lucide-react-native/icons/camera";
+import Eraser from "lucide-react-native/icons/eraser";
 import ImagePlus from "lucide-react-native/icons/image-plus";
+import Undo2 from "lucide-react-native/icons/undo-2";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { usePhotoSource } from "../api/photos";
 import { AppText, Button, ItemPhoto, type PhotoSource } from "../components";
 import { useTheme } from "../theme";
 import {
+  CUTOUT_FAILED,
   type Photo,
   PhotoProblem,
   type PhotoRef,
   UPLOAD_FAILED,
+  useRemoveBackground,
   useUploadPhoto,
 } from "./photos";
 
 type Props = {
   photo: PhotoRef | null;
   alt: string;
+  /** A new photo: just uploaded, or without its background. */
   onUploaded: (photo: Photo) => void;
+  /** The photo from before its background was removed is wanted after all. */
+  onRestored: (photo: PhotoRef) => void;
   onRemove: () => void;
+  /** Told while a photo is on its way: saving then would leave it out, or put it on the next item. */
+  onBusyChange: (busy: boolean) => void;
 };
+
+/** The photo as it was before its background was removed, and the one that replaced it. */
+type CutOut = { original: PhotoRef; cleanId: string };
 
 export const NO_CAMERA =
   "WearWise can't use the camera. Allow it in your phone's settings, or choose a photo instead.";
@@ -37,9 +49,18 @@ const OPTIONS: ImagePicker.ImagePickerOptions = {
  * its colour can be suggested. Choosing uses the system's photo picker, which needs no
  * permission; the camera asks the first time.
  */
-export function PhotoPicker({ photo, alt, onUploaded, onRemove }: Props) {
+export function PhotoPicker({
+  photo,
+  alt,
+  onUploaded,
+  onRestored,
+  onRemove,
+  onBusyChange,
+}: Props) {
   const { colors, radius, space } = useTheme();
   const upload = useUploadPhoto();
+  const removeBackground = useRemoveBackground();
+  const [cutOut, setCutOut] = useState<CutOut | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function pick(from: "camera" | "library") {
@@ -73,9 +94,43 @@ export function PhotoPicker({ photo, alt, onUploaded, onRemove }: Props) {
     });
   }
 
-  const busy = upload.isPending;
+  function clean(original: PhotoRef) {
+    setError(null);
+    removeBackground.mutate(original.id, {
+      onSuccess: (cleaned) => {
+        setCutOut({ original, cleanId: cleaned.id });
+        onUploaded(cleaned);
+      },
+      onError: (failure) =>
+        setError(
+          failure instanceof PhotoProblem ? failure.message : CUTOUT_FAILED,
+        ),
+    });
+  }
+
+  const busy = upload.isPending || removeBackground.isPending;
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
   const buttons = (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+      {photo &&
+        (cutOut?.cleanId === photo.id ? (
+          <Button
+            label="Use the original"
+            variant="secondary"
+            icon={<Undo2 size={20} color={colors.ink} aria-hidden />}
+            disabled={busy}
+            onPress={() => onRestored(cutOut.original)}
+          />
+        ) : (
+          <Button
+            label="Remove background"
+            variant="secondary"
+            icon={<Eraser size={20} color={colors.ink} aria-hidden />}
+            disabled={busy}
+            loading={removeBackground.isPending}
+            onPress={() => clean(photo)}
+          />
+        ))}
       <Button
         label={photo ? "Take a new photo" : "Take a photo"}
         variant="secondary"
@@ -121,7 +176,9 @@ export function PhotoPicker({ photo, alt, onUploaded, onRemove }: Props) {
       {buttons}
       {busy && (
         <AppText accessibilityRole="text" accessibilityLiveRegion="polite">
-          Uploading and checking the colour…
+          {upload.isPending
+            ? "Uploading and checking the colour…"
+            : "Removing the background. This can take half a minute."}
         </AppText>
       )}
       {error && (

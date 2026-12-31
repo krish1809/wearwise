@@ -28,6 +28,9 @@ export const NOT_A_PHOTO =
 export const UPLOAD_FAILED =
   "Couldn't upload the photo. Check your connection and try again.";
 
+export const CUTOUT_FAILED =
+  "Couldn't remove the background. Check your connection and try again.";
+
 /** A problem with the chosen photo, described for the person. */
 export class PhotoProblem extends Error {}
 
@@ -88,6 +91,25 @@ export function useUploadPhoto() {
       if (result.data) return result.data;
       const problem = readApiError(result.error);
       throw new PhotoProblem(problem.fields.file ?? problem.message);
+    },
+  });
+}
+
+/** A new photo of the piece without its background; the original isn't changed. */
+export function useRemoveBackground() {
+  return useMutation({
+    mutationFn: async (photoId: string): Promise<Photo> => {
+      let result;
+      try {
+        result = await api.POST("/api/v1/photos/{photo_id}/cutout", {
+          params: { path: { photo_id: photoId } },
+        });
+      } catch (error) {
+        console.warn("Removing a background failed", error);
+        throw new PhotoProblem(CUTOUT_FAILED);
+      }
+      if (result.data) return result.data;
+      throw new PhotoProblem(readApiError(result.error).message);
     },
   });
 }

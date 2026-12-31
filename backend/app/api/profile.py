@@ -11,6 +11,7 @@ from app.adapters.storage import StorageError
 from app.api.deps import CurrentUser, SessionDep, SettingsDep, StorageDep
 from app.api.errors import ApiError, error_responses
 from app.api.fields import Amount, IdList, ShortText, centimetres, required_text
+from app.api.photos import busy
 from app.models import Profile, ProfilePhoto
 from app.services import photos, profile_photos, rate_limit
 from app.services import profile as profiles
@@ -225,10 +226,13 @@ def upload_profile_photo(
     oversized = photos.too_large(file.size or 0, settings.max_upload_mb)
     if oversized:
         raise ApiError(413, "photo_too_large", oversized, fields={"file": oversized})
-    # One byte past the limit is enough to catch a file whose size wasn't reported.
-    data = file.file.read(settings.max_upload_mb * photos.MB + 1)
     try:
-        files = profile_photos.process(data, settings.max_upload_mb)
+        with photos.one_at_a_time():
+            # One byte past the limit is enough to catch a file whose size wasn't reported.
+            data = file.file.read(settings.max_upload_mb * photos.MB + 1)
+            files = profile_photos.process(data, settings.max_upload_mb)
+    except photos.PhotosBusy as error:
+        raise busy() from error
     except photos.PhotoRejected as error:
         message = str(error)
         raise ApiError(422, "photo_rejected", message, fields={"file": message}) from error

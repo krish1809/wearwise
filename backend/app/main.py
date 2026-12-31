@@ -15,6 +15,7 @@ from app.api.router import api_router
 from app.core import tokens
 from app.core.config import ConfigError, get_settings
 from app.core.logs import configure_logging
+from app.core.memory import return_freed_memory
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     # Here, not in the settings, because the scheduled jobs share those and never sign tokens.
     tokens.get_keys()
     configure_logging(settings.is_production)
+    return_freed_memory()
     app = FastAPI(
         title="WearWise API",
         version=__version__,

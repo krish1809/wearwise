@@ -152,6 +152,11 @@ export function ItemForm({
   const [draft, setDraft] = useState<Draft>(() => draftFrom(item));
   const [photo, setPhoto] = useState<PhotoRef | null>(item?.photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // The colours from before the newest photo, for going back to the one before it.
+  const [coloursBefore, setColoursBefore] = useState<
+    Partial<Pick<Draft, "color_hex" | "color_primary">>
+  >({});
   const [suggested, setSuggested] = useState<string | null>(null);
   // Fields the stylist's photo tagging filled in, for the person to check.
   const [tagged, setTagged] = useState<Set<string>>(new Set());
@@ -365,13 +370,32 @@ export function ItemForm({
             onUploaded={(uploaded) => {
               setPhoto(uploaded);
               setPhotoChanged(true);
+              const { color_hex, color_primary } = latest.current;
+              setColoursBefore({ color_hex, color_primary });
               set("color_hex", uploaded.dominant_hex);
-              if (uploaded.suggested_color && !latest.current.color_primary) {
-                set("color_primary", uploaded.suggested_color);
-                setSuggested(uploaded.suggested_color);
+              // A colour the person chose stays; one an earlier photo suggested doesn't.
+              const suggestion = uploaded.suggested_color;
+              if (
+                suggestion &&
+                (!color_primary || color_primary === suggested)
+              ) {
+                set("color_primary", suggestion);
+                setSuggested(suggestion);
                 setAllColours(false);
               }
             }}
+            onRestored={(original) => {
+              setPhoto(original);
+              // The item's own photo again is no change, and isn't sent.
+              setPhotoChanged(original.id !== item?.photo?.id);
+              set("color_hex", coloursBefore.color_hex ?? null);
+              // Only a suggestion is taken back, not a colour chosen since.
+              if (suggested && draft.color_primary === suggested) {
+                set("color_primary", coloursBefore.color_primary ?? "");
+                setSuggested(coloursBefore.color_primary || null);
+              }
+            }}
+            onBusyChange={setPhotoBusy}
             onRemove={() => {
               setPhoto(null);
               setPhotoChanged(true);
@@ -751,13 +775,14 @@ export function ItemForm({
           <Button
             label={item ? "Save changes" : "Add item"}
             loading={saving}
+            disabled={photoBusy}
             onPress={() => void submit(false)}
           />
           {!item && (
             <Button
               label="Add and start another"
               variant="secondary"
-              disabled={saving}
+              disabled={saving || photoBusy}
               onPress={() => void submit(true)}
             />
           )}
