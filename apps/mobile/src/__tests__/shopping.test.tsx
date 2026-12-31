@@ -40,7 +40,9 @@ jest.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   ImageManipulator: {
     manipulate: () => ({
+      release: jest.fn(),
       renderAsync: async () => ({
+        release: jest.fn(),
         saveAsync: async () => ({ uri: "file:///ready.jpg" }),
       }),
     }),

@@ -53,6 +53,7 @@ test("the first Tab offers to skip to the content", async () => {
 for (const path of [
   "/home",
   "/wardrobe",
+  "/wardrobe/add-several",
   "/outfits/new",
   "/shopping",
   "/settings",

@@ -32,7 +32,7 @@ export function WardrobeData({
   const profile = useProfile();
   const queries = [reference, categories, profile];
 
-  if (queries.some((query) => query.isError)) {
+  if (queries.some((query) => query.isError && !query.data)) {
     return (
       <ErrorState
         title="Couldn't reach WearWise"

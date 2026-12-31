@@ -85,7 +85,7 @@ Fit advice is always labelled as guidance. Sizes vary by brand, so the app never
 | Item status: available, in laundry, at repair, packed, lent out, retired | Core |
 | Matching sets *(new)*: link a blazer and trousers as one suit so the engine prefers pairing them | Core |
 | Custom categories and tags | Core |
-| Quick add *(new)*: upload several photos, then fill details one by one from a queue | Next |
+| Quick add *(new)*: choose up to 20 photos at once, then a category and a colour for each on one list, and save them together | Next (built) |
 | AI auto-tagging: a vision model proposes category, colour, pattern, and fabric for the user to confirm | Next (M10) |
 | Background removal for clean cut-out images | Stretch (built, D82) |
 

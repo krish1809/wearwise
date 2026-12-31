@@ -43,8 +43,8 @@ export function tooLarge(size: number | undefined): string | null {
 export async function preparePhoto(asset: ImagePickerAsset): Promise<string> {
   const large = tooLarge(asset.fileSize);
   if (large) throw new PhotoProblem(large);
+  const context = ImageManipulator.manipulate(asset.uri);
   try {
-    const context = ImageManipulator.manipulate(asset.uri);
     // One side is enough: the other keeps the photo's shape.
     if (Math.max(asset.width, asset.height) > MAX_SIDE) {
       context.resize(
@@ -58,9 +58,13 @@ export async function preparePhoto(asset: ImagePickerAsset): Promise<string> {
       format: SaveFormat.JPEG,
       compress: 0.9,
     });
+    // The full-size pictures are freed now: twenty in a row would fill a phone's memory.
+    image.release();
     return saved.uri;
   } catch {
     throw new PhotoProblem(NOT_A_PHOTO);
+  } finally {
+    context.release();
   }
 }
 

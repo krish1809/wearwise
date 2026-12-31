@@ -74,6 +74,26 @@ test("they add an item with a photo", async () => {
   await addByApi("loafers", "brown");
 });
 
+test("they add several items from their photos at once", async () => {
+  await page.goto("/wardrobe");
+  await page.getByRole("link", { name: "Add several" }).click();
+  const shirt = path.join(__dirname, "fixtures", "navy-shirt.png");
+  await page.locator("input[type=file]").first().setInputFiles([shirt, shirt]);
+  const first = page.getByRole("group", { name: "Piece 1" });
+  const second = page.getByRole("group", { name: "Piece 2" });
+  await expect(page.getByText("2 items on the list, 0 ready")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(first.getByLabel("Main colour")).toHaveValue("navy");
+  await first.getByLabel("Category").selectOption("tshirt");
+  await second.getByLabel("Category").selectOption("polo");
+  await second.getByLabel("Main colour").selectOption("black");
+  await page.getByRole("button", { name: "Add 2 items" }).click();
+  await expect(page).toHaveURL(/\/wardrobe$/);
+  await expect(page.getByRole("link", { name: /Navy t-shirt/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Black polo/i })).toBeVisible();
+});
+
 test("they build an outfit and save it", async () => {
   await page.goto("/outfits/new");
   const tray = page.getByRole("group", { name: "Show pieces for" });

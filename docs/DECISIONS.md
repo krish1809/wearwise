@@ -170,6 +170,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** uploading straight from the browser to R2 with presigned POSTs (the API couldn't check or convert the file first); a public bucket; serving through Next.js image optimisation (it can't see the login cookie).
 **Revisit if:** quick add (several photos at once) arrives, or R2's free allowance runs short.
 **Changed by D33:** photos are stored in Backblaze B2, and the API streams them rather than answering with signed links.
+**Revisited 2027-01-01, for adding several items at once:** kept as it is. Up to 20 photos go through the same upload one after another, each about half a megabyte, because the free server works on one photo at a time anyway (D82). A batch upload would need more memory and gain nothing, and one bad photo would fail the rest.
 
 ## D27. Dominant colour without AI
 
@@ -810,7 +811,7 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 - **The model.** U²-Net's small version (4.6 MB, Apache 2.0), run by ONNX Runtime (MIT). On 28 public-domain photos of clothes taken at home it did as well as a model ten times its size. Two changes make it need less memory, and its numbers stay the same; they're in the README next to it.
 - **What the person gets.** "Remove background" makes a new photo, cropped to the piece, and "Use the original" goes back until the item is saved. Then the original is deleted, as for any replaced photo. A thin light edge is drawn into the picture, or black clothes would vanish on dark mode's tiles. The colour is measured from the piece alone.
 - **Memory was the risk.** Render's free server stops the API at 512 MB, and the first version died with several photos at once. Now photos are worked on one at a time, every upload included, with at most four waiting, and Linux's allocator is told to give memory back at once (`app/core/memory.py`). The worst case measured fell from 1,449 MB to 389 MB: six cut-outs, three uploads, and three week plans together, with photos of 2000 px, which is what the website and the apps send.
-- **The cost.** About 1.4 seconds of a full processor for each photo, so perhaps 15 on the free server's share of one. The button says it can take half a minute.
+- **The cost.** About 1.4 seconds of a full processor for each photo, so more on the free server's share of one: 9 seconds when measured live on 2027-01-01. The button says it can take half a minute.
 
 **Rejected:** paid or outside services (D60, and photos would leave WearWise); BiRefNet, IS-Net, and the full U²-Net (over 170 MB of model, too big for the server); doing it to every upload by itself (it sometimes cuts wrongly, and the person should choose).
 

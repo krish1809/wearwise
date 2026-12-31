@@ -2,6 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useQueryClient } from "@tanstack/react-query";
 import { shadowFloat } from "@wearwise/tokens";
 import { useRouter } from "expo-router";
+import ImagePlus from "lucide-react-native/icons/image-plus";
 import Plus from "lucide-react-native/icons/plus";
 import Shirt from "lucide-react-native/icons/shirt";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
@@ -155,16 +156,32 @@ function Grid({
 
   const header = (
     <View style={{ gap: space[3], paddingBottom: space[3] }}>
-      <View>
-        <AppText variant="heading" accessibilityRole="header">
-          {filters.archived ? "Archived items" : "Wardrobe"}
-        </AppText>
-        {items.data && (
-          <AppText color="ink-soft" accessibilityLiveRegion="polite">
-            {total} {total === 1 ? "item" : "items"}
-            {filtering ? " match" : ""}
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: space[2],
+        }}
+      >
+        <View>
+          <AppText variant="heading" accessibilityRole="header">
+            {filters.archived ? "Archived items" : "Wardrobe"}
           </AppText>
-        )}
+          {items.data && (
+            <AppText color="ink-soft" accessibilityLiveRegion="polite">
+              {total} {total === 1 ? "item" : "items"}
+              {filtering ? " match" : ""}
+            </AppText>
+          )}
+        </View>
+        <Button
+          label="Add several"
+          variant="secondary"
+          icon={<ImagePlus size={18} color={colors.ink} aria-hidden />}
+          onPress={() => router.push("/item/several")}
+        />
       </View>
       <SearchBox
         value={search}
@@ -264,7 +281,7 @@ function Grid({
     <EmptyState
       icon={<Shirt size={32} color={colors["ink-soft"]} />}
       title="Your wardrobe is empty"
-      message="Add your first item. A photo and a colour are enough."
+      message="Add your first item, or several at once from their photos. A photo and a colour are enough."
       action={
         <Button
           label="Add your first item"

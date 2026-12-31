@@ -57,6 +57,7 @@ const routes = {
   "(tabs)/index": () => <Text>Signed-in screen</Text>,
   "item/[id]": () => <Text>Item screen</Text>,
   "item/new": () => <Text>Add item screen</Text>,
+  "item/several": () => <Text>Add several screen</Text>,
   "item/edit/[id]": () => <Text>Edit item screen</Text>,
   "outfit/[id]": () => <Text>Outfit screen</Text>,
   "outfit/new": () => <Text>New outfit screen</Text>,
@@ -171,6 +172,7 @@ test("someone signed out can't open an item's page", async () => {
 
 test.each([
   "/item/new",
+  "/item/several",
   "/item/edit/i1",
   "/suggest",
   "/outfit/o1",
@@ -205,6 +207,7 @@ test.each([
 
 test.each([
   ["/item/new", "Add item screen"],
+  ["/item/several", "Add several screen"],
   ["/outfit/o1", "Outfit screen"],
   ["/outfit/new", "New outfit screen"],
   ["/outfit/edit/o1", "Edit outfit screen"],

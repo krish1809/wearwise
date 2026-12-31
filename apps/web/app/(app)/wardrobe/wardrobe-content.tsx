@@ -1,6 +1,13 @@
 "use client";
 
-import { Palette, Plus, Search, Shirt, SlidersHorizontal } from "lucide-react";
+import {
+  ImagePlus,
+  Palette,
+  Plus,
+  Search,
+  Shirt,
+  SlidersHorizontal,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -183,6 +190,12 @@ function Wardrobe({
               Colour map
             </Link>
           </Button>
+          <Button asChild variant="secondary">
+            <Link href="/wardrobe/add-several">
+              <ImagePlus aria-hidden />
+              Add several
+            </Link>
+          </Button>
           <Button asChild className="hidden lg:inline-flex">
             <Link href="/wardrobe/new">
               <Plus aria-hidden />
@@ -332,7 +345,8 @@ function Wardrobe({
                   </Button>
                 }
               >
-                Add your first item. A photo and a colour are enough.
+                Add your first item, or several at once from their photos. A
+                photo and a colour are enough.
               </EmptyState>
             )
           ) : (
