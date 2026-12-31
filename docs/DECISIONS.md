@@ -788,3 +788,16 @@ Next.js runs with `cacheComponents` and `partialPrefetching` on, as create-next-
 **Rejected:** stock photos of clothes (they'd look like the person's own, and need licences); a column on the category table (a migration and an API field for something only the screens use).
 
 **Revisit if** most people add photos, or patterns are worth drawing.
+
+## D81. Google holds the app's Android key; the owner's computer holds the upload key (M19)
+
+**Decided 2026-12-31.**
+
+- **Why.** Android accepts an update only if it's signed with the same key as the app it replaces. New apps in Google Play must use Play App Signing: Google keeps that key, and we sign what we upload with a second one, the upload key. A lost or leaked upload key can be replaced; a lost app key never could.
+- **What.** An RSA key of 4096 bits, valid for 30 years (Google asks for at least 2048 bits and 25 years), made on the owner's computer. GitHub builds the file unsigned and that computer signs it (`apps/mobile/scripts/sign-android.sh`).
+- **The cost.** Each release needs a download and one command by hand. That's fine for releases every few weeks.
+- **For links that open the app:** phones see Google's key, not the upload key, so `assetlinks.json` needs the fingerprints Play Console shows once the app is there.
+
+**Rejected:** the key in GitHub's secrets (a public repo, where one bad workflow or package could take it); signing on Expo's servers (another company holding the key, and a limited number of free builds).
+
+**Revisit if** releases become frequent, or someone else needs to make them.

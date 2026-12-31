@@ -239,6 +239,16 @@ The Trend Scout and the weekly digest run on GitHub Actions, not on Render: the 
   ```
 
   It opens at `exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11?channel-name=expo-go&runtime-version=exposdk%3A58.0.0`, the same for every update. A Shortcut opens "Should I buy this?" at `exp://u.expo.dev/204c998c-6875-4eb8-9229-c69135eafe11/--/shopping/new?channel-name=expo-go&runtime-version=exposdk%3A58.0.0&link=` followed by the product's address, URL-encoded. After an Expo SDK upgrade, change the version in both.
+- **The store's Android file (D81).** GitHub builds it, and the owner's computer signs it, so the key is never online:
+
+  ```sh
+  gh workflow run android-store.yml --ref main          # about half an hour
+  gh run download <run id> -n wearwise-android-store-unsigned
+  apps/mobile/scripts/sign-android.sh wearwise-unsigned.aab wearwise.aab
+  ```
+
+  `wearwise.aab` goes to Google Play. The workflow checks the ID, the target API level (36 or higher), the live address, that plain http is off, and 16 KB pages. Each run has a higher version number than the last, as Google Play requires; the version people see is `version` in `app.config.ts`.
+- **Android's upload key** is in `~/wearwise-secrets/android-upload-key/` on the owner's computer (the key, its password, and a note), with a copy somewhere else. It isn't in the repo or on GitHub. If it's lost or leaked, make a new one and ask for a reset in Play Console, under "Play app signing"; people who have the app aren't affected.
 - **Google in the apps** uses the website's Google client and redirect URI, so Google Cloud needs nothing new. `APP_RETURN_URLS` lists where the callback may hand an app its one-time code (by default `wearwise://auth/google`, and WearWise's own project in Expo Go, D79); setting it empty switches Google off for the apps at once, without touching the website.
 - **What the apps read first** (`GET /api/v1/app/config`) comes from Render settings, all optional: `APP_MIN_VERSION_ANDROID`, `APP_MIN_VERSION_IOS`, `APP_LATEST_VERSION_ANDROID`, `APP_LATEST_VERSION_IOS` (like `1.4.0`), `APP_STORE_URL_ANDROID`, `APP_STORE_URL_IOS` (https, once the apps are in the stores), and `APP_MESSAGE` (up to 300 characters). A malformed value stops the start, and the error names it. Changing one restarts the API; no deploy is needed. To make old apps update, raise the minimum version.
 

@@ -89,6 +89,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ID,
+    // Google Play wants a higher number for every file it's given; the store build sets it.
+    versionCode: Number(process.env.VERSION_CODE ?? 1),
     // The saved copy for a start without a connection stays on this phone, as the sign-in does.
     allowBackup: false,
     adaptiveIcon: {
