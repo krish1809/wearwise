@@ -265,3 +265,43 @@ test("a shortcut this version doesn't know just opens the app", () => {
   expect(choose("something-newer", true)).toBe("/");
   expect(choose("something-newer", false)).toBeNull();
 });
+
+const ITEM =
+  "https://wearwiseweb.me/wardrobe/0b8f3c1e-7a52-4d0b-9c3e-1f2a3b4c5d6e";
+
+test("a link to the website starts the app on its own page, over Home", async () => {
+  await signedIn();
+  expect(redirectSystemPath({ path: ITEM, initial: true })).toBe("/");
+  await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Item screen")).toBeOnTheScreen();
+  await act(() => router.back());
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+});
+
+test("a link to a tab works from a page on top of the tabs", async () => {
+  await signedIn();
+  const app = await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+  await act(() => {
+    redirectSystemPath({ path: ITEM, initial: false });
+  });
+  expect(await screen.findByText("Item screen")).toBeOnTheScreen();
+  await act(() => {
+    expect(
+      redirectSystemPath({
+        path: "https://wearwiseweb.me/week",
+        initial: false,
+      }),
+    ).toBeNull();
+  });
+  expect(await screen.findByText("Week screen")).toBeOnTheScreen();
+  expect(app.getPathname()).toBe("/week");
+});
+
+test("a page the app doesn't have just opens the app", async () => {
+  await signedIn();
+  const path = "https://wearwiseweb.me/wardrobe/colours";
+  expect(redirectSystemPath({ path, initial: true })).toBe("/");
+  await renderRouter(routes, { initialUrl: "/" });
+  expect(await screen.findByText("Home screen")).toBeOnTheScreen();
+});

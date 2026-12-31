@@ -5,6 +5,8 @@ import {
   withAndroidManifest,
 } from "expo/config-plugins";
 
+import webLinks from "./src/share/webLinks.json";
+
 // The app's settings for Expo and EAS. Android and iPhone are built from this one codebase.
 //
 // The permanent ID can't change after the first store release (D78), so only store builds
@@ -32,6 +34,26 @@ const allowPlainHttp: ConfigPlugin = (config) =>
     app.$["android:usesCleartextTraffic"] = "true";
     return config;
   });
+
+// Links to the website that open the app, in store builds only: Android checks that the website
+// names this app and its key (/.well-known/assetlinks.json), and only the store's app has a key
+// nobody else can use. Until the website does, the links open in the browser as before.
+const appLinks: NonNullable<ExpoConfig["android"]>["intentFilters"] = [
+  {
+    action: "VIEW",
+    autoVerify: true,
+    category: ["BROWSABLE", "DEFAULT"],
+    data: [
+      { scheme: "https", host: "wearwiseweb.me" },
+      // Ids have hyphens and the website's other pages don't, so /wardrobe/colours stays there.
+      ...webLinks.map(({ web }) =>
+        web.includes(":id")
+          ? { pathPattern: web.replace(":id", ".*-.*") }
+          : { path: web },
+      ),
+    ],
+  },
+];
 
 const config: ExpoConfig = {
   name: "WearWise",
@@ -93,6 +115,7 @@ const config: ExpoConfig = {
     versionCode: Number(process.env.VERSION_CODE ?? 1),
     // The saved copy for a start without a connection stays on this phone, as the sign-in does.
     allowBackup: false,
+    ...(STORE && { intentFilters: appLinks }),
     adaptiveIcon: {
       backgroundColor: "#2B3F8F",
       foregroundImage: "./assets/android-icon-foreground.png",

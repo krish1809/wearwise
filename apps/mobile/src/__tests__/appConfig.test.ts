@@ -53,3 +53,20 @@ test("the iPhone app refuses plain http, except to an API on this computer", () 
     configFor({ STORE: "1" }).ios?.infoPlist?.NSAppTransportSecurity,
   ).toEqual({ NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true });
 });
+
+test("only a store build opens the website's links, and only pages the app has", () => {
+  expect(configFor({}).android?.intentFilters).toBeUndefined();
+  expect(configFor({ E2E: "1" }).android?.intentFilters).toBeUndefined();
+
+  const [filter] = configFor({ STORE: "1" }).android!.intentFilters!;
+  expect(filter).toMatchObject({ action: "VIEW", autoVerify: true });
+  expect(filter!.data).toEqual(
+    expect.arrayContaining([
+      { scheme: "https", host: "wearwiseweb.me" },
+      { path: "/week" },
+      { pathPattern: "/wardrobe/.*-.*" },
+    ]),
+  );
+  const paths = JSON.stringify(filter!.data);
+  expect(paths).not.toMatch(/home|settings|password|confirm|admin|colours/);
+});
