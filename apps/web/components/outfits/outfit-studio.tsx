@@ -30,6 +30,7 @@ import type { PhotoRef } from "@/lib/wardrobe";
 export type ChosenItem = {
   id: string;
   display_name: string;
+  category_id: string;
   slot: string;
   color_primary: string;
   color_hex: string | null;
@@ -401,6 +402,7 @@ function SlotRow({
           <ItemPhoto
             photo={item.photo}
             alt=""
+            kind={item}
             hex={item.color_hex ?? familyHex.get(item.color_primary)}
           />
         )}

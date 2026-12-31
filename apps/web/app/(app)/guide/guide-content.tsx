@@ -249,7 +249,7 @@ function StyleStaple({
     }
   }
   return (
-    <PieceRow name={staple.name} hex={staple.hex}>
+    <PieceRow name={staple.name} kind={staple} hex={staple.hex}>
       {owned ? (
         <span className="inline-flex shrink-0 items-center gap-1 text-right text-sm text-ink-soft">
           <Check aria-hidden className="size-4" />

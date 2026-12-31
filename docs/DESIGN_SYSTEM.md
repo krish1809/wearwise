@@ -78,6 +78,7 @@ Rules:
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64.
 - Radius: 12 px on photo tiles and cards, 8 px on inputs and buttons, full on chips. Three values, used by role.
 - Photo tiles are 3:4 portrait, image fitted inside with padding so garments never touch the edge.
+- A piece without a photo is drawn: its kind of garment, filled with its own colour, with the seams in whichever of `on-light` and `on-ink` shows on it and a `line-strong` outline, so white and navy both show on `tile` in either theme (D80). The drawings are in `packages/tokens/src/garments.ts`, one set for the website and the apps. A category someone added themselves is drawn by its slot, and a kind with no drawing is a plain block of its colour.
 - Hit targets at least 44 px.
 - Grid: 2 columns on phones, 3 at 640 px, 4 at 1024 px, 5 or 6 at 1440 px.
 

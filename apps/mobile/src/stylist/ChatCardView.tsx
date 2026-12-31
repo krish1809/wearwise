@@ -113,7 +113,7 @@ function StapleCard({ staple }: { staple: NonNullable<ChatCard["staple"]> }) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
       <Picture
         name={staple.name}
-        piece={{ color_primary: "", color_hex: staple.hex }}
+        piece={{ slot: staple.slot, color_primary: "", color_hex: staple.hex }}
         familyHex={new Map()}
         size={48}
       />

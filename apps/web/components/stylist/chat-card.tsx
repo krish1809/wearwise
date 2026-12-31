@@ -67,6 +67,7 @@ export function ChatCardView({
         className="max-w-sm"
         name={item.display_name}
         photo={item.photo}
+        kind={item}
         hex={item.color_hex ?? familyHex.get(item.color_primary)}
         href={`/wardrobe/${item.id}`}
       />
@@ -80,6 +81,7 @@ export function ChatCardView({
         name={candidate.display_name}
         photo={candidate.photo}
         imageUrl={candidate.image_url}
+        kind={candidate}
         hex={candidate.color_hex ?? familyHex.get(candidate.color_primary)}
         href={`/shopping/${candidate.id}`}
       >
@@ -90,7 +92,12 @@ export function ChatCardView({
   if (card.type === "staple" && card.staple) {
     const staple = card.staple;
     return (
-      <PieceRow className="max-w-sm" name={staple.name} hex={staple.hex}>
+      <PieceRow
+        className="max-w-sm"
+        name={staple.name}
+        kind={staple}
+        hex={staple.hex}
+      >
         <ShopPanel
           target={{ archetypeId: staple.id }}
           name={staple.name}
@@ -155,6 +162,7 @@ function ActionCard({
               <ItemPhoto
                 photo={item.photo}
                 alt={item.display_name}
+                kind={item}
                 hex={item.color_hex ?? familyHex.get(item.color_primary)}
               />
             </li>

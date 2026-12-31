@@ -161,6 +161,7 @@ function Progress({
                   <ItemPhoto
                     photo={item.photo}
                     alt=""
+                    kind={item}
                     hex={item.color_hex ?? familyHex.get(item.color_primary)}
                   />
                 </Link>

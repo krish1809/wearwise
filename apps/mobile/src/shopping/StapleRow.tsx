@@ -50,7 +50,12 @@ export function StapleRow({
     <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
       <Picture
         name={staple.name}
-        piece={{ color_primary: staple.color, color_hex: staple.hex }}
+        piece={{
+          category_id: staple.category_id,
+          slot: staple.slot,
+          color_primary: staple.color,
+          color_hex: staple.hex,
+        }}
         familyHex={new Map()}
         size={48}
       />

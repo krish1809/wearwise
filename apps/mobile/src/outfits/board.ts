@@ -12,6 +12,7 @@ type Piece = {
   removed?: boolean;
   item: {
     display_name: string;
+    category_id: string;
     color_primary: string;
     color_hex: string | null;
     photo: { id: string } | null;
@@ -26,6 +27,7 @@ export function useBoardPieces(pieces: Piece[]): BoardPiece[] {
     name: name ?? item?.display_name ?? "",
     removed,
     item: item && {
+      category_id: item.category_id,
       color_primary: item.color_primary,
       color_hex: item.color_hex,
       // expo-image's source, with its cache key; the board only reads uri and headers.

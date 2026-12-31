@@ -49,25 +49,45 @@ const PIECES: BoardPiece[] = [
     slot: "top",
     name: "Sample shirt",
     removed: false,
-    item: { color_primary: "navy", color_hex: null, photo: null },
+    item: {
+      category_id: "casual_shirt",
+      color_primary: "navy",
+      color_hex: null,
+      photo: null,
+    },
   },
   {
     slot: "bottom",
     name: "Sample trousers",
     removed: false,
-    item: { color_primary: "beige", color_hex: null, photo: null },
+    item: {
+      category_id: "chinos",
+      color_primary: "beige",
+      color_hex: null,
+      photo: null,
+    },
   },
   {
     slot: "footwear",
     name: "Sample loafers",
     removed: false,
-    item: { color_primary: "brown", color_hex: null, photo: null },
+    item: {
+      category_id: "loafers",
+      color_primary: "brown",
+      color_hex: null,
+      photo: null,
+    },
   },
   {
     slot: "layer",
     name: "Sample jacket",
     removed: false,
-    item: { color_primary: "olive", color_hex: null, photo: null },
+    item: {
+      category_id: "casual_jacket",
+      color_primary: "olive",
+      color_hex: null,
+      photo: null,
+    },
   },
   { slot: "watch", name: "A deleted watch", removed: true, item: null },
 ];
@@ -249,6 +269,7 @@ export function StyleGuide() {
               <ItemPhoto
                 photo={null}
                 alt="Sample shirt, navy shirt"
+                kind={{ category_id: "casual_shirt" }}
                 hex="#1f2a44"
               />
             </PhotoTile>
@@ -258,6 +279,7 @@ export function StyleGuide() {
               <ItemPhoto
                 photo={null}
                 alt="Sample trousers, beige trousers"
+                kind={{ category_id: "chinos" }}
                 hex="#d8c7a8"
               />
             </PhotoTile>

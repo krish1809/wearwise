@@ -128,6 +128,7 @@ function Details({
               photo={candidate.photo}
               imageUrl={candidate.image_url}
               alt={candidate.display_name}
+              kind={candidate}
               hex={
                 candidate.color_hex ?? familyHex.get(candidate.color_primary)
               }
@@ -453,6 +454,7 @@ function AnalysisPanel({
                           name: candidate.display_name,
                           removed: false,
                           item: {
+                            category_id: candidate.category_id,
                             color_primary: candidate.color_primary,
                             color_hex: candidate.color_hex,
                             photo: candidate.photo,

@@ -65,7 +65,7 @@ export function PhotoPicker({
       {photo ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex aspect-3/4 w-40 items-center justify-center rounded-xl bg-tile p-3 *:max-h-full *:max-w-full">
-            <ItemPhoto photo={photo} alt={alt} hex={null} />
+            <ItemPhoto photo={photo} alt={alt} kind={null} hex={null} />
           </div>
           <div className="flex flex-wrap gap-2">
             {picker}

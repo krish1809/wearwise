@@ -410,6 +410,7 @@ function Tile({
       ) : (
         <ItemPhoto
           photo={null}
+          kind={item}
           alt={`${item.display_name}, ${detail}`}
           hex={hex}
         />
@@ -429,5 +430,7 @@ function TilePhoto({
   hex: string | null;
 }) {
   const source = usePhotoSource(photoId, "thumb");
-  return <ItemPhoto photo={source as PhotoSource} alt={alt} hex={hex} />;
+  return (
+    <ItemPhoto photo={source as PhotoSource} alt={alt} kind={null} hex={hex} />
+  );
 }

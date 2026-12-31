@@ -1,13 +1,15 @@
+import type { GarmentKind } from "@wearwise/tokens/garments";
 import Link from "next/link";
 
 import { ItemPhoto } from "@/components/wardrobe/item-photo";
 import { cn, focusRing } from "@/lib/utils";
 import type { ItemBrief, PhotoRef } from "@/lib/wardrobe";
 
-/** A small photo (or colour block), a name, and anything after it. */
+/** A small photo (or drawing), a name, and anything after it. */
 export function PieceRow({
   name,
   photo,
+  kind,
   hex,
   imageUrl,
   href,
@@ -19,6 +21,8 @@ export function PieceRow({
   /** Shown in place of the plain name (a button, say). */
   label?: React.ReactNode;
   photo?: PhotoRef | null;
+  /** Its category and slot, for the drawing when there's no photo. */
+  kind: GarmentKind;
   hex: string | null | undefined;
   imageUrl?: string | null;
   href?: string;
@@ -28,7 +32,13 @@ export function PieceRow({
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-tile p-1 *:max-h-full *:max-w-full">
-        <ItemPhoto photo={photo} alt="" hex={hex} imageUrl={imageUrl} />
+        <ItemPhoto
+          photo={photo}
+          alt=""
+          kind={kind}
+          hex={hex}
+          imageUrl={imageUrl}
+        />
       </span>
       {label ? (
         <span className="min-w-0 flex-1">{label}</span>
@@ -64,6 +74,7 @@ export function OwnedRow({
     <PieceRow
       name={item.display_name}
       photo={item.photo}
+      kind={item}
       hex={item.color_hex ?? familyHex.get(item.color_primary)}
       href={`/wardrobe/${item.id}`}
     >

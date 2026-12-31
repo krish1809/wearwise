@@ -8,6 +8,7 @@ export type BoardPiece = {
   name: string;
   removed: boolean;
   item: {
+    category_id: string;
     color_primary: string;
     color_hex: string | null;
     photo: PhotoRef | null;
@@ -144,6 +145,7 @@ function Laid({
           <ItemPhoto
             photo={piece.item?.photo}
             alt={piece.name}
+            kind={{ category_id: piece.item?.category_id, slot: piece.slot }}
             hex={hex}
             className={piece.item?.photo ? "rounded-md" : undefined}
           />

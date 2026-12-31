@@ -244,6 +244,7 @@ function Photo({
             : null
       }
       alt={candidate.display_name}
+      kind={candidate}
       hex={candidate.color_hex ?? family?.hex}
     />
   );
