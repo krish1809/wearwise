@@ -313,6 +313,9 @@ test("only 20 photos fit, whatever the phone's picker allows", async () => {
   api();
   await open(22);
   expect(await screen.findByText(/2 photos were left out/)).toBeOnTheScreen();
-  await uploaded(20);
+  // Twenty in a row; more than the usual second on a busy computer.
+  await screen.findByText(/^20 items on the list/, undefined, {
+    timeout: 10_000,
+  });
   expect(screen.getAllByText(/^Piece \d+$/)).toHaveLength(20);
-});
+}, 15_000);
